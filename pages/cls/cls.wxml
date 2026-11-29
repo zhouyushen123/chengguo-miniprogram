@@ -17,7 +17,7 @@
     </view>
 
     <view class="stugrid">
-      <view wx:for="{{shown}}" wx:key="id" class="stile s-{{item.st}}" hover-class="btn-hover" bindtap="goRecord" data-sid="{{item.id}}">{{item.name}}</view>
+      <view wx:for="{{shown}}" wx:key="id" class="stile s-{{item.st}}" hover-class="btn-hover" bindtap="goRecord" data-sid="{{item.id}}">{{item.name}}<text wx:if="{{item.draft}}" class="dmark">草稿</text></view>
     </view>
     <view wx:if="{{!shown.length}}" class="hint">该状态下暂无学生</view>
     <view class="legend">

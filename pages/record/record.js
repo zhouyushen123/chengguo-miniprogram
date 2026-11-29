@@ -48,6 +48,8 @@ Page({
     courses: [], courseIdx: 0, course: '',
     // 历史课程名：班上还没绑课程时，从本班已录记录里取课程名供一键复用
     hisCourses: [],
+    // 未保存状态（C0-3 顶部状态条 + C0-2 退出拦截共用一个开关）
+    unsaved: false,
     // 补录切换：归入哪次课（默认本次）。只有班上已经结清过（sessMax>1）才出现
     sessMax: 1, sessOpts: ['第1次课'], sessIdx: 0,
     // 课程维度的课次（lessons）：选了有课次的课程才出现；0 = 不关联
@@ -157,10 +159,10 @@ Page({
     this._applyStuFilter();
     this._loadLessons();
     this.refreshCan();
-    // 自动草稿恢复（B0-3）：新建模式下若本班有未保存的单条录入，问一声。
-    // 编辑态不恢复（以库里原记录为准）；从具体学生块进来的，只提本来就属于 TA 的草稿。
+    // 自动草稿恢复（C0-1 分槽后）：只在「当前这个学生自己有草稿」时弹恢复窗，
+    // 录 B 不再碰 A 的槽（不再互踩/串学生）。未选学生进入时看 0 号槽。
     if (!rid) {
-      const d = draft.get(clsId, 'rec');
+      const d = draft.get(clsId, 'rec', pick.sid || 0);
       const hasContent = d && (String(d.note || '').trim() || (d.photos || []).length
         || (d.videos || []).length || d.audio || d.tag || String(d.course || '').trim());
       if (hasContent && (!pick.sid || String(d.sid || '') === String(pick.sid))) {
@@ -180,7 +182,7 @@ Page({
               audio: d.audio || null, course: d.course || self.data.course,
               courseIdx: ci2 > -1 ? ci2 : self.data.courseIdx,
               sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx
-            }, () => { self._applyStuFilter(); self.refreshCan(); });
+            }, () => { self._applyStuFilter(); self.refreshCan(); self._draftSlot = pick.sid || 0; self._syncGuard(); });
           }
         });
       }
@@ -276,7 +278,11 @@ Page({
   refreshCan() {
     this.setData({ canSend: db.canSend(this.data) });
   },
-  pickStu(e) { this.setData({ sid: e.currentTarget.dataset.sid }); this.refreshCan(); this._saveDraft(); },
+  pickStu(e) {
+    this.setData({ sid: e.currentTarget.dataset.sid });
+    this.refreshCan();
+    this._saveDraft();
+  },
   onScore(e) { this.setData({ score: e.detail.value }); this._saveDraft(); },
   pickTag(e) {
     const t = e.currentTarget.dataset.t;
@@ -584,17 +590,48 @@ Page({
     this._saveDraft();   // 录到一半被打断也不丢内容（B0-3）
   },
   rmAudio() { this.setData({ audio: null }); this.refreshCan(); this._saveDraft(); },
-  // 单条录入草稿：只在新建模式存（编辑态以库里记录为准）；保存成功后由 _doSave 清掉。
-  // 与批量页同一份 draft 基建但分桶（kind='rec'），互不干扰。
+  // 单条录入草稿（C0-1 分槽）：每班 × 每生一条，录谁就存谁的槽；
+  // 编辑态不存（以库里记录为准）；保存成功后由 _doSave 清掉当前槽。
+  // 切换学生时，旧槽里的内容已随页面带到新学生头上，旧槽随之清掉，不留僵尸草稿。
   _saveDraft() {
     if (this.data.editing || this._saving || !this.data.clsId) return;
-    draft.set(this.data.clsId, {
-      sid: this.data.sid || null,
-      score: this.data.score, tag: this.data.tag, note: this.data.note,
-      photos: (this.data.photos || []).slice(), videos: (this.data.videos || []).slice(),
-      audio: this.data.audio || null, course: this.data.course || '',
-      sess: this.data.sessIdx + 1
-    }, 'rec');
+    const c = this.data;
+    const hasContent = !!(String(c.note || '').trim() || (c.photos || []).length
+      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim());
+    const slot = c.sid || 0;
+    if (!hasContent) {
+      draft.clear(c.clsId, 'rec', slot);
+      this._draftSlot = null;
+      this._syncGuard();
+      return;
+    }
+    draft.set(c.clsId, {
+      sid: slot, score: c.score, tag: c.tag, note: c.note,
+      photos: (c.photos || []).slice(), videos: (c.videos || []).slice(),
+      audio: c.audio || null, course: c.course || '',
+      sess: c.sessIdx + 1
+    }, 'rec', slot);
+    if (this._draftSlot !== null && this._draftSlot !== undefined && this._draftSlot !== slot) {
+      draft.clear(c.clsId, 'rec', this._draftSlot);   // 换了学生：旧槽内容已跟人走，不留双份
+    }
+    this._draftSlot = slot;
+    this._syncGuard();
+  },
+  // 未保存状态：拦截返回（C0-2）+ 顶部状态条（C0-3）。内容存在即视为未保存，
+  // 弹窗只负责"让用户知道"，真正的兜底是分槽草稿本身。
+  _syncGuard() {
+    const c = this.data;
+    const dirty = !c.editing && !!(String(c.note || '').trim() || (c.photos || []).length
+      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim());
+    if (this.data.unsaved !== dirty) this.setData({ unsaved: dirty });
+    if (typeof wx.enableAlertBeforeUnload !== 'function') return;   // mock/低版本环境静默跳过
+    if (dirty && !this._guardOn) {
+      this._guardOn = true;
+      wx.enableAlertBeforeUnload({ message: '还有没保存的内容。离开后会自动存为草稿，下次录入该生时可恢复。' });
+    } else if (!dirty && this._guardOn) {
+      this._guardOn = false;
+      wx.disableAlertBeforeUnload();
+    }
   },
   preview() {
     // 预览页要一并展示照片/视频/语音，跳转前把当前媒体同步进 pick
@@ -657,7 +694,11 @@ Page({
     if (res.record.sent) api.familyNotify({ items: sec.itemsFromRecords([res.record], db.students.name, db.classes.name) });
     // warn：记录已存下，但关联的课时账没记上（空间不足），得让老师知道
     // 已发布过的记录再保存 = 修改，文案不骗人说「已发布」；发布成功顺带说清去向（B0-2）
-    draft.clear(this.data.clsId, 'rec');
+    draft.clear(this.data.clsId, 'rec', this.data.sid || 0);
+    this._draftSlot = null;
+    this._guardOn = false;
+    if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload();
+    if (this.data.unsaved) this.setData({ unsaved: false });
     wx.showToast({
       title: res.warn || (send ? (this.data.wasSent ? '已保存修改' : '已发布，家长从您发的邀请卡进入即可看到') : '已存草稿'),
       icon: res.warn ? 'none' : 'success'

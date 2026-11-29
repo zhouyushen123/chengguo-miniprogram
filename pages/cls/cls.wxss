@@ -81,3 +81,7 @@
 .guidebar { display: flex; align-items: flex-start; gap: 12rpx; margin-top: 16rpx; padding: 16rpx 20rpx; background: var(--brand-soft, rgba(0,0,0,0.04)); border-radius: 12rpx; }
 .guidebar .gtxt { flex: 1; font-size: 24rpx; line-height: 1.5; color: var(--muted); }
 .guidebar .gclose { font-size: 32rpx; line-height: 1; color: var(--faint); padding: 0 6rpx; }
+
+/* 「有草稿」角标：学生色块右下角小标，提示这条还没保存完 */
+.stile { position: relative; }
+.stile .dmark { position: absolute; right: 6rpx; bottom: 6rpx; font-size: 20rpx; line-height: 1.2; padding: 2rpx 10rpx; border-radius: 10rpx; background: var(--warn); color: #fff; }

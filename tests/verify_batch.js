@@ -12,7 +12,8 @@ const mem = {};
 global.wx = {
   getStorageSync: k => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : ''),
   setStorageSync: (k, v) => { mem[k] = JSON.parse(JSON.stringify(v)); },
-  removeStorageSync: k => { delete mem[k]; }
+  removeStorageSync: k => { delete mem[k]; },
+  getStorageInfoSync: () => ({ keys: Object.keys(mem), currentSize: 1, limitSize: 10240 })
 };
 
 function freshDb() {
@@ -136,6 +137,30 @@ ok('异常输入不抛错', () => {
   assert.ok(d === null || typeof d === 'object');
   draft.clear('abc');
   assert.strictEqual(draft.get('abc'), null);
+});
+ok('rec 桶按学生分槽：录 B 不碰 A 的草稿（C0-1 防串学生）', () => {
+  const draft = require('../utils/draft');
+  draft.set(1, { note: 'A的内容' }, 'rec', 10);
+  draft.set(1, { note: 'B的内容' }, 'rec', 20);
+  assert.strictEqual(draft.get(1, 'rec', 10).note, 'A的内容');
+  assert.strictEqual(draft.get(1, 'rec', 20).note, 'B的内容');
+  assert.strictEqual(draft.get(1, 'rec', 30), null, '没有草稿的学生槽为空');
+  assert.deepStrictEqual(draft.recSids(1).sort(), [10, 20], '班级页角标取数：两个学生有草稿');
+  draft.clear(1, 'rec', 10);
+  assert.strictEqual(draft.get(1, 'rec', 10), null);
+  assert.deepStrictEqual(draft.recSids(1), [20], '清掉后角标只剩 B');
+  assert.deepStrictEqual(draft.recSids(2), [], '别的班不受影响');
+  draft.clear(1, 'rec', 20);
+});
+ok('rec 分槽与 batch 桶互不干扰', () => {
+  const draft = require('../utils/draft');
+  draft.set(3, { rows: ['batch'] });
+  draft.set(3, { note: 'rec' }, 'rec', 5);
+  assert.strictEqual(draft.get(3).rows[0], 'batch');
+  assert.strictEqual(draft.get(3, 'rec', 5).note, 'rec');
+  draft.clear(3, 'rec', 5);
+  assert.ok(draft.get(3), '清 rec 槽不动批量草稿');
+  draft.clear(3);
 });
 
 console.log('\n全部 ' + pass + ' 项批量录入断言通过');

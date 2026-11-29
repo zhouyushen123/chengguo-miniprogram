@@ -1,5 +1,7 @@
 <view class="theme-root {{themeCls}}">
 <view class="wrap">
+  <!-- 未保存状态条（C0-3）：有内容未保存时常显，退出自动存草稿 -->
+  <view wx:if="{{unsaved}}" class="unsavedbar">● 未保存 · 退出会自动存为草稿</view>
   <!-- I-09 / J-07：编辑态明确写出「改的是谁、哪天、哪门课」，避免看成空白新建或串到别的同学 -->
   <view wx:if="{{editing}}" class="editbar">
     <text class="eb-t">正在修改</text>

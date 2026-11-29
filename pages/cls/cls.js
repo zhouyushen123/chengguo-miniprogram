@@ -4,6 +4,7 @@ const sec = require('../../utils/sec');
 const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
 const firstrun = require('../../utils/firstrun');
+const draft = require('../../utils/draft');
 
 // 班级详情页：学生「本次录入」三状态（未录/已录/已发布）+ 筛选；下方本班记录支持按课次、日期、等级筛选
 // 三状态按【课次】算而不是自然日：同一节课两个老师分两天录，状态依然准确。
@@ -56,6 +57,8 @@ Page({
     const cur = Math.max(1, cls.session || 1);
     const students = db.students.of(this.clsId);
     const all = db.records.ofClass(this.clsId);
+    // 有未保存草稿的学生（C0-1 分槽草稿）：色块上标「草稿」，谁没录完一眼看出
+    const draftSids = draft.recSids(this.clsId);
     // 本次课每名学生的记录 → 三状态
     const curRecs = {};
     all.forEach(r => {
@@ -68,7 +71,8 @@ Page({
       if (!arr || !arr.length) return 'none';
       return arr.some(r => r.sent) ? 'sent' : 'rec';
     };
-    const tiles = students.map(s => ({ id: s.id, name: s.name, st: statusOf(s.id) }))
+    const tiles = students.map(s => ({ id: s.id, name: s.name, st: statusOf(s.id),
+      draft: draftSids.indexOf(s.id) > -1 }))
       .sort((a, b) => ST_WEIGHT[a.st] - ST_WEIGHT[b.st]);
     const counts = {
       none: tiles.filter(x => x.st === 'none').length,

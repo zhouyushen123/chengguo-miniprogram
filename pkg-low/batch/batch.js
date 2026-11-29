@@ -122,6 +122,21 @@ Page({
       filled: rows.filter(r => !r.leave && (r.tag || r.note)).length,
       leaveCount: rows.filter(r => r.leave).length
     });
+    this._syncGuard();
+  },
+  // 退出拦截（C0-2）：有任何已填内容/照片/主题时，返回前提醒一句；
+  // 真正的兜底是 _saveDraft 自动草稿（照片池+分配关系一起存），弹窗只负责让老师知道
+  _syncGuard() {
+    const dirty = this.data.filled > 0 || (this.data.photos || []).length > 0
+      || String(this.data.topic || '').trim().length > 0;
+    if (typeof wx.enableAlertBeforeUnload !== 'function') return;   // mock/低版本环境静默跳过
+    if (dirty && !this._guardOn) {
+      this._guardOn = true;
+      wx.enableAlertBeforeUnload({ message: '这次的批量录入还没保存。离开后会自动存为草稿，下次进来可恢复。' });
+    } else if (!dirty && this._guardOn) {
+      this._guardOn = false;
+      wx.disableAlertBeforeUnload();
+    }
   },
   // ---------- 统一上传图片：照片池 → 分拣 → 随记录保存 ----------
   // 角标显示每张照片分给了几人；没分出去的照片不会出现在任何学生记录里，必须让老师看得见
@@ -413,6 +428,8 @@ Page({
           return;
         }
         draft.clear(this.clsId);
+        this._guardOn = false;
+        if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload();
         this.setData({ saving: false, saving0: true });
         // 照片池后台去重上传一次 → fileID 回填到每条记录；不等待、不阻塞保存主流程。
         // 云未通/上传失败保留本地路径，首页 migrateAll 会幂等补传。

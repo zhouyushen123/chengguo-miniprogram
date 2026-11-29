@@ -1920,3 +1920,9 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - B0-2 发布 toast 明示去向；cls 页 pubCount 本地计数，云未通也显示"家长用邀请卡进入即可看到"。
 - B0-3 单条录入页接入自动草稿：draft.js 加 kind 分桶（batch/rec），变更即存、退出兜底、保存即清，下次进入弹恢复。
 - 测试 D01 随草稿键更新；npm run check 全绿。B0-4（一键复制失灵）等用户复现路径。
+
+## 第三批落地：未保存丢失防线重构（2026-11-29）
+
+- 周老师实测发现严重漏洞：逐个学生拍照录入、退出不保存全丢。根因是 B0-3 草稿按班级单槽，录 B 时 A 的草稿被丢弃或串学生。
+- C0-1 草稿分槽（每班×每生，draft.js recSids 支撑班级页角标）；C0-2 record/batch 双页退出拦截（enableAlertBeforeUnload）；C0-3 录入页未保存状态条 + 班级页「草稿」角标。
+- verify_batch 补分槽断言 12 项全绿；npm run check 全部套件通过。

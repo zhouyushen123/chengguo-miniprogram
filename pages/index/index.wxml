@@ -61,6 +61,29 @@
     <view class="datechip">{{dateStr}}</view>
   </view>
 
+  <!-- 引导流水线「下一步」卡（1A）：一次只亮一步，做完自动推进；全部完成变鼓励文案 7 天后淡出 -->
+  <view wx:if="{{guideEnc}}" class="guidecard enc">
+    <view class="gct">{{guideEnc.text}}</view>
+    <view class="gcs">{{guideEnc.sub}}</view>
+  </view>
+  <view wx:elif="{{guideStep}}" class="guidecard {{guideStep.critical ? 'crit' : ''}}" hover-class="btn-hover" bindtap="goGuide">
+    <view class="gc-top">
+      <view class="gct">下一步：{{guideStep.title}}</view>
+      <view class="gcprog">{{guideStep.prog.cur}}/{{guideStep.prog.total}}</view>
+    </view>
+    <view class="gcs">{{guideStep.text}}</view>
+    <view class="gcrow">
+      <view wx:if="{{guideStep.optOut}}" class="gcbtn ghost" catchtap="guideOptOut">{{guideStep.optOut}} ›</view>
+      <view class="gcbtn">去处理 ›</view>
+    </view>
+  </view>
+  <!-- 日历步（4B）：学期结转等"到点才该做"的事，不占流水线主位 -->
+  <view wx:if="{{guideCal}}" class="guidecal {{guideCal.critical ? 'crit' : ''}}" hover-class="btn-hover" bindtap="guideCalGo">
+    <text class="gcaldot">●</text>
+    <text class="gcalt">{{guideCal.text}}</text>
+    <text class="gcargo">›</text>
+  </view>
+
   <!-- 主操作区：左大卡 + 右侧两叠卡（记录入口 / 搜索学生） -->
   <view class="herog-wrap">
     <view class="herog">

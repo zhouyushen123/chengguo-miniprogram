@@ -11,6 +11,7 @@ const api = require('../../utils/api');
 const sec = require('../../utils/sec');
 const theme = require('../../utils/theme');
 const draft = require('../../utils/draft');
+const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
 const media = require('../../utils/media');
 const icons = require('../../utils/icons');
@@ -428,6 +429,7 @@ Page({
           return;
         }
         draft.clear(this.clsId);
+        guide.markDone('O9'); guide.markDone('T5');   // 批量保存成功：O9/T5 完成（引擎按当前路径认领）
         this._guardOn = false;
         if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload();
         this.setData({ saving: false, saving0: true });

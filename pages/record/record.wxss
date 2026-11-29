@@ -225,3 +225,14 @@
 
 /* 未保存状态条：轻提醒，弱警示色 */
 .unsavedbar { font-size: 24rpx; color: var(--warn); background: rgba(0,0,0,0.04); border-radius: 12rpx; padding: 14rpx 24rpx; margin-bottom: 16rpx; text-align: center; }
+
+/* 引导场景提示条（v3）：与 cls 页同一套（分区限额：只出现在首卡内，未保存条仍固定页面顶部） */
+.guidebar { display: flex; align-items: flex-start; gap: 12rpx; margin-bottom: 16rpx; padding: 16rpx 20rpx; background: var(--brand-soft, rgba(0,0,0,0.04)); border-radius: 12rpx; }
+.guidebar.crit { background: var(--brand); }
+.guidebar.crit .gtxt { color: #fff; }
+.guidebar.crit .gclose { color: rgba(255,255,255,0.8); }
+.gtxt { flex: 1; font-size: 24rpx; line-height: 1.5; color: var(--muted); }
+.gbtns { display: flex; gap: 12rpx; margin-top: 8rpx; flex-wrap: wrap; }
+.gbtn { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 999rpx; background: var(--brand); color: #fff; }
+.guidebar.crit .gbtn { background: rgba(255,255,255,0.25); }
+.gclose { font-size: 32rpx; line-height: 1; color: var(--faint); padding: 0 6rpx; }

@@ -10,6 +10,7 @@ const theme = require('../../utils/theme');
 const aipref = require('../../utils/aipref');
 const firstrun = require('../../utils/firstrun');
 const draft = require('../../utils/draft');
+const guide = require('../../utils/guide');
 
 // 媒体限制：单个文件 50MB；照片/视频张数取数据层那一份（db.LIMITS），不在这里再写一遍
 const MAX_FILE = 50 * 1024 * 1024;
@@ -274,7 +275,26 @@ Page({
     }
     if (pick) this.setData({ selCount: (pick.tplSel || []).length });
     this.refreshCan();
+    // 引导流水线场景提示（v3）：当前步落在录入页（录第一条/发布/课程复用/批量/补录）就亮提示条。
+    // V6 分区限额：编辑态不教学；提示条独立于未保存条（unsavedbar 在页面顶部不变）。
+    guide.refresh();
+    const g = this.data.editing ? null : guide.scene('record');
+    this.setData({
+      guideHint: g ? g.text : '',
+      guideThird: !!(g && g.third),
+      guideOpt: '',
+      guideKey: g ? g.key : ''
+    });
   },
+  // 提示条按钮：不再提醒（第 3 次才有）
+  muteGuide() {
+    if (this.data.guideKey) guide.mute(this.data.guideKey);
+    this.setData({ guideHint: '', guideThird: false });
+    wx.showToast({ title: '已关闭，可在 设置 → 新手引导 重开', icon: 'none' });
+  },
+  closeGuide() { this.setData({ guideHint: '' }); },
+  // T4 完成信号之二：点过历史课程 chips 即算会用（数据信号是录满 3 条，二选一）
+  markGuideDone(key) { guide.markDone(key); },
   refreshCan() {
     this.setData({ canSend: db.canSend(this.data) });
   },
@@ -299,6 +319,7 @@ Page({
   // 历史课程名快捷选择（班上没绑课程时的一键复用）
   pickHisCourse(e) {
     this.setData({ course: e.currentTarget.dataset.c || '' });
+    guide.markDone('T4');   // 用过历史课程 chips：T4 完成（数据信号是录满 3 条，二选一）
     this._saveDraft();
   },
   // 归入课次（补录用）：默认本次，可改选更早的课

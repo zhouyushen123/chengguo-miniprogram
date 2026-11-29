@@ -5,9 +5,13 @@
     <view class="clshead">
       <view class="h1">{{cls.name}} · 第{{sess}}次课</view>
     </view>
-    <!-- 一次性引导条（首次进班级详情出现，可关闭） -->
-    <view wx:if="{{guideHint}}" class="guidebar">
+    <!-- 引导流水线场景提示条（v3）：当前步落在班级页才出现；第 3 次带「不再提醒」，O4 带「就我一个人教」 -->
+    <view wx:if="{{guideHint}}" class="guidebar {{guideKey === 'O6' || guideKey === 'O7' || guideKey === 'T7' ? 'crit' : ''}}">
       <text class="gtxt">{{guideHint}}</text>
+      <view class="gbtns">
+        <text wx:if="{{guideOpt}}" class="gbtn" catchtap="optOutGuide">{{guideOpt}}</text>
+        <text wx:if="{{guideThird}}" class="gbtn" catchtap="muteGuide">不再提醒</text>
+      </view>
       <text class="gclose" catchtap="closeGuide">×</text>
     </view>
 

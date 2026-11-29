@@ -85,3 +85,11 @@
 /* 「有草稿」角标：学生色块右下角小标，提示这条还没保存完 */
 .stile { position: relative; }
 .stile .dmark { position: absolute; right: 6rpx; bottom: 6rpx; font-size: 20rpx; line-height: 1.2; padding: 2rpx 10rpx; border-radius: 10rpx; background: var(--warn); color: #fff; }
+
+/* 引导场景提示条（v3）：按钮组 + 关键级高亮（2C：发布/邀请卡用品牌色底） */
+.guidebar.crit { background: var(--brand); }
+.guidebar.crit .gtxt { color: #fff; }
+.guidebar.crit .gclose { color: rgba(255,255,255,0.8); }
+.gbtns { display: flex; gap: 12rpx; margin-top: 8rpx; flex-wrap: wrap; }
+.gbtn { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 999rpx; background: var(--brand); color: #fff; }
+.guidebar.crit .gbtn { background: rgba(255,255,255,0.25); }

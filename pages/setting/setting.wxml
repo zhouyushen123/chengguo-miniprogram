@@ -1,6 +1,20 @@
 <view class="theme-root {{themeCls}}">
 <view class="hero"></view>
 
+<!-- 新手引导（v3）：总开关 + 分步状态；每步可重开（重置计数） -->
+<view wx:if="{{guide}}" class="card guidecard">
+  <view class="guidehead">
+    <view class="mr-t">新手引导</view>
+    <view class="guideoff" hover-class="mrow-hover" bindtap="toggleGuide">{{guide.off ? '已全部关闭，点此开启' : '关闭全部引导'}}</view>
+  </view>
+  <view wx:if="{{!guide.off}}" class="guidepath">当前路径：{{guide.path}}</view>
+  <view wx:if="{{!guide.off}}" wx:for="{{guide.items}}" wx:key="key" class="gstep {{item.status === 'current' ? 'cur' : ''}}" hover-class="mrow-hover" bindtap="tapGuideStep" data-k="{{item.key}}">
+    <text class="gst-t">{{item.t}}</text>
+    <text class="gst-s">{{item.sl}}{{item.status === 'muted' ? '（已提醒 ' + item.n + ' 次）' : ''}}</text>
+  </view>
+  <view wx:if="{{!guide.off}}" class="guidetip">点任意一步可重开提示（从头提醒 3 次）</view>
+</view>
+
 <view class="card menucard">
   <view wx:for="{{entries}}" wx:key="k" class="mrow" hover-class="mrow-hover" bindtap="tapEntry" data-k="{{item.k}}">
     <view class="mr-txt">

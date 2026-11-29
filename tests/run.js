@@ -43,6 +43,7 @@ const SUITES = [
   ['verify_ava.js', '头像统一'],
   ['verify_import.js', '批量导入'],
   ['verify_onboard.js', '新手引导'],
+  ['verify_guide.js', '引导流水线引擎'],
   ['verify_voice.js', '语音输入'],
   ['verify_course.js', '课程与多班开设'],
   ['verify_layout.js', '页面左右对齐'],

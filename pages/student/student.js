@@ -2,6 +2,7 @@ const db = require('../../utils/db');
 const api = require('../../utils/api');
 const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
+const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
 
 // 评价分档配色：优秀/最佳绿、良好橙、加油/待提高蓝灰
@@ -365,6 +366,7 @@ Page({
         if (!res.confirm) return;
         const out = db.records.remove(rid);
         if (!out.ok) { wx.showToast({ title: out.msg || '删除失败，请重试', icon: 'none' }); return; }
+        guide.markDone('T8');   // 删除过记录：T8（拍坏可删）完成
         wx.showToast({ title: '已删除，可在回收站恢复', icon: 'success' });
         // 单条视图删的就是当前这条：回上一页；列表视图就地刷新
         if (this.rid && this.data.rec) { setTimeout(() => wx.navigateBack(), 700); return; }

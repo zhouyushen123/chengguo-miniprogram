@@ -42,3 +42,14 @@
   margin: 8rpx 40rpx 60rpx; font-size: 23rpx; line-height: 1.6; color: var(--muted);
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* 新手引导区块（v3）：状态一眼可查，重开一键回到 3 次提醒 */
+.guidecard { margin-bottom: 16rpx; }
+.guidehead { display: flex; align-items: center; justify-content: space-between; }
+.guideoff { font-size: 24rpx; color: var(--brand); padding: 6rpx 0; }
+.guidepath { font-size: 22rpx; color: var(--faint); margin-top: 6rpx; }
+.gstep { display: flex; align-items: center; justify-content: space-between; padding: 14rpx 4rpx; border-bottom: 1rpx solid rgba(0,0,0,0.05); }
+.gstep.cur .gst-t { color: var(--brand); font-weight: 600; }
+.gst-t { font-size: 26rpx; color: var(--text); }
+.gst-s { font-size: 22rpx; color: var(--muted); }
+.guidetip { font-size: 22rpx; color: var(--faint); padding-top: 12rpx; }

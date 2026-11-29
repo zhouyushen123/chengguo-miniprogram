@@ -2,6 +2,7 @@ const db = require('../../utils/db');
 const api = require('../../utils/api');
 const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
+const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
 const firstrun = require('../../utils/firstrun');
 const sec = require('../../utils/sec');
@@ -147,6 +148,47 @@ Page({
     if (empty && !st.sandbox) this.autoSetup();
     this._loadFb();
     this._loadOrgs();
+    this._loadGuide();
+  },
+  /* ---------------- 引导流水线：首页「下一步」卡（1A） ----------------
+   * 一次只亮一步，做完自动推进；全新机构交给上面的开通卡（引擎对空库返回 null）。
+   * 全部做完后变鼓励文案，7 天后自动消失（1A 退役规则）。
+   */
+  _loadGuide() {
+    guide.refresh();
+    const c = guide.card();
+    if (!c) {
+      if (this.data.guideStep || this.data.guideEnc) this.setData({ guideStep: null, guideCal: null, guideEnc: null });
+      return;
+    }
+    this.setData({
+      guideStep: c.step,
+      guideCal: c.calendar && c.calendar.show ? c.calendar : null,
+      guideEnc: c.encouragement || null
+    });
+  },
+  goGuide() {
+    const s = this.data.guideStep;
+    if (s && s.url) wx.navigateTo({ url: s.url, fail: () => { /* tab 页等跳不进去时静默 */ } });
+  },
+  guideOptOut() {
+    const s = this.data.guideStep;
+    if (!s || !s.optOut) return;
+    const self = this;
+    wx.showModal({
+      title: '按一人机构设置？',
+      content: '「邀请老师协作」这一步将不再提示；以后机构扩张了可在 设置 → 新手引导 里重开。',
+      confirmText: '就我一个人',
+      success: res => {
+        if (!res.confirm) return;
+        guide.optOut(s.key);
+        self._loadGuide();
+      }
+    });
+  },
+  guideCalGo() {
+    const c = this.data.guideCal;
+    if (c && c.url) wx.navigateTo({ url: c.url, fail: () => { } });
   },
   /* ---------------- 多机构：切换器 ----------------
    * 一个微信可以有多张机构工牌（老师同时在两家上课）。

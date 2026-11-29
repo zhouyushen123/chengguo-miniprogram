@@ -1926,3 +1926,9 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 周老师实测发现严重漏洞：逐个学生拍照录入、退出不保存全丢。根因是 B0-3 草稿按班级单槽，录 B 时 A 的草稿被丢弃或串学生。
 - C0-1 草稿分槽（每班×每生，draft.js recSids 支撑班级页角标）；C0-2 record/batch 双页退出拦截（enableAlertBeforeUnload）；C0-3 录入页未保存状态条 + 班级页「草稿」角标。
 - verify_batch 补分槽断言 12 项全绿；npm run check 全部套件通过。
+
+## 引导流水线引擎落地（2026-11-29 傍晚）
+
+- v3 方案（1A/2C/3A/4B + V1~V12）全部实施：utils/guide.js 引擎 + 首页下一步卡 + cls/record 场景提示条 + batch/feedback/student 打点 + 设置页引导区块。
+- 新增 tests/verify_guide.js 21 项断言，npm run check 全部套件通过（lint 抓掉 wxss 字面量兜底色）。
+- 待办：后台把新版本设为体验版真机验证引导卡与提示条；旧 hintOnce 已迁移（cls-guide 记 n=1）。

@@ -3,8 +3,8 @@ const api = require('../../utils/api');
 const sec = require('../../utils/sec');
 const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
-const firstrun = require('../../utils/firstrun');
 const draft = require('../../utils/draft');
+const guide = require('../../utils/guide');
 
 // 班级详情页：学生「本次录入」三状态（未录/已录/已发布）+ 筛选；下方本班记录支持按课次、日期、等级筛选
 // 三状态按【课次】算而不是自然日：同一节课两个老师分两天录，状态依然准确。
@@ -44,15 +44,18 @@ Page({
       return;
     }
     wx.setNavigationBarTitle({ title: cls.name });
-    // 一次性引导：第一次进班级详情时告诉用户还有哪些组织方式（轻提示条，可关，不再弹）。
-    // 邀请成员是负责人/管理员的能力，老师只见多班级半句。
-    if (firstrun.hintOnce('cls-guide')) {
-      this.setData({
-        guideHint: db.auth.can('member.manage')
-          ? '小提示：可以按课程再建多个班级；在「我的 → 邀请成员」生成机构码，可让其他老师一起录入'
-          : '小提示：可以按课程再建多个班级，分类记录更清晰'
-      });
-    }
+    // 引导流水线场景提示（v3）：当前步若落在班级页（绑课程/添学生/邀老师/发布/回收站认知）就亮提示条。
+    // 展示即计数（V10），第 3 次带「不再提醒」，O4 第 1 次就带「就我一个人教」（V12）；
+    // 旧 hintOnce('cls-guide') 已迁移进引擎（V4）。老师进班即完成 T2（完成信号=进过班级页）。
+    guide.markDone('T2');
+    guide.refresh();
+    const g = guide.scene('cls');
+    this.setData({
+      guideHint: g ? g.text : '',
+      guideThird: !!(g && g.third),
+      guideOpt: (g && g.optOut) || '',
+      guideKey: g ? g.key : ''
+    });
     // 本次录入 = 班级当前课次（session），不再按自然日
     const cur = Math.max(1, cls.session || 1);
     const students = db.students.of(this.clsId);
@@ -133,7 +136,26 @@ Page({
     });
   },
   goFeedback() { wx.navigateTo({ url: '/pages/feedback/feedback?id=' + this.clsId }); },
-  // 引导条只弹这一次，点 × 即收起
+  // 引导条按钮：不再提醒（V10，第 3 次才有）／就我一个人教（V12，一人机构跳过）
+  muteGuide() {
+    if (this.data.guideKey) guide.mute(this.data.guideKey);
+    this.setData({ guideHint: '', guideThird: false, guideOpt: '' });
+    wx.showToast({ title: '已关闭，可在 设置 → 新手引导 重开', icon: 'none' });
+  },
+  optOutGuide() {
+    const self = this;
+    wx.showModal({
+      title: '按一人机构设置？',
+      content: '「邀请老师协作」这一步将不再提示；以后机构扩张了可在 设置 → 新手引导 里重开。',
+      confirmText: '就我一个人',
+      success: res => {
+        if (!res.confirm) return;
+        guide.optOut(self.data.guideKey);
+        self.setData({ guideHint: '', guideOpt: '', guideThird: false });
+      }
+    });
+  },
+  // 引导条只弹这一次，点 × 即收起（不再计数，下次进还会再提示）
   closeGuide() { this.setData({ guideHint: '' }); },
   // 学生状态筛选
   pickFilt(e) {

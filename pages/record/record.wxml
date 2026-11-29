@@ -10,6 +10,14 @@
     <text class="eb-tip">原来的分数、等级、评语、照片语音都已带回，改完点底部「{{wasSent ? '保存修改' : '发布到家长端'}}」即可。</text>
   </view>
   <view wx:if="{{!editing}}" class="card">
+    <!-- 引导流水线场景提示条（v3）：当前步落在录入页才出现；第 3 次带「不再提醒」；发布类用关键级高亮 -->
+    <view wx:if="{{guideHint}}" class="guidebar {{guideKey === 'O6' || guideKey === 'T7' ? 'crit' : ''}}">
+      <text class="gtxt">{{guideHint}}</text>
+      <view class="gbtns">
+        <text wx:if="{{guideThird}}" class="gbtn" catchtap="muteGuide">不再提醒</text>
+      </view>
+      <text class="gclose" catchtap="closeGuide">×</text>
+    </view>
     <view class="sec stuhead">
       <view class="label">选择学生<text wx:if="{{over45 && !stuQuery}}" class="stucount">（{{stuExpanded ? '全部 ' + students.length + ' 人' : '前 45 人'}}）</text></view>
       <view class="stusearch-wrap" wx:if="{{over45}}">

@@ -6,6 +6,7 @@
 const db = require('../../utils/db');
 const sync = require('../../utils/sync');
 const theme = require('../../utils/theme');
+const guide = require('../../utils/guide');
 
 Page({
   data: {
@@ -25,6 +26,11 @@ Page({
     const isManager = db.auth.isAdmin();
     let pendingN = 0, rejectN = 0;
     try { pendingN = sync.pending(); rejectN = sync.rejectedCount(); } catch (e) { /* 数据层不可用就不显示 */ }
+
+    // 引导流水线状态（v3）：每步 3 次提醒、第 3 次可关、一人机构可跳过 —— 都能在这里重开
+    guide.refresh();
+    const g = guide.list();
+    const STATUS_LABEL = { current: '提醒中', pending: '待开始', done: '已完成 ✓', muted: '已静默', optout: '已跳过（一人机构）' };
 
     const entries = [];
     if (!isParent) {
@@ -55,7 +61,32 @@ Page({
 
     this.setData({
       isParent, isManager, sandbox: !!s.sandbox,
-      pendingN, rejectN, entries
+      pendingN, rejectN, entries,
+      guide: isParent ? null : { off: g.off, path: g.path === 'owner' ? '机构负责人' : '老师', items: g.items.map(x => Object.assign({}, x, { sl: STATUS_LABEL[x.status] || '' })) }
+    });
+  },
+  /* ---------------- 新手引导（v3） ----------------
+   * 总开关：老手一键关；每步可重开（重置计数、清跳过/静默/完成）。
+   * 重开会连鼓励文案一起收回（引擎 reset 里有处理）。
+   */
+  toggleGuide() {
+    const off = !guide.masterOff();
+    guide.setMasterOff(off);
+    this.refresh();
+    wx.showToast({ title: off ? '已关闭全部引导' : '已开启引导', icon: 'none' });
+  },
+  tapGuideStep(e) {
+    const key = e.currentTarget.dataset.k;
+    const self = this;
+    wx.showModal({
+      title: '重新开启这条提示？',
+      content: '会从头再提醒 3 次，第 3 次会再给你关闭选项。',
+      confirmText: '重开',
+      success: res => {
+        if (!res.confirm) return;
+        guide.reset(key);
+        self.refresh();
+      }
     });
   },
   /* ---------------- 外观 ----------------

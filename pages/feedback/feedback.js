@@ -8,6 +8,7 @@
 const db = require('../../utils/db');
 const api = require('../../utils/api');
 const theme = require('../../utils/theme');
+const guide = require('../../utils/guide');
 
 const fmt = ts => {
   const t = Number(ts) || 0;
@@ -29,6 +30,7 @@ Page({
   },
   onShow() {
     theme.apply(this);
+    guide.markDone('O8');   // 打开过家长反馈：O8 完成（负责人路径）
     this.load();
   },
   load() {

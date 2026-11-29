@@ -324,3 +324,26 @@
   font-size: 22rpx; font-weight: 700; line-height: 36rpx; text-align: center;
 }
 .fic { width: 26rpx; height: 26rpx; }
+
+/* 引导流水线「下一步」卡（1A）：常驻当前步，全部做完变鼓励文案 7 天淡出 */
+.guidecard { background: var(--brand-soft); border-radius: 16rpx; padding: 20rpx 24rpx; margin: 16rpx 0 4rpx; }
+.guidecard.crit { background: var(--brand); color: #fff; }
+.guidecard.crit .gcs { color: rgba(255,255,255,0.85); }
+.guidecard.crit .gcprog { color: rgba(255,255,255,0.85); }
+.guidecard.crit .gcbtn { background: rgba(255,255,255,0.2); color: #fff; }
+.guidecard.crit .gcbtn.ghost { background: rgba(255,255,255,0.12); }
+.gc-top { display: flex; align-items: baseline; justify-content: space-between; }
+.gct { font-size: 28rpx; font-weight: 600; color: var(--text); }
+.guidecard.crit .gct { color: #fff; }
+.gcprog { font-size: 22rpx; color: var(--faint); }
+.gcs { font-size: 24rpx; line-height: 1.5; color: var(--muted); margin-top: 6rpx; }
+.gcrow { display: flex; gap: 16rpx; margin-top: 14rpx; }
+.gcbtn { font-size: 24rpx; padding: 8rpx 20rpx; border-radius: 999rpx; background: var(--brand); color: #fff; }
+.gcbtn.ghost { background: rgba(0,0,0,0.05); color: var(--muted); }
+.guidecard.enc { opacity: 0.85; }
+/* 日历步（4B）：结转等时间驱动提醒，一行小字不占主位 */
+.guidecal { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 24rpx; margin-top: 10rpx; border-radius: 12rpx; background: rgba(0,0,0,0.04); }
+.guidecal.crit { background: var(--brand-soft); }
+.gcaldot { font-size: 18rpx; color: var(--warn); }
+.gcalt { flex: 1; font-size: 24rpx; color: var(--muted); }
+.gcargo { font-size: 26rpx; color: var(--faint); }

@@ -55,13 +55,15 @@ const nameOf = f => f.replace(/\.js$/, '');
 // 基础组（BASIC）是数据层的底座：schema 定义、storage 读写、core 内存集合、permissions 规则、migrate 迁移。
 // 它们天生互相依赖（core 要用 storage 和 schema），所以组内允许互相引用；
 // 业务领域之间的依赖则必须严格下行。
-const BASIC = ['subject-seeds', 'schema-base', 'schema-lesson', 'schema', 'entities', 'storage', 'core', 'permissions', 'migrate'];
+const BASIC = ['subject-seeds', 'schema-base', 'schema-lesson', 'schema-ledger', 'schema', 'entities', 'storage', 'core', 'permissions', 'migrate'];
 const LAYER = {
-  'subject-seeds': 0, 'schema-base': 0, 'schema-lesson': 0, schema: 0, entities: 0, storage: 0, core: 0, permissions: 0, migrate: 0,  // 基础组（schema-lesson：课次纯函数，同 subject-seeds 先例）
+  'subject-seeds': 0, 'schema-base': 0, 'schema-lesson': 0, 'schema-ledger': 0, schema: 0, entities: 0, storage: 0, core: 0, permissions: 0, migrate: 0,  // 基础组（schema-lesson/schema-ledger：纯函数拆分，同 subject-seeds 先例）
   ctx: 1,                                   // 底座：now/org/oc/actor/deny，只依赖基础组
   org: 2, terms: 2, courses: 2, lessons: 2, students: 2, templates: 2, content: 2,  // lessons: 课次（课程维度），只依赖基础组 + ctx（学期直读 terms 原始数据，不 require）
   classes: 3,                               // → terms（新建班级默认挂进行中学期）
   enrollments: 4,                           // → classes, students
+  ledger: 2,                                // 课时流水（审计凭证）：→ ctx（同 terms 层级，只依赖底座）
+  fees: 5,                                  // → classes, students, enrollments（老师不可见金额）
   identity: 4,                              // → org, classes, students（成员视图要班级/学生名）
   records: 5,                               // → students, enrollments（结转班消课）
   settle: 6,                                // 结转向导落地：→ terms, classes, courses, students, enrollments
@@ -211,9 +213,9 @@ ok('各分组的方法都在且可调用（拆文件时漏搬会在这里暴露�
 /* ---------- 5. 文件规模 ---------- */
 console.log('\n【D. 文件规模】');
 
-ok('门面 index.js 保持精简（≤ 260 行），实现都在领域模块里', () => {
+ok('门面 index.js 保持精简（≤ 270 行），实现都在领域模块里（fees/ledger 两个新域入册后放宽）', () => {
   const n = fs.readFileSync(path.join(DB_DIR, 'index.js'), 'utf8').split('\n').length;
-  assert.ok(n <= 260, `index.js 已 ${n} 行，超过 260 行门槛——新逻辑请加到对应领域模块，不要堆回门面`);
+  assert.ok(n <= 270, `index.js 已 ${n} 行，超过 270 行门槛——新逻辑请加到对应领域模块，不要堆回门面`);
 });
 
 ok('单个领域模块不超过 500 行（超了就该再拆一层）', () => {

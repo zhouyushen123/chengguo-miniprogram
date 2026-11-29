@@ -157,6 +157,35 @@ enrollments,报名（课时账本）,本机 + 云端,updatedAt,int(ms),更新时
 enrollments,报名（课时账本）,本机 + 云端,removed,bool,软删除标记（删除必须能被同步，不能硬删）,是
 enrollments,报名（课时账本）,本机 + 云端,removedAt,int(ms),哪一次删除：同一批次共用，回收站按它整批还原,是
 enrollments,报名（课时账本）,本机 + 云端,removedBy,int,操作人 member.id，0 = 系统,是
+fees,缴费记录,本机 + 云端,id,int,缴费 id,是
+fees,缴费记录,本机 + 云端,studentId,int,学生,是
+fees,缴费记录,本机 + 云端,clsId,int,班级,是
+fees,缴费记录,本机 + 云端,enrollmentId,int,关联报名（课时账）,是
+fees,缴费记录,本机 + 云端,amount,int,金额，单位分（避免浮点误差），展示 ÷100 加 ¥,是
+fees,缴费记录,本机 + 云端,date,string,缴费日期 YYYY-MM-DD,是
+fees,缴费记录,本机 + 云端,note,string,备注（收据号/期次说明）,是
+fees,缴费记录,本机 + 云端,orgId,string,归属机构。orgs 集合里等于 id,是
+fees,缴费记录,本机 + 云端,createdAt,int(ms),创建时间,是
+fees,缴费记录,本机 + 云端,updatedAt,int(ms),更新时间，同步 LWW 的依据,是
+fees,缴费记录,本机 + 云端,removed,bool,软删除标记（删除必须能被同步，不能硬删）,是
+fees,缴费记录,本机 + 云端,removedAt,int(ms),哪一次删除：同一批次共用，回收站按它整批还原,是
+fees,缴费记录,本机 + 云端,removedBy,int,操作人 member.id，0 = 系统,是
+ledger,课时流水（审计凭证）,本机 + 云端,id,int,流水 id,是
+ledger,课时流水（审计凭证）,本机 + 云端,studentId,int,学生,是
+ledger,课时流水（审计凭证）,本机 + 云端,clsId,int,班级,是
+ledger,课时流水（审计凭证）,本机 + 云端,enrollmentId,int,关联报名,是
+ledger,课时流水（审计凭证）,本机 + 云端,delta,int,余额变化，带符号,是
+ledger,课时流水（审计凭证）,本机 + 云端,balance,int,动作后的剩余课时快照,是
+ledger,课时流水（审计凭证）,本机 + 云端,type,string,enroll 开账 / consume 消课 / adjust 调整 / carry_in 结转带入 / transfer 转班 / remove 删记录退课时 / restore 还原补回,是
+ledger,课时流水（审计凭证）,本机 + 云端,refType,string,来源类型 record/fee/enrollment/空,是
+ledger,课时流水（审计凭证）,本机 + 云端,refId,int,来源 id,是
+ledger,课时流水（审计凭证）,本机 + 云端,note,string,人话凭证，必填,是
+ledger,课时流水（审计凭证）,本机 + 云端,orgId,string,归属机构。orgs 集合里等于 id,是
+ledger,课时流水（审计凭证）,本机 + 云端,createdAt,int(ms),创建时间,是
+ledger,课时流水（审计凭证）,本机 + 云端,updatedAt,int(ms),更新时间，同步 LWW 的依据,是
+ledger,课时流水（审计凭证）,本机 + 云端,removed,bool,软删除标记（删除必须能被同步，不能硬删）,是
+ledger,课时流水（审计凭证）,本机 + 云端,removedAt,int(ms),哪一次删除：同一批次共用，回收站按它整批还原,是
+ledger,课时流水（审计凭证）,本机 + 云端,removedBy,int,操作人 member.id，0 = 系统,是
 records,课堂记录,本机 + 云端,id,int,记录 id,是
 records,课堂记录,本机 + 云端,type,string,业务活动类型，现在只有 achievement（留字段不留逻辑）,是
 records,课堂记录,本机 + 云端,sid,int,学生,是

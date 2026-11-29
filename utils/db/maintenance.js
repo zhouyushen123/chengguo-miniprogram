@@ -381,7 +381,7 @@ function buildDemoData() {
 
 function writeDemoPackage(d) {
   storage.demo.removeAll();   // 先清干净：删掉已经不存在的实体，避免旧 key 残留
-  storage.COLLECTIONS.forEach(n => storage.demo.saveCollection(n, d[n]));
+  storage.COLLECTIONS.forEach(n => storage.demo.saveCollection(n, d[n] || []));  // 新集合（fees/ledger）演示包无数据，兜底空数组，否则分片指纹处会炸
   storage.demo.saveMeta(d.meta);
 }
 

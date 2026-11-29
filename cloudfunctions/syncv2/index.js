@@ -16,7 +16,7 @@ const _ = db.command;
 
 // 允许同步的集合（users 是本机身份，不同步；演示数据在独立命名空间，天然不进这里）
 const COLLS = ['orgs', 'members', 'terms', 'classes', 'courses', 'class_courses', 'lessons', 'subjects', 'knowledge_points',
-  'students', 'enrollments', 'records', 'templates'];
+  'students', 'enrollments', 'records', 'templates', 'fees', 'ledger'];
 const PAGE = 100;
 // 版本历史：核心资产每次被"真的改内容"之前留一份旧值。
 // 只做核心四类——记录是海量增长的业务数据，给它留历史等于把库撑爆，而且误改一条记录的代价远小于误改一个学生。
@@ -92,8 +92,8 @@ function aliveMember(m) {
  * 新增集合默认「谁都不能写」—— 要放开必须来这里显式登记。
  */
 const COLL_MGR_ONLY = ['orgs', 'terms', 'classes', 'courses', 'class_courses',
-  'subjects', 'knowledge_points', 'templates'];   // 机构配置：负责人/管理员
-const COLL_TEACHER = ['students', 'enrollments', 'records', 'lessons']; // 教学内容：老师（受班级/课程范围限制）
+  'subjects', 'knowledge_points', 'templates', 'fees'];   // 机构配置（含缴费记录）：负责人/管理员
+const COLL_TEACHER = ['students', 'enrollments', 'records', 'lessons', 'ledger']; // 教学内容：老师（受班级/课程范围限制）
 
 // 老师的写入范围：目标必须落在自己负责的班级里。
 async function inTeacherScope(c, d, me) {

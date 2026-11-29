@@ -19,6 +19,44 @@
     </view>
   </view>
 
+  <!-- 课时账（D1/D2）：机构端可开账/调整/转班，家长只读自己孩子的账与流水 -->
+  <view wx:if="{{acctOn}}" class="card">
+    <view class="histhead">
+      <view class="label">课时账</view>
+      <text wx:if="{{noAcct}}" class="pill" style="background:var(--warn)">未开课时账</text>
+      <text wx:elif="{{!canMgr}}" class="mi">课时消耗记录</text>
+    </view>
+    <view wx:if="{{noAcct}}" class="acct-warn">已经在上课，但还没开课时账——点「开课时账」把手上的账搬进来，剩余课时才算得准。</view>
+    <view wx:for="{{accounts}}" wx:key="enId" class="acct">
+      <view class="acct-l">
+        <view class="ht1"><text class="b">{{item.clsName}}</text>
+          <text wx:if="{{item.over}}" class="pill" style="background:var(--warn)">超耗 {{-item.remain}} 次</text>
+          <text wx:elif="{{item.low}}" class="pill" style="background:var(--warn)">剩 {{item.remain}} 次，该提醒续费</text>
+        </view>
+        <view class="mi">共 {{item.total}} 次 · 已用 {{item.used}} 次 · 剩 {{item.remain}} 次</view>
+      </view>
+      <view wx:if="{{canMgr}}" class="acct-r">
+        <text class="pill pill-o" hover-class="btn-hover" catchtap="openAdj" data-en="{{item.enId}}">调整</text>
+        <text class="pill pill-o" hover-class="btn-hover" catchtap="openTr" data-en="{{item.enId}}">转班</text>
+      </view>
+    </view>
+    <view wx:if="{{canMgr}}" class="chips" style="margin:12rpx 0 0">
+      <text class="pill" style="background:var(--brand);color:#fff" hover-class="btn-hover" bindtap="openAcctSheet">开课时账</text>
+    </view>
+    <block wx:if="{{ledgerView.length}}">
+      <view class="mi ts-title">课时流水</view>
+      <view wx:for="{{ledgerView}}" wx:key="id" class="lgd">
+        <view class="lgd-row">
+          <text class="mi">{{item.date}}</text>
+          <text class="lgd-t">{{item.tLabel}}</text>
+          <text class="lgd-d {{item.delta > 0 ? 'up' : 'down'}}">{{item.deltaText}}</text>
+          <text class="mi lgd-b">剩 {{item.balance}}</text>
+        </view>
+        <view class="mi lgd-note">{{item.note}}</view>
+      </view>
+    </block>
+  </view>
+
   <!-- 语音条（自定义，替代原生 audio 的"未知歌曲"显示） -->
   <template name="voicebar">
     <view class="voicebar" hover-class="btn-hover" bindtap="toggleAudio" data-key="{{vk}}" data-src="{{vsrc}}">
@@ -207,6 +245,84 @@
         <view class="fbnt">{{item.text}}</view>
         <view class="mi">{{item.time}} · {{item.handled ? '老师已看' : '已送达，等老师看'}}</view>
       </view>
+    </view>
+  </view>
+</view>
+
+<!-- 开课时账弹层（D1/V18）：选班 + 总课时 + 初始已用，老机构的手工账能原样搬进来 -->
+<view wx:if="{{acctSheet.on}}" class="fbmask" catchtap="closeAcct">
+  <view class="fbsheet" catchtap="noop">
+    <view class="fbhead"><view class="fbh">开课时账</view></view>
+    <picker wx:if="{{acctSheet.opts.length > 1}}" mode="selector" range="{{acctSheet.opts}}" range-key="name" value="{{acctSheet.clsIdx}}" bindchange="pickAcctCls">
+      <view class="pickerbox">{{acctSheet.opts[acctSheet.clsIdx].name}}</view>
+    </picker>
+    <view wx:else class="pickerbox">{{acctSheet.opts[0].name}}</view>
+    <view class="acct-row">
+      <view class="acct-f">
+        <view class="mi">总课时</view>
+        <input class="acct-in" type="number" placeholder="如 20" placeholder-class="ph"
+          value="{{acctSheet.total}}" bindinput="onAcctInput" data-k="total" />
+      </view>
+      <view class="acct-f">
+        <view class="mi">已用次数（可不填）</view>
+        <input class="acct-in" type="number" placeholder="手工账用了一半就填它" placeholder-class="ph"
+          value="{{acctSheet.used}}" bindinput="onAcctInput" data-k="used" />
+      </view>
+    </view>
+    <view wx:if="{{acctSheet.err}}" class="fberr">{{acctSheet.err}}</view>
+    <view class="fbbtns">
+      <view class="btn ghost" hover-class="btn-hover" catchtap="closeAcct">先不开</view>
+      <view class="btn" hover-class="btn-hover" catchtap="saveAcct">开账</view>
+    </view>
+  </view>
+</view>
+
+<!-- 调整课时弹层（D1）：续费 +N / 送课 / 扣课，原因必填 -->
+<view wx:if="{{adjSheet.on}}" class="fbmask" catchtap="closeAdj">
+  <view class="fbsheet" catchtap="noop">
+    <view class="fbhead">
+      <view class="fbh">调整课时 · {{adjSheet.clsName}}</view>
+      <view class="mi">续费填 20，送课填 2，扣课填 -1</view>
+    </view>
+    <view class="acct-row">
+      <view class="acct-f">
+        <view class="mi">调整次数（可正可负）</view>
+        <input class="acct-in" type="number" placeholder="如 20 或 -1" placeholder-class="ph"
+          value="{{adjSheet.delta}}" bindinput="onAdjInput" data-k="delta" />
+      </view>
+    </view>
+    <view class="vin">
+      <textarea class="fbin vin-in" maxlength="60" auto-height cursor-spacing="24" placeholder="调整原因（必填），如：续费第 3 期"
+        placeholder-class="ph" value="{{adjSheet.note}}" bindinput="onAdjInput" data-k="note"></textarea>
+      <image class="vmic {{micKey==='adjSheet.note'?'rec':''}}" src="{{micKey==='adjSheet.note'?icoWhite:icoMic}}"
+        mode="aspectFit" catchtap="onAdjMic" />
+    </view>
+    <view wx:if="{{adjSheet.err}}" class="fberr">{{adjSheet.err}}</view>
+    <view class="fbbtns">
+      <view class="btn ghost" hover-class="btn-hover" catchtap="closeAdj">先不调</view>
+      <view class="btn" hover-class="btn-hover" catchtap="saveAdj">确认调整</view>
+    </view>
+  </view>
+</view>
+
+<!-- 转班弹层（D5）：剩余课时带入目标 carry 班，旧班默认退出 -->
+<view wx:if="{{trSheet.on}}" class="fbmask" catchtap="closeTr">
+  <view class="fbsheet" catchtap="noop">
+    <view class="fbhead">
+      <view class="fbh">转班 · 剩余课时带入</view>
+      <view class="mi">从「{{trSheet.fromName}}」转出</view>
+    </view>
+    <picker mode="selector" range="{{trSheet.opts}}" range-key="name" value="{{trSheet.idx}}" bindchange="pickTrCls">
+      <view class="pickerbox">转入：{{trSheet.opts[trSheet.idx].name}}</view>
+    </picker>
+    <view class="acct-exit" bindtap="toggleExit">
+      <text>{{trSheet.exitOld ? '☑' : '☐'}}</text>
+      <text class="mi">同时退出原班级（退出后老师侧不再显示旧班记录，家长端历史不受影响）</text>
+    </view>
+    <view wx:if="{{trSheet.err}}" class="fberr">{{trSheet.err}}</view>
+    <view class="fbbtns">
+      <view class="btn ghost" hover-class="btn-hover" catchtap="closeTr">先不转</view>
+      <view class="btn" hover-class="btn-hover" catchtap="saveTr">确认转班</view>
     </view>
   </view>
 </view>

@@ -213,6 +213,39 @@ const ENTITIES = [
     ]
   },
   {
+    coll: 'fees', entity: 'fee', label: '缴费记录', domain: '教学域',
+    idType: 'num', sync: true, writer: '客户端（负责人/管理员）',
+    retention: '长期保留（钱的记录，只允许软删进回收站）',
+    indexes: [['orgId + studentId + date', '复合']],
+    fields: [
+      { k: 'id', t: INT, d: '缴费 id' },
+      { k: 'studentId', t: INT, d: '学生' },
+      { k: 'clsId', t: INT, d: '班级' },
+      { k: 'enrollmentId', t: INT, d: '关联报名（课时账）' },
+      { k: 'amount', t: INT, d: '金额，单位分（避免浮点误差），展示 ÷100 加 ¥' },
+      { k: 'date', t: STR, d: '缴费日期 YYYY-MM-DD' },
+      { k: 'note', t: STR, d: '备注（收据号/期次说明）' }
+    ]
+  },
+  {
+    coll: 'ledger', entity: 'ledger', label: '课时流水（审计凭证）', domain: '教学域',
+    idType: 'num', sync: true, writer: '系统（随账务动作写入，人工不可改删）',
+    retention: '永久保留，无软删——纠错走反向冲正事件',
+    indexes: [['orgId + studentId + id', '复合（学生时间线）']],
+    fields: [
+      { k: 'id', t: INT, d: '流水 id' },
+      { k: 'studentId', t: INT, d: '学生' },
+      { k: 'clsId', t: INT, d: '班级' },
+      { k: 'enrollmentId', t: INT, d: '关联报名' },
+      { k: 'delta', t: INT, d: '余额变化，带符号' },
+      { k: 'balance', t: INT, d: '动作后的剩余课时快照' },
+      { k: 'type', t: STR, d: 'enroll 开账 / consume 消课 / adjust 调整 / carry_in 结转带入 / transfer 转班 / remove 删记录退课时 / restore 还原补回' },
+      { k: 'refType', t: STR, d: '来源类型 record/fee/enrollment/空' },
+      { k: 'refId', t: INT, d: '来源 id' },
+      { k: 'note', t: STR, d: '人话凭证，必填' }
+    ]
+  },
+  {
     coll: 'records', entity: 'record', label: '课堂记录', domain: '活动域',
     idType: 'num', sync: true, writer: '客户端（老师）',
     retention: '长期保留；媒体文件按 3 年冷归档（阶段二定策略）',

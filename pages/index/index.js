@@ -397,13 +397,15 @@ Page({
       days: Object.keys(daySet).length,
       care: recs.filter(r => CARE.indexOf(r.tag) > -1).length
     };
-    // 剩余课时：结转制班级的 active 报名求和（有课时包才显示）
+    // 剩余课时：结转制班级的 active 报名求和（有课时包才显示）。
+    // V14：只有真开过账（total>0）才显示「剩余 N」——未开账的自动补账（total=0）
+    // 会把「剩余 0 课时」推给家长，比不显示可怕得多。
     let hoursRemain = 0, hasCarry = false;
     db.enrollments.ofStudent(sid).forEach(en => {
       if (en.status !== 'active') return;
       // 只问一句"是不是结转制"，不取班级实体：班级不可见时也不该被顺带读出来
       if (db.classes.mode(en.clsId) !== 'carry') return;
-      hasCarry = true;
+      if ((en.totalHours || 0) > 0) hasCarry = true;
       hoursRemain += Math.max(0, (en.totalHours || 0) - (en.usedHours || 0));
     });
     // 学期制进度：已上 X / 共 Y 次（Y 取报名填的总课次；没填就不显示，宁缺不瞎报）。

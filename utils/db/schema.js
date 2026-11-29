@@ -23,15 +23,9 @@
 // 权限属于「人 × 机构」这个组合，不属于人本身。拆开后换机构不影响历史数据，
 // 上云时 member 就是服务端的一张授权表，user 只是账号。
 //
-// 公共审计字段（所有实体强制携带）：orgId 归属机构 / createdAt 创建时间 / updatedAt 更新时间 / removed 软删除
-// 软删除的意义：多端同步时"删掉"必须能被同步，硬删会被其它端的历史数据覆盖复活。
-// v7：班级增加 session（课次号）——「本次录入」的节点由老师手动结清，不再由自然日自动切换；
-// 记录落库时盖上当前课次号，跨天/多人接力录同一节课也能算成同一次。
-// v9：为阶段二题库留位——加 subjects / knowledge_points 两张表、课程挂学科、记录记满分口径。
-//     全部是"加空字段/空表"，老数据升级后行为完全不变；现在不做，将来要重挂全部历史数据。
-// v10：课程与班级彻底解耦。course 去掉 clsId，新增 class_courses 绑定表——
-//     一门课（楷书）只存一条，可以在任意多个班里开；删班只解绑，不删课。
-//     这是做题库的前提：题目挂在课程上，课程必须能跨班复用，否则每班一份题库。
+// 公共审计字段（所有实体强制携带）：orgId 归属机构 / createdAt / updatedAt / removed 软删除
+// （软删的意义：多端同步时"删掉"必须能被同步，硬删会被其它端的历史数据覆盖复活。）
+// v7 session 手动结清；v9 题库留位；v10 课程与班级解耦（详见 git 历史与 docs/adr）。
 const VERSION = 10;
 // 机构号、类型工具、审计字段在 schema-base.js（与 schema 同层，方向 base ← schema）
 const base = require('./schema-base');
@@ -52,10 +46,8 @@ const SUBJECT_KEYWORDS = seeds.SUBJECT_KEYWORDS;
 const KP_SOURCES = seeds.KP_SOURCES;
 const guessSubjectId = seeds.guessSubjectId;
 
-// 记录类型（ADR-009：留字段不留逻辑）
-// 现在只有一种「成果」，但字段先落下去。将来加考勤/作业/缴费时，只是往这个数组里加值
-// 并写对应的 domain 逻辑，不需要再改表结构、不需要迁移历史数据。
-// 这是用接近零的成本，换掉未来一次全量数据迁移。
+// 记录类型（ADR-009：留字段不留逻辑）。只有一种「成果」；将来加考勤/作业/缴费时
+// 往数组里加值并写 domain 逻辑即可，不迁移历史数据。
 const RECORD_TYPES = ['achievement'];
 // 角色顺序即权限由大到小；具体能做什么见 utils/db/permissions.js
 const ROLES = ['owner', 'admin', 'teacher', 'parent'];
@@ -67,8 +59,10 @@ const TERM_STATUS = ['upcoming', 'active', 'archived'];
 const lesson = require('./schema-lesson');
 // 班级模式：term 随学期结束归档；carry 课时包，没上完结转下期
 const CLASS_MODES = ['term', 'carry'];
-// 报名状态：active 在读 / carried 已结转到新班 / churned 未续报（流失，档案保留）/ refunded 退费
-const ENROLL_STATUS = ['active', 'carried', 'churned', 'refunded'];
+// 报名状态：active 在读 / carried 已结转到新班 / transferred 已转班离开 / churned 未续报（流失，档案保留）/ refunded 退费
+const ENROLL_STATUS = ['active', 'carried', 'transferred', 'churned', 'refunded'];
+// 账本两表（fees/ledger）的规范化/校验拆在 schema-ledger.js（与 schema-lesson 同一先例）
+const ledgerBook = require('./schema-ledger');
 
 // 默认评价模板：维度名 + 该维度下的常用评语选项
 const DEFAULT_TEMPLATES = [
@@ -394,6 +388,8 @@ function normalize(entity, raw, orgId, stamp) {
     case 'knowledgePoint': return normalizeKnowledgePoint(raw, orgId, stamp);
     case 'student': return normalizeStudent(raw, orgId, stamp);
     case 'enrollment': return normalizeEnrollment(raw, orgId, stamp);
+    case 'fee': return ledgerBook.normalizeFee(raw, orgId, stamp);
+    case 'ledger': return ledgerBook.normalizeLedger(raw, orgId, stamp);
     case 'record': return normalizeRecord(raw, orgId, stamp);
     case 'user': return normalizeUser(raw, orgId, stamp);
     case 'template': return normalizeTemplate(raw, orgId, stamp);
@@ -431,6 +427,10 @@ function validate(entity, e) {
       if (!e.clsId) return '报名必须关联班级';
       if (e.totalHours < 0 || e.usedHours < 0) return '课时数不能为负';
       return null;
+    case 'fee':
+      return ledgerBook.validateFee(e);
+    case 'ledger':
+      return ledgerBook.validateLedger(e);
     case 'course':
       if (!e.name) return '课程名称不能为空';
       if (e.name.length > 20) return '课程名称过长';
@@ -484,12 +484,13 @@ function validate(entity, e) {
 module.exports = {
   VERSION, DEFAULT_ORG, FACTORY_ORG, newOrgId, isFactoryOrg, ORG_CHARS,
   TAGS, LIMITS, RECORD_TYPES, ROLES, MEMBER_STATUS, ORG_STATUS,
-  TERM_STATUS, CLASS_MODES, ENROLL_STATUS, LESSON_STATUS: lesson.LESSON_STATUS, DEFAULT_TEMPLATES,
+  TERM_STATUS, CLASS_MODES, ENROLL_STATUS, LEDGER_TYPES: ledgerBook.LEDGER_TYPES, LESSON_STATUS: lesson.LESSON_STATUS, DEFAULT_TEMPLATES,
   SUBJECT_KINDS, SUBJECT_SEEDS, SUBJECT_KEYWORDS, KP_SOURCES,
   str, num, list, numList, txtList, ymd, normDate,
   normalize, validate,
   normalizeOrg, normalizeMember,
   normalizeTerm, normalizeClass, normalizeCourse, normalizeClassCourse, normalizeStudent, normalizeEnrollment,
+  normalizeFee: ledgerBook.normalizeFee, normalizeLedger: ledgerBook.normalizeLedger,
   normalizeSubject, normalizeKnowledgePoint, buildSubjectSeeds, guessSubjectId,
   normalizeLesson: lesson.normalizeLesson, weekdayOf: lesson.weekdayOf,
   assignStudentNos, NO_START,

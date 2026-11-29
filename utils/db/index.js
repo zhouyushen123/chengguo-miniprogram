@@ -47,6 +47,8 @@ const content = require('./content');
 const students = require('./students');
 const family = require('./family');
 const enrollments = require('./enrollments');
+const fees = require('./fees');
+const ledgerMod = require('./ledger');
 const records = require('./records');
 const settle = require('./settle');
 const templates = require('./templates');
@@ -160,16 +162,20 @@ const db = {
   terms: {
     list: terms.termList, get: terms.termGet, activeList: terms.termActiveList,
     create: terms.termCreate, update: terms.termUpdate, archive: terms.termArchive,
-    // 结转向导：planSettle 取数据、settle 落地（后者是一个事务，失败整体回滚）
-    planSettle: terms.planSettle, settle: settle.settle
+    // 结转向导：planSettle 取数、settle 落地（事务，失败整体回滚）；transferStudent 转班（D5）
+    planSettle: terms.planSettle, settle: settle.settle, transferStudent: settle.transferStudent
   },
   enrollments: {
     list: enrollments.enrollmentList, get: enrollments.enrollmentGet,
     ofStudent: enrollments.enrollmentsOfStudent,
     ofClass: enrollments.enrollmentsOfClass, of: enrollments.enrollmentOf,
     create: enrollments.enrollmentCreate, update: enrollments.enrollmentUpdate,
-    remove: enrollments.enrollmentRemove
+    remove: enrollments.enrollmentRemove, adjust: enrollments.enrollmentAdjust
   },
+  // fees 缴费记录（D3，交费依据，老师不可见金额）+ ledger 课时流水（D2，审计凭证）
+  fees: { list: fees.feeList, ofStudent: fees.feesOfStudent, get: fees.feeGet,
+    create: fees.feeCreate, update: fees.feeUpdate, remove: fees.feeRemove, restore: fees.feeRestore },
+  ledger: { list: ledgerMod.ledgerList, ofStudent: ledgerMod.ledgerOfStudent, ofEnrollment: ledgerMod.ledgerOfEnrollment },
 
   classes: {
     list: classes.classList, get: classes.classGet, name: classes.className,

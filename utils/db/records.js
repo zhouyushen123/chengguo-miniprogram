@@ -64,6 +64,10 @@ function recordSave(pick, send) {
   // 而自动补一条 totalHours:0 的账 —— 账上凭空多一个"欠 1 节课"的孩子。
   const cls = oc('classes').find(c => c.id === cid);
   if (!cls) return { ok: false, msg: '班级不存在' };
+  // V13：归档学期只读。学期状态直接读集合原始数据（与 lessons.js 同款，不引入依赖）。
+  // 封存后的历史凭证不可改，这是账本公信力的底线。
+  const targetTerm = cls.termId ? oc('terms').find(x => x.id === cls.termId) : null;
+  if (targetTerm && targetTerm.status === 'archived') return { ok: false, msg: '该学期已归档，记录已封存，不能再改动' };
   const a = actor();
 
   if (rid) {
@@ -71,6 +75,10 @@ function recordSave(pick, send) {
     if (!r0) return { ok: false, msg: '记录不存在' };
     const err = deny('record.update', { record: r0 });
     if (err) return { ok: false, msg: err };
+    // 原班级所在学期同样要过归档闸门：编辑一条已封存学期的记录，改的任何字段都是篡改历史
+    const r0Cls = oc('classes').find(c => c.id === r0.cid);
+    const r0Term = r0Cls && r0Cls.termId ? oc('terms').find(x => x.id === r0Cls.termId) : null;
+    if (r0Term && r0Term.status === 'archived') return { ok: false, msg: '该学期已归档，记录已封存，不能再改动' };
     // 【只校验老对象是不够的】闸门看的是 r0 的归属，通过之后把 sid/cid 换成别人的，
     // 就能把记录搬到看不见的学生/班级上。新的目标同样要过一遍范围校验。
     if (!perms.canSeeStudent(a, stu)) return { ok: false, msg: '该学生不在你的管理范围内' };
@@ -150,9 +158,23 @@ function recordSave(pick, send) {
     const ev = schema.validate('record', next);
     if (ev) return { ok: false, msg: ev };
     next.id = r.id; next.tid = r.tid || core.meta().me || ''; next.updatedAt = now();
-    // 落盘失败 → 把内存改回去，不能让界面显示"已保存"而磁盘上没有
-    if (!applyEdit('records', r, next)) return { ok: false, msg: core.SAVE_FAIL };
-    return { ok: true, rid: r.id, record: r };
+    return core.tx(() => {
+      // 落盘失败 → 把内存改回去，不能让界面显示"已保存"而磁盘上没有
+      // 注意 applyEdit 会原地改 r，换班判断要在改之前把旧值抄出来
+      const prevCid = r.cid, prevSid = r.sid;
+      if (!applyEdit('records', r, next)) return { ok: false, msg: core.SAVE_FAIL };
+      // V2：换班要搬课时——旧班退回、新班补扣，双向留流水。仅 carry 班之间有账可搬，
+      // term 班不消课，unconsume/consume 内部自动跳过。
+      if (cid !== prevCid) {
+        const back = enrollments.unconsumeHours({ cid: prevCid, sid: prevSid, id: r.id },
+          { type: 'remove', note: '记录改判到其他班，退回 1 课时' });
+        if (back && back.ok === false) return back;
+        const reC = enrollments.consumeHours({ cid: cid, sid: stu.id, id: r.id },
+          { type: 'consume', note: '记录改判到本班，补扣 1 课时' });
+        if (reC && reC.ok === false) return reC;
+      }
+      return { ok: true, rid: r.id, record: r };
+    });
   }
 
   const e = schema.normalizeRecord(Object.assign({}, base, {
@@ -180,6 +202,9 @@ function sessionSettle(clsId) {
   if (!cls) return { ok: false, msg: '班级不存在' };
   const err = deny('record.create', { clsId: cid });
   if (err) return { ok: false, msg: err };
+  // V13：归档学期的班级已封存，课次不能再推进
+  const sTerm = cls.termId ? oc('terms').find(x => x.id === cls.termId) : null;
+  if (sTerm && sTerm.status === 'archived') return { ok: false, msg: '该学期已归档，班级已封存，课次不能再推进' };
   const cur = Math.max(1, Number(cls.session) || 1);
   const ids = oc('records')
     .filter(r => r.cid === cid && !r.removed && r.session === cur && !r.sent)
@@ -258,17 +283,38 @@ function recordRestore(id) {
   if (!r) return { ok: false, msg: '回收站里没有这条记录' };
   const err = deny('record.create', { record: r });
   if (err) return { ok: false, msg: err };
-  if (!applyEdit('records', r, markAlive({}, now()))) return { ok: false, msg: core.SAVE_FAIL };
-  return { ok: true };
+  // V13：归档学期里的记录不许还原——还原就是往封存的学期里写
+  const rCls = oc('classes').find(c => c.id === r.cid);
+  const rTerm = rCls && rCls.termId ? oc('terms').find(x => x.id === rCls.termId) : null;
+  if (rTerm && rTerm.status === 'archived') return { ok: false, msg: '该学期已归档，记录已封存，不能再改动' };
+  return core.tx(() => {
+    if (!applyEdit('records', r, markAlive({}, now()))) return { ok: false, msg: core.SAVE_FAIL };
+    // V1 的另一半：还原记录 = 课重新算数，补扣 1 课时（同事务 + 流水，与删除对称）
+    const reC = enrollments.consumeHours({ cid: r.cid, sid: r.sid, id: r.id },
+      { type: 'restore', note: '回收站还原记录，补扣 1 课时' });
+    if (reC && reC.ok === false) return reC;
+    return { ok: true };
+  });
 }
 function recordRemove(id) {
   const r = oc('records').find(y => y.id === Number(id));
   if (!r) return { ok: false, msg: '记录不存在' };
   const err = deny('record.delete', { record: r });
   if (err) return { ok: false, msg: err };
-  // 软删也走 ctx 的统一标记：removedAt/removedBy 是回收站还原与「谁删的」的唯一依据
-  if (!applyEdit('records', r, markRemoved({}, now()))) return { ok: false, msg: core.SAVE_FAIL };
-  return { ok: true };
+  // V13：归档学期只读，删除也是改
+  const rCls = oc('classes').find(c => c.id === r.cid);
+  const rTerm = rCls && rCls.termId ? oc('terms').find(x => x.id === rCls.termId) : null;
+  if (rTerm && rTerm.status === 'archived') return { ok: false, msg: '该学期已归档，记录已封存，不能再改动' };
+  return core.tx(() => {
+    // 软删也走 ctx 的统一标记：removedAt/removedBy 是回收站还原与「谁删的」的唯一依据
+    if (!applyEdit('records', r, markRemoved({}, now()))) return { ok: false, msg: core.SAVE_FAIL };
+    // V1：删记录 = 退课时。以前只删账不动课时，账面与手工账永远对不上；
+    // 现在同事务退课时 + 流水留痕，家长对账时「少的那节去哪了」有凭证可查。
+    const back = enrollments.unconsumeHours({ cid: r.cid, sid: r.sid, id: r.id },
+      { type: 'remove', note: '删除课堂记录，退回 1 课时' });
+    if (back && back.ok === false) return back;
+    return { ok: true };
+  });
 }
 
 module.exports = {

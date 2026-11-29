@@ -173,3 +173,38 @@
 .btn.off { opacity: 0.6; }
 .fblist { margin-top: 26rpx; border-top: 2rpx solid var(--line); }
 .fblist .label { margin: 18rpx 0 4rpx; }
+
+/* ---------- 课时账（D1/D2）：账行 / 开账表单 / 流水 ---------- */
+.acct {
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 18rpx 0; border-bottom: 2rpx solid var(--chip);
+}
+.acct-l { flex: 1; }
+.acct-l .ht1 { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; }
+.acct-r { display: flex; gap: 12rpx; flex: none; }
+.acct-warn {
+  font-size: 24rpx; color: var(--warn); line-height: 1.6;
+  background: var(--bg); border-radius: 14rpx; padding: 14rpx 18rpx; margin: 6rpx 0 10rpx;
+}
+.acct-row { display: flex; gap: 18rpx; margin: 6rpx 0 16rpx; }
+.acct-f { flex: 1; }
+.acct-in {
+  display: block; width: 100%; box-sizing: border-box;
+  background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 18rpx;
+  padding: 18rpx 22rpx; font-size: 30rpx; margin-top: 8rpx;
+}
+.acct-exit { display: flex; gap: 10rpx; align-items: flex-start; margin: 16rpx 0 6rpx; }
+.acct-exit text:first-child { font-size: 30rpx; color: var(--brand); line-height: 1.4; }
+.pickerbox {
+  background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 18rpx;
+  padding: 18rpx 22rpx; font-size: 28rpx; margin-bottom: 16rpx;
+}
+.lgd { padding: 12rpx 0; border-bottom: 2rpx solid var(--chip); }
+.lgd:last-child { border-bottom: none; }
+.lgd-row { display: flex; align-items: center; gap: 14rpx; }
+.lgd-t { font-size: 27rpx; color: var(--text); font-weight: 600; }
+.lgd-d { margin-left: auto; font-size: 27rpx; font-weight: 700; }
+.lgd-d.up { color: var(--sent); }
+.lgd-d.down { color: var(--danger); }
+.lgd-b { flex: none; }
+.lgd-note { margin-top: 4rpx; }

@@ -59,7 +59,7 @@ ok('云函数真正用到的集合全部在字典里（新增集合必须补登�
 });
 
 ok('字典标注了总数，且与本机库对得上', () => {
-  assert.ok(/共 \*\*24\*\* 张集合/.test(doc), '总数变了就同步改断言（本机 14 + 云端 10）');
+  assert.ok(/共 \*\*26\*\* 张集合/.test(doc), '总数变了就同步改断言（本机 16 + 云端 10）');
 });
 
 ok('废弃的 sync/profiles 已明确标注，不会被当成"漏掉的表"', () => {
@@ -68,7 +68,7 @@ ok('废弃的 sync/profiles 已明确标注，不会被当成"漏掉的表"', ()
 
 ok('每张表都写了字段表（空表头是生成器坏了）', () => {
   const heads = (doc.match(/\| 字段 \| 类型 \| 说明 \|/g) || []).length;
-  assert.ok(heads >= 23, '字段表数量 ' + heads + ' 少于 23，说明有表没展开');
+  assert.ok(heads >= 25, '字段表数量 ' + heads + ' 少于 25，说明有表没展开');
 });
 
 console.log('\nverify_schema_doc: ' + pass + ' passed, ' + fail + ' failed');

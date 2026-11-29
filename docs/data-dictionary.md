@@ -4,7 +4,7 @@
 > 门禁：`npm run check` 会跑 `node tools/schema-doc.js --check`，代码与本文不一致即失败。
 > 改字段的正确顺序：改 `schema.js` 的 normalize/validate → 改 `entities.js` 登记 → 重新生成本文。
 
-共 **24** 张集合：本机库 **14** 张（其中参与同步的 **13** 张）+ 云端专用 **10** 张。
+共 **26** 张集合：本机库 **16** 张（其中参与同步的 **15** 张）+ 云端专用 **10** 张。
 
 > 注意 `users` 同名不同物：本机那张是"演示身份"，云端那张是"这个微信绑过哪些机构"，见第 2 节末尾。
 
@@ -23,6 +23,8 @@
 | `knowledge_points` | 知识点 | 本机 + 云端 | 内容域 | int 自增 | ✅ | 阶段一：脚本/后台；阶段二：题库后台 | 长期保留；被题目引用时禁止物理删除 |
 | `students` | 学生 | 本机 + 云端 | 教学域 | int 自增 | ✅ | 客户端（负责人/管理员/老师） | 长期保留（离班后仍保留档案与历史记录） |
 | `enrollments` | 报名（课时账本） | 本机 + 云端 | 教学域 | int 自增 | ✅ | 客户端（报名/结转/退费） | 长期保留（账本不可删，只能作废） |
+| `fees` | 缴费记录 | 本机 + 云端 | 教学域 | int 自增 | ✅ | 客户端（负责人/管理员） | 长期保留（钱的记录，只允许软删进回收站） |
+| `ledger` | 课时流水（审计凭证） | 本机 + 云端 | 教学域 | int 自增 | ✅ | 系统（随账务动作写入，人工不可改删） | 永久保留，无软删——纠错走反向冲正事件 |
 | `records` | 课堂记录 | 本机 + 云端 | 活动域 | int 自增 | ✅ | 客户端（老师） | 长期保留；媒体文件按 3 年冷归档（阶段二定策略） |
 | `users` | 人员（账号） | 本机 + 云端 | 组织域 | string | — | 客户端（仅本机账号，不上传） | 随机构存在 |
 | `templates` | 评价模板 | 本机 + 云端 | 内容域 | int 自增 | ✅ | 客户端（负责人/管理员） | 随机构存在 |
@@ -300,6 +302,55 @@
 | `usedHours` | int | 已用课时 |
 | `status` | string | active / carried / churned / refunded |
 | `carriedFrom` | int | 上一期报名 id，续报溯源 |
+| `orgId` | string | 归属机构。orgs 集合里等于 id |
+| `createdAt` | int(ms) | 创建时间 |
+| `updatedAt` | int(ms) | 更新时间，同步 LWW 的依据 |
+| `removed` | bool | 软删除标记（删除必须能被同步，不能硬删） |
+| `removedAt` | int(ms) | 哪一次删除：同一批次共用，回收站按它整批还原 |
+| `removedBy` | int | 操作人 member.id，0 = 系统 |
+
+### `fees` 缴费记录
+
+- 域：教学域　id：int 自增　同步：是
+- 写入方：客户端（负责人/管理员）
+- 保留期：长期保留（钱的记录，只允许软删进回收站）
+- 索引：`orgId + studentId + date`（复合）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | int | 缴费 id |
+| `studentId` | int | 学生 |
+| `clsId` | int | 班级 |
+| `enrollmentId` | int | 关联报名（课时账） |
+| `amount` | int | 金额，单位分（避免浮点误差），展示 ÷100 加 ¥ |
+| `date` | string | 缴费日期 YYYY-MM-DD |
+| `note` | string | 备注（收据号/期次说明） |
+| `orgId` | string | 归属机构。orgs 集合里等于 id |
+| `createdAt` | int(ms) | 创建时间 |
+| `updatedAt` | int(ms) | 更新时间，同步 LWW 的依据 |
+| `removed` | bool | 软删除标记（删除必须能被同步，不能硬删） |
+| `removedAt` | int(ms) | 哪一次删除：同一批次共用，回收站按它整批还原 |
+| `removedBy` | int | 操作人 member.id，0 = 系统 |
+
+### `ledger` 课时流水（审计凭证）
+
+- 域：教学域　id：int 自增　同步：是
+- 写入方：系统（随账务动作写入，人工不可改删）
+- 保留期：永久保留，无软删——纠错走反向冲正事件
+- 索引：`orgId + studentId + id`（复合（学生时间线））
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | int | 流水 id |
+| `studentId` | int | 学生 |
+| `clsId` | int | 班级 |
+| `enrollmentId` | int | 关联报名 |
+| `delta` | int | 余额变化，带符号 |
+| `balance` | int | 动作后的剩余课时快照 |
+| `type` | string | enroll 开账 / consume 消课 / adjust 调整 / carry_in 结转带入 / transfer 转班 / remove 删记录退课时 / restore 还原补回 |
+| `refType` | string | 来源类型 record/fee/enrollment/空 |
+| `refId` | int | 来源 id |
+| `note` | string | 人话凭证，必填 |
 | `orgId` | string | 归属机构。orgs 集合里等于 id |
 | `createdAt` | int(ms) | 创建时间 |
 | `updatedAt` | int(ms) | 更新时间，同步 LWW 的依据 |
@@ -593,7 +644,7 @@
 | 机构状态 ORG_STATUS | `active` / `suspended` | `utils/db/schema.js` |
 | 学期状态 TERM_STATUS | `upcoming` / `active` / `archived` | `utils/db/schema.js` |
 | 班级模式 CLASS_MODES | `term` / `carry` | `utils/db/schema.js` |
-| 报名状态 ENROLL_STATUS | `active` / `carried` / `churned` / `refunded` | `utils/db/schema.js` |
+| 报名状态 ENROLL_STATUS | `active` / `carried` / `transferred` / `churned` / `refunded` | `utils/db/schema.js` |
 | 学科类别 SUBJECT_KINDS | `academic` / `art` / `skill` | `utils/db/schema.js` |
 | 知识点来源 KP_SOURCES | `platform` / `org` | `utils/db/schema.js` |
 | 媒体上限 LIMITS | `photos=9` / `videos=3` | `utils/db/schema.js` |

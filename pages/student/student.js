@@ -20,6 +20,11 @@ Page({
     // 新增：个人卡统计 / 资料入口 / 班级筛选 / 评价汇总
     stats: null, profileFilled: true, clsFilters: [], clsF: 'all', tagCounts: [],
     hoursRemain: 0, hasCarry: false,
+    // 课时账（D1/D2）：各班账行 + 流水；canMgr 负责人/管理员可操作，家长只读
+    acctOn: false, canMgr: false, accounts: [], noAcct: false, ledgerView: [],
+    acctSheet: { on: false, opts: [], clsIdx: 0, total: '', used: '', err: '' },
+    adjSheet: { on: false, enId: 0, clsName: '', clsId: 0, delta: '', note: '', err: '' },
+    trSheet: { on: false, enId: 0, clsId: 0, fromName: '', opts: [], idx: 0, exitOld: true, err: '' },
     // 学期制进度：已上 X / 共 Y 次（Y 取报名填的总课次；没填就不显示，宁缺不瞎报）
     termUsed: 0, termTotal: 0, hasTerm: false,
     playing: '', teacher: '', icoPlay: icons.play(icons.brand()), icoPause: icons.pause(icons.brand()),
@@ -131,13 +136,46 @@ Page({
       days: Object.keys(daySet).length
     };
     // ---- 剩余课时：结转制班级的 active 报名求和（课时包家庭最关心的数字） ----
+    // V14：只有真的开过账（total>0）才显示「剩余 N」——未开账的自动补账（total=0）
+    // 会把「剩余 0 课时」推给家长，比不显示可怕得多。
     let hoursRemain = 0, hasCarry = false;
     db.enrollments.ofStudent(s.id).forEach(en => {
       if (en.status !== 'active') return;
       if (db.classes.mode(en.clsId) !== 'carry') return;
-      hasCarry = true;
+      if ((en.totalHours || 0) > 0) hasCarry = true;
       hoursRemain += Math.max(0, (en.totalHours || 0) - (en.usedHours || 0));
     });
+    // ---- 课时账区块（D1/D2，跨机构 pid 视角不展示——那边的账属于各机构） ----
+    const canMgr = !this.pid && db.auth.can('term.manage');
+    const accounts = [];
+    if (!this.pid) {
+      db.enrollments.ofStudent(s.id).forEach(en => {
+        if (en.status !== 'active') return;
+        const total = en.totalHours || 0, used = en.usedHours || 0;
+        const remain = total - used;
+        accounts.push({
+          enId: en.id, clsId: en.clsId, clsName: db.classes.name(en.clsId),
+          total, used, remain,
+          over: remain < 0, low: remain >= 0 && remain <= 2
+        });
+      });
+    }
+    // V3：有在上课的班但没有任何 total>0 的账 → 负责人端黄条提醒开账
+    const noAcct = canMgr && accounts.length > 0 && !accounts.some(a => a.total > 0);
+    // 流水：账怎么算出来的。展示层直接用 balance 快照，绝不重算（口径变了历史凭证不能变）
+    const LEDGER_LABEL = {
+      enroll: '开课时账', consume: '上课消课', adjust: '调整课时', carry_in: '结转带入',
+      transfer: '转班带入', remove: '删记录退回', restore: '还原记录补扣'
+    };
+    const fmtDay = ts => {
+      const d = new Date(Number(ts) || 0);
+      return Number(ts) ? ((d.getMonth() + 1) + '月' + d.getDate() + '日') : '';
+    };
+    const ledgerView = this.pid ? [] : db.ledger.ofStudent(s.id).slice(0, 8).map(ev => ({
+      id: ev.id, date: fmtDay(ev.createdAt), tLabel: LEDGER_LABEL[ev.type] || ev.type,
+      delta: ev.delta, deltaText: (ev.delta > 0 ? '+' : '') + ev.delta, balance: ev.balance, note: ev.note
+    }));
+    const acctOn = !this.pid && (accounts.length > 0 || noAcct);
     // ---- 学期制进度：已上 X / 共 Y 次 ----
     // 学期班不消课（consumeHours 只走 carry），「已上」以该班记录条数为准，
     // 与统计行「X 节课」同口径；「共 Y 次」取报名里填的总课次，没填的班不参与，
@@ -175,6 +213,7 @@ Page({
       s: this.stuView(s), rec: null,
       stats, profileFilled, clsFilters, clsF, tagCounts,
       hoursRemain, hasCarry, termUsed, termTotal, hasTerm,
+      acctOn, canMgr, accounts, noAcct, ledgerView,
       filters, filt, total: recs.length, shown: list.length,
       latest: deco(list[0] || null),
       // 历史条目带全量字段，行内展开详情用（不再跳新页）
@@ -374,6 +413,85 @@ Page({
       }
     });
   },
+  /* ================= 课时账：开账 / 调整 / 转班（D1/D5） ================= */
+  // 开课时账：选班 + 总课时 + 初始已用（老机构的手工账要能原样搬进来，V18）
+  openAcctSheet() {
+    const s = db.students.get(this.sid);
+    if (!s) return;
+    const opts = (s.clsIds || []).filter(id => {
+      if (db.enrollments.of(id, s.id)) return false;   // 已有在读账的班不再开
+      const c = db.classes.get(id);
+      return c && !c.removed;
+    }).map(id => {
+      const c = db.classes.get(id);
+      return { id, name: c.name + (c.mode === 'term' ? '（学期班·填总课次）' : '') };
+    });
+    if (!opts.length) { wx.showToast({ title: '学生所在班级都已有课时账', icon: 'none' }); return; }
+    this.setData({ acctSheet: { on: true, opts, clsIdx: 0, total: '', used: '', err: '' } });
+  },
+  pickAcctCls(e) { this.setData({ 'acctSheet.clsIdx': +e.detail.value, 'acctSheet.err': '' }); },
+  onAcctInput(e) { this.setData({ ['acctSheet.' + e.currentTarget.dataset.k]: e.detail.value, 'acctSheet.err': '' }); },
+  saveAcct() {
+    const sh = this.data.acctSheet;
+    const opt = sh.opts[sh.clsIdx];
+    const total = Math.round(Number(sh.total) || 0);
+    const used = Math.round(Number(sh.used) || 0);
+    if (!(total > 0)) { this.setData({ 'acctSheet.err': '总课时必须大于 0' }); return; }
+    if (used < 0 || used > total) { this.setData({ 'acctSheet.err': '已用次数需在 0 到总课时之间' }); return; }
+    const r = db.enrollments.create({
+      studentId: this.sid, clsId: opt.id, totalHours: total, usedHours: used,
+      ledgerNote: '开课时账：共 ' + total + ' 次，已用 ' + used + ' 次'
+    });
+    if (!r.ok) { this.setData({ 'acctSheet.err': r.msg || '保存失败，请重试' }); return; }
+    this.setData({ acctSheet: { on: false, opts: [], clsIdx: 0, total: '', used: '', err: '' } });
+    wx.showToast({ title: '课时账已开', icon: 'success' });
+    this.render();
+  },
+  closeAcct() { this.setData({ 'acctSheet.on': false }); },
+  // 调整课时：续费 +N / 送课 +N / 扣课 -N，原因必填（家长对账要看得懂）
+  openAdj(e) {
+    const a = (this.data.accounts || []).filter(x => x.enId === Number(e.currentTarget.dataset.en))[0];
+    if (!a) return;
+    this.setData({ adjSheet: { on: true, enId: a.enId, clsId: a.clsId, clsName: a.clsName, delta: '', note: '', err: '' } });
+  },
+  onAdjInput(e) { this.setData({ ['adjSheet.' + e.currentTarget.dataset.k]: e.detail.value, 'adjSheet.err': '' }); },
+  onAdjMic() { voice.dictate(this, 'adjSheet.note'); },
+  saveAdj() {
+    const sh = this.data.adjSheet;
+    const delta = Math.round(Number(sh.delta) || 0);
+    const note = String(sh.note || '').trim();
+    if (!delta) { this.setData({ 'adjSheet.err': '调整次数不能为 0（续费填 20，扣课填 -1）' }); return; }
+    if (!note) { this.setData({ 'adjSheet.err': '请填写调整原因' }); return; }
+    const r = db.enrollments.adjust(sh.enId, delta, note);
+    if (!r.ok) { this.setData({ 'adjSheet.err': r.msg || '保存失败，请重试' }); return; }
+    this.setData({ adjSheet: { on: false, enId: 0, clsId: 0, clsName: '', delta: '', note: '', err: '' } });
+    wx.showToast({ title: '课时已调整', icon: 'success' });
+    this.render();
+  },
+  closeAdj() { this.setData({ 'adjSheet.on': false }); },
+  // 转班（D5）：剩余课时带入目标班（仅 carry 班可选），旧班默认退出
+  openTr(e) {
+    const a = (this.data.accounts || []).filter(x => x.enId === Number(e.currentTarget.dataset.en))[0];
+    if (!a) return;
+    const s = db.students.get(this.sid);
+    const cur = s ? (s.clsIds || []) : [];
+    const opts = db.classes.list().filter(c => c.mode === 'carry' && cur.indexOf(c.id) < 0)
+      .map(c => ({ id: c.id, name: c.name }));
+    if (!opts.length) { wx.showToast({ title: '没有可转入的课时结转班', icon: 'none' }); return; }
+    this.setData({ trSheet: { on: true, enId: a.enId, clsId: a.clsId, fromName: a.clsName, opts, idx: 0, exitOld: true, err: '' } });
+  },
+  pickTrCls(e) { this.setData({ 'trSheet.idx': +e.detail.value, 'trSheet.err': '' }); },
+  toggleExit() { this.setData({ 'trSheet.exitOld': !this.data.trSheet.exitOld }); },
+  saveTr() {
+    const sh = this.data.trSheet;
+    const to = sh.opts[sh.idx];
+    const r = db.terms.transferStudent(this.sid, sh.clsId, to.id, { exitOld: sh.exitOld });
+    if (!r.ok) { this.setData({ 'trSheet.err': r.msg || '转班失败，请重试' }); return; }
+    this.setData({ trSheet: { on: false, enId: 0, clsId: 0, fromName: '', opts: [], idx: 0, exitOld: true, err: '' } });
+    wx.showToast({ title: '已转班，剩余 ' + r.remain + ' 课时带入', icon: 'success' });
+    this.render();
+  },
+  closeTr() { this.setData({ 'trSheet.on': false }); },
   goRecord() {
     const s = db.students.get(this.sid);
     getApp().globalData.pick = {

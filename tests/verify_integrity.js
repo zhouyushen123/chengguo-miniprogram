@@ -279,13 +279,15 @@ ok('S7 id 分配器跨集合不撞号（同一毫秒连续创建）', () => {
  * ===================================================================*/
 ok('W1 所有落盘的领域写函数都调用了 deny()', () => {
   const DIR = path.join(ROOT, 'utils/db');
-  const FILES = ['classes', 'courses', 'students', 'records', 'enrollments', 'identity', 'terms', 'templates', 'content', 'org'];
+  const FILES = ['classes', 'courses', 'students', 'records', 'enrollments', 'identity', 'terms', 'templates', 'content', 'org', 'fees', 'ledger'];
   // 已鉴权过的内部工具：调用它的地方都先 deny 过，且自己不做用户级判断
   const ALLOW = {
     'courses.bindQuiet': '建课顺手绑定/迁移用，鉴权在 courseCreate / courseBind 里',
     'classes.classRaw': '只读',
     'students.studentLinkParents': '兄弟共用家长账号的内部联动，调用方 studentCreate 已鉴权',
     'enrollments.consumeHours': '录课消课的内部步骤，调用方 recordSave 已鉴权',
+    'enrollments.unconsumeHours': '退课时的内部步骤，调用方 recordRemove/recordRestore/编辑换班已鉴权',
+    'ledger.append': '流水凭证写入，调用方（开账/消课/结转/转班）均已过 term.manage 等闸门',
     'records.recordAttachCloud': '后台补传照片只改照片字段，落库前用 canSeeRecord 兜范围',
     'identity.claimOpenid': '认领本人账号（只改自己这条成员），不需要角色权限',
     'identity.setTeacher': '只改自己的名字，作用对象固定为当前成员'

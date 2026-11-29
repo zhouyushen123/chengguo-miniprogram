@@ -1932,3 +1932,14 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - v3 方案（1A/2C/3A/4B + V1~V12）全部实施：utils/guide.js 引擎 + 首页下一步卡 + cls/record 场景提示条 + batch/feedback/student 打点 + 设置页引导区块。
 - 新增 tests/verify_guide.js 21 项断言，npm run check 全部套件通过（lint 抓掉 wxss 字面量兜底色）。
 - 待办：后台把新版本设为体验版真机验证引导卡与提示条；旧 hintOnce 已迁移（cls-guide 记 n=1）。
+
+## 课时账本 P0 落地：开账/流水/转班/账准修复（2026-11-29 晚）
+
+- 方案 `docs/ledger-plan-2026-11-29.md`（v2 复查版）拍板 6 项按推荐定稿，P0 批次实施完成。
+- 数据层：新集合 fees（缴费记录）+ ledger（课时流水，只增不改不删的审计凭证，balance 快照）；enrollments 增 enrollmentAdjust（调整课时，原因必填）；settle 增 transferStudent（学期中转班带课时，目标班限 carry）；ENROLL_STATUS 增 transferred。schema 拆出 schema-ledger.js（守 500 行上限）。
+- 写路径全量接流水（V17）：开账/自动补账/消课/删记录退课时/还原补扣/换班搬课时/调整/结转 carry_in/转班，全部与账面同事务。
+- 账准修复：V1 删记录退课时+还原补扣；V2 编辑换班搬课时（注意 applyEdit 原地改对象，旧 cid 要先抄出来）；V6 结转后学生移出旧班；V13 归档学期只读闸门（录/删/还原/结清全拦）。
+- 学生页课时账区块：各班账行（超耗/低课时标）、开课时账表单（总课时+初始已用，V18 在途账迁移）、调整、转班弹层、课时流水展示；家长只读自己孩子。V14：家长端剩余显示条件改为 total>0（student/index 双页）。
+- 云端：syncv2 push 白名单（fees→MGR_ONLY，ledger→TEACHER）、backup/admin 集合清单、数据字典重生成。
+- 新增 tests/verify_ledger.js 16 项断言（含全局一致性：余额==最后一条流水 balance）；npm run check 全部套件通过。
+- 待办：P1（缴费记录页面+低课时预警+单条录入日期）、体验版真机验证账本区块。

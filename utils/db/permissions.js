@@ -46,6 +46,10 @@ const ACTIONS = {
   'record.delete':  { roles: ['owner', 'admin', 'teacher'], scoped: true, own: true },
   'record.send':    { roles: ['owner', 'admin', 'teacher'], scoped: true },
   'template.write': { roles: ['owner', 'admin'] },
+  // 课时账务（D1/D3）：开账/调课时/缴费/转班都是钱和账的事，负责人与管理员专属；
+  // 老师不碰钱，但能看到自己班的课时账与流水（fee.read 的可见性由 canSeeFee 另行收紧为不见金额）
+  'fee.manage':     { roles: ['owner', 'admin'] },
+  'fee.read':       { roles: ['owner', 'admin', 'teacher', 'parent'] },
   'profile.write':  { roles: ['owner', 'admin', 'teacher', 'parent'], scoped: true }
 };
 
@@ -134,6 +138,23 @@ function canSeeEnrollment(actor, en) {
   return has(actor.visClsIds, en.clsId);
 }
 
+// 缴费金额可见性：负责人/管理员全量；家长看自己孩子的；老师不碰钱——看不到金额（方案 V9）。
+function canSeeFee(actor, fee) {
+  if (!actor || !fee) return false;
+  if (actor.all) return true;
+  if (actor.role === 'parent') return has(actor.visStuIds, fee.studentId);
+  return false;
+}
+
+// 课时流水可见性：同报名口径（家长按孩子、老师按带班）；流水本身不含金额，
+// 老师可以看自己班的消课凭证（都是他自己录的课），家长只看自己孩子的。
+function canSeeLedger(actor, ev) {
+  if (!actor || !ev) return false;
+  if (actor.all) return true;
+  if (actor.role === 'parent') return has(actor.visStuIds, ev.studentId);
+  return has(actor.visClsIds, ev.clsId);
+}
+
 /* ---------------- 动作判定 ---------------- */
 // target 视动作而定：{ clsId } / { student } / { record } / undefined
 function can(actor, action, target) {
@@ -209,5 +230,5 @@ function abilities(actor) {
 
 module.exports = {
   ROLES, ROLE_LABEL, FULL, ACTIONS,
-  actorOf, can, canSeeClass, canSeeStudent, canSeeRecord, canSeeEnrollment, denyReason, abilities
+  actorOf, can, canSeeClass, canSeeStudent, canSeeRecord, canSeeEnrollment, canSeeFee, canSeeLedger, denyReason, abilities
 };

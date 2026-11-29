@@ -10,7 +10,7 @@
 // 而旧学期一旦归档就只读，老师连重来一次都做不到。
 //
 // 依赖：ctx（底座）+ classes/courses/students/enrollments/terms（全部下行）。
-const { deny } = require('./ctx');
+const { deny, oc } = require('./ctx');
 const core = require('./core');
 const schema = require('./schema');
 const terms = require('./terms');
@@ -72,15 +72,25 @@ function settle(plan) {
       });
       (c.students || []).forEach(s => {
         if (s.act === 're') {
-          // 续报：加入新班 + 剩余课时带入 + 溯源旧报名
+          // 续报：加入新班 + 剩余课时带入 + 溯源旧报名；同时移出旧班（V6：
+          // 不移出的话学生 clsIds 还挂着旧班，旧学期归档后仍可能给旧班录课，
+          // 凭空补一张 total=0 的账）。旧班按「旧学期 + 同班名」反查——
+          // plan 里只有名字，不带旧班实体。
           const stu = students.studentRaw(s.sid);
+          const oldClsId = stu ? stu.clsIds.find(id => {
+            const oc2 = oc('classes').find(x => x.id === id);
+            return oc2 && oc2.termId === t.id && oc2.name === c.name;
+          }) || 0 : 0;
           if (stu && stu.clsIds.indexOf(newId) < 0) {
-            const ur = students.studentUpdate(s.sid, { clsIds: stu.clsIds.concat([newId]) });
+            const nextClsIds = stu.clsIds.filter(id => id !== oldClsId).concat([newId]);
+            const ur = students.studentUpdate(s.sid, { clsIds: nextClsIds });
             if (!ur.ok) throw new Error(ur.msg);
           }
           const er = enrollments.enrollmentCreate({
             studentId: s.sid, clsId: newId,
-            totalHours: s.remain, usedHours: 0, carriedFrom: s.enId || 0
+            totalHours: s.remain, usedHours: 0, carriedFrom: s.enId || 0,
+            ledgerType: 'carry_in',
+            ledgerNote: '学期结转带入：剩余 ' + s.remain + ' 课时'
           });
           if (!er.ok) throw new Error(er.msg);
           reN++;
@@ -111,4 +121,48 @@ function settle(plan) {
   });
 }
 
-module.exports = { settle };
+// 学期中单个学生转班（方案 D5，区别于学期末整班结转的 settle）：
+// 旧报名标 transferred，剩余课时开进新班（carriedFrom 溯源），学生班级归属同步增删，
+// 双向都有流水。目标班限定 carry 模式：term 班不消课，"带课时转入"语义不成立。
+// exitOld 默认 true：退出旧班后老师侧看不到旧班记录（按带班判定），
+// 家长侧不受影响——家长看记录按「学生 + 已发布」，不看当前班级（permissions.js）。
+function transferStudent(sid, fromClsId, toClsId, opts) {
+  const err = deny('term.manage');
+  if (err) return { ok: false, msg: err };
+  const o = opts || {};
+  const from = classes.classRaw(fromClsId);
+  if (!from) return { ok: false, msg: '原班级不存在' };
+  const to = classes.classRaw(toClsId);
+  if (!to) return { ok: false, msg: '目标班级不存在' };
+  if (from.id === to.id) return { ok: false, msg: '目标班级不能是原班级' };
+  if (to.mode !== 'carry') return { ok: false, msg: '只能转入课时结转班（term 学期班不消课，不带课时转入）' };
+  const stu = students.studentRaw(sid);
+  if (!stu) return { ok: false, msg: '学生不存在' };
+  if (stu.clsIds.indexOf(from.id) < 0) return { ok: false, msg: '该学生不在原班级里' };
+  const old = enrollments.enrollmentRawOf(from.id, stu.id);
+  if (!old) return { ok: false, msg: '该学生在原班级没有在读课时账' };
+  if (enrollments.enrollmentRawOf(to.id, stu.id)) {
+    return { ok: false, msg: '该学生在目标班已有在读课时账，请直接调整那边的课时' };
+  }
+  const remain = Math.max(0, (old.totalHours || 0) - (old.usedHours || 0));
+  const exitOld = o.exitOld !== false;
+  return core.tx(() => {
+    const tr = enrollments.enrollmentUpdate(old.id, { status: 'transferred' });
+    if (!tr.ok) return tr;
+    const er = enrollments.enrollmentCreate({
+      studentId: stu.id, clsId: to.id, termId: to.termId,
+      totalHours: remain, usedHours: 0, carriedFrom: old.id,
+      ledgerType: 'transfer',
+      ledgerNote: '由「' + from.name + '」转入，带剩余 ' + remain + ' 课时'
+    });
+    if (!er.ok) return er;
+    let nextClsIds = stu.clsIds.slice();
+    if (exitOld) nextClsIds = nextClsIds.filter(id => id !== from.id);
+    if (nextClsIds.indexOf(to.id) < 0) nextClsIds.push(to.id);
+    const ur = students.studentUpdate(stu.id, { clsIds: nextClsIds });
+    if (!ur.ok) return ur;
+    return { ok: true, remain, enrollmentId: er.item.id };
+  });
+}
+
+module.exports = { settle, transferStudent };

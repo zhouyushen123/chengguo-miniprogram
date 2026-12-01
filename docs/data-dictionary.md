@@ -388,6 +388,10 @@
 | `tid` | string | 录入老师 user.id |
 | `demo` | bool | 演示数据标记 |
 | `aiGen` | bool | 评语由 AI 生成（深度合成合规标识，家长端据此展示「AI 生成」标签） |
+| `diag` | array | 成长报告·诊断项，最多 3 条，选填（阶段总结课才填） |
+| `gain` | string | 成长报告·进步对比（此前→现在），选填 |
+| `focus` | string | 成长报告·下阶段重点，选填 |
+| `msg` | string | 成长报告·教师寄语，选填 |
 | `orgId` | string | 归属机构。orgs 集合里等于 id |
 | `createdAt` | int(ms) | 创建时间 |
 | `updatedAt` | int(ms) | 更新时间，同步 LWW 的依据 |

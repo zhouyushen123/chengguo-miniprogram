@@ -208,3 +208,6 @@
 .lgd-d.down { color: var(--danger); }
 .lgd-b { flex: none; }
 .lgd-note { margin-top: 4rpx; }
+
+/* 成长报告入口：与「记录本节成果」CTA 叠放，留出间距 */
+.rep-entry { margin-bottom: 20rpx; background: var(--brand-soft); color: var(--brand); }

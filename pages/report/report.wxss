@@ -1,0 +1,47 @@
+/* pages/report/report.wxss —— 成长报告长页（复用全局 card/chips/badge/btn，不另造控件） */
+.hstu { display: flex; align-items: center; gap: 20rpx; }
+.hinfo { flex: 1; min-width: 0; }
+.h1 { font-size: 32rpx; font-weight: 700; color: var(--text); }
+.hinfo .mi { margin-top: 4rpx; }
+
+/* 课次多选 chips：一行放不下自动换行 */
+.sesschips { display: flex; flex-wrap: wrap; }
+.sesschips .chip { margin: 0 14rpx 14rpx 0; padding: 14rpx 24rpx; }
+
+/* 分区标题：编号 + 副题，模仿报告页的章节感 */
+.repsec { margin-bottom: 18rpx; }
+.repsec-t { font-size: 30rpx; font-weight: 700; color: var(--text); }
+.repsec-s { margin-top: 6rpx; font-size: 23rpx; color: var(--muted); }
+
+/* 诊断项：编号圆点 + 描述 */
+.repdiag-row { display: flex; align-items: flex-start; gap: 16rpx; margin-bottom: 16rpx; }
+.repno {
+  flex: none; width: 40rpx; height: 40rpx; border-radius: 50%;
+  background: var(--brand); color: #fff; font-size: 24rpx; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+.repdiag-t { flex: 1; font-size: 27rpx; color: var(--text-2); line-height: 1.6; }
+
+/* 课堂记录：每次课一段 */
+.repblk { padding: 16rpx 0; border-top: 2rpx solid var(--line); }
+.repblk:first-of-type { border-top: none; padding-top: 0; }
+.repblk-h { font-weight: 600; color: var(--sub); margin-bottom: 12rpx; }
+.photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin-bottom: 12rpx; }
+.photogrid image { width: 100%; height: 200rpx; border-radius: 14rpx; background: var(--line); }
+.repitems { display: flex; flex-direction: column; gap: 12rpx; }
+.repitem { background: var(--bg); border-radius: 14rpx; padding: 16rpx 20rpx; }
+.repitem-h { display: flex; align-items: center; gap: 12rpx; margin-bottom: 6rpx; }
+
+/* 进步 / 重点正文与寄语 */
+.reptext { font-size: 27rpx; color: var(--text-2); line-height: 1.7; }
+.repmsg { font-size: 27rpx; color: var(--text); line-height: 1.8; background: var(--brand-soft); border-radius: 16rpx; padding: 20rpx 24rpx; }
+.repfrom { margin-top: 12rpx; text-align: right; }
+
+.repnote { margin-bottom: 16rpx; }
+/* 原生 button 的分享入口：去掉默认边框与内边距，视觉与 .btn 一致 */
+.sharebtn {
+  margin: 0; padding: 0; border: none; border-radius: 999rpx;
+  background: var(--card); color: var(--brand); font-size: 29rpx; font-weight: 600;
+  line-height: 96rpx; box-shadow: none;
+}
+.sharebtn::after { border: none; }

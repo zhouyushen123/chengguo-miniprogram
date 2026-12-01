@@ -1943,3 +1943,32 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 云端：syncv2 push 白名单（fees→MGR_ONLY，ledger→TEACHER）、backup/admin 集合清单、数据字典重生成。
 - 新增 tests/verify_ledger.js 16 项断言（含全局一致性：余额==最后一条流水 balance）；npm run check 全部套件通过。
 - 待办：P1（缴费记录页面+低课时预警+单条录入日期）、体验版真机验证账本区块。
+
+## 课后成长报告方案 v3（2026-12-01，未实施）
+
+- 参考 WorkBuddy 发布的外部样例（周诺昭辅导报告），做橙果「课后成长报告」：老师填 → 家长端看/分享。
+- 拍板：技术路线 A（小程序内报告页+卡片分享）；字段 diag/gain/focus/msg 挂 records、全选填；
+  报告兼容选 1 次或多次课次；纯手填无 AI 文案，不触深度合成。
+- 关键机制已核实：sync push 是整条文档原样上云（snapshot 无字段白名单），新字段自动进云端集合，
+  与 aiGen 同路；旧记录缺字段读时缺省，无需迁移脚本；records 已在 push 白名单，无需新增。
+- 登记三处：entities.js 字段清单、schema.js（499 行顶格，超限拆 schema-report.js）、docs:schema 重生成。
+- 方案全文：`docs/report-plan-2026-12-01.md`。P0-1 数据层+录入页折叠区 → P0-2 报告页+家长端入口。
+
+## 课后成长报告 P0 落地（2026-12-01）
+
+- 数据层：records 增 diag(ARR≤3)/gain/focus/msg 选填槽位（entities.js 登记 + normalizeRecord 白名单清洗
+  + validate 兜底约束）；schema.js 压注释守在 500 行；docs:schema 重生成。
+  关键事实：normalizeRecord 是白名单规范化，只登记 entities.js 不够，normalize 必须显式处理新字段。
+- recordSave 透传：页面每次传含空值（编辑可清空）；未传的调用方保留原值（同 aiGen 哲学）。
+  UGC 内容安全把报告文字与评语一起过 sec.checkMany。
+- 录入页：底部「成长报告（选填）」折叠区（默认收起，有值自动展开）；诊断项 1~3 行可增删；
+  4 个输入框全部配麦克风（verify_voice 数量守恒）；草稿分槽/退出拦截/未保存条全部覆盖报告区；
+  语音写完经 onVoiceDone 补存草稿。
+- 报告页 pages/report（主包第 16 页，verify_manual 守卫 15→16）：
+  老师端课次多选（兼容 1 次或多次，默认勾最近填过报告的）→ 5 区块长页（诊断/课堂记录/进步/重点/寄语）
+  → 批量发布（markSent，denied 如实回报）→ 分享卡片；家长端只读锁定最近报告组，student 页新增入口。
+  踩坑：门面方法名是 db.records.markSent 不是 recordMarkSent（冒烟抓出）。
+- 新增 tests/verify_report.js 15 项断言（含 E1 schema 500 行守门——口径与 wc -l 对齐，verify_arch 同步修正）。
+  npm run check 全部套件通过。云端登记核对：records 已在 syncv2 COLL_TEACHER 与 backup/admin 清单，无需改。
+- 未发版：npm run ship 被沙箱安全策略拦截（开发者工具上传要调 reg.exe/WMIC.exe），
+  待用户手动跑 `npm run ship` 或从开发者工具上传体验版后真机验证。

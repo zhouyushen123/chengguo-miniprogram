@@ -1,0 +1,84 @@
+<view class="theme-root {{themeCls}}">
+<view class="wrap">
+  <!-- 报告头：学生 + 时间范围 + 课次进度 -->
+  <view class="card">
+    <view class="hstu">
+      <ava src="{{stu.photo}}" name="{{stu.name}}" size="{{88}}" radius="{{24}}" />
+      <view class="hinfo">
+        <view class="h1">{{stu.name}} 的成长报告</view>
+        <view class="mi" wx:if="{{stu.clsNames}}">{{stu.clsNames}}</view>
+        <view class="mi">{{lessonCount}} 次课{{dateRange ? ' · ' + dateRange : ''}}{{termText ? ' · ' + termText : ''}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 老师模式：课次多选（兼容 1 次或多次）；家长端不出现（固定看最新填过报告的课次） -->
+  <view wx:if="{{sessChips.length}}" class="card">
+    <view class="sec"><view class="label">选择课次<text class="mihint">（可多选 · 带「已填」的是填过报告内容的）</text></view></view>
+    <view class="chips sesschips">
+      <view wx:for="{{sessChips}}" wx:key="k" class="chip {{item.on ? 'on' : ''}}" bindtap="toggleSess" data-k="{{item.k}}">{{item.n}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!kblocks.length}}" class="card mi">{{isParent ? '老师还没有生成过成长报告，生成后在这里看到' : '还没有课堂记录，先去录课吧'}}</view>
+
+  <!-- 01 诊断项 -->
+  <view wx:if="{{diag.length}}" class="card">
+    <view class="repsec"><view class="repsec-t">01 · 诊断项</view><view class="repsec-s">找准问题，才能更有效地提升</view></view>
+    <view wx:for="{{diag}}" wx:key="*this" class="repdiag-row">
+      <text class="repno">{{index + 1}}</text>
+      <text class="repdiag-t">{{item}}</text>
+    </view>
+  </view>
+
+  <!-- 02 课堂记录 -->
+  <view wx:if="{{kblocks.length}}" class="card">
+    <view class="repsec"><view class="repsec-t">02 · 课堂记录</view><view class="repsec-s">取自所选课次的真实成果</view></view>
+    <view wx:for="{{kblocks}}" wx:for-item="blk" wx:key="key" class="repblk">
+      <view class="mi repblk-h">{{blk.clsName}}{{blk.session ? ' · 第' + blk.session + '课' : ''}}{{blk.date ? ' · ' + blk.date : ''}}</view>
+      <view wx:if="{{blk.photos.length}}" class="photogrid">
+        <image wx:for="{{blk.photos}}" wx:for-item="ph" wx:key="*this" src="{{ph}}" mode="aspectFill" bindtap="previewPhoto" data-urls="{{blk.photos}}" data-i="{{index}}" />
+      </view>
+      <view class="repitems">
+        <view wx:for="{{blk.items}}" wx:for-item="it" wx:key="id" class="repitem">
+          <view class="repitem-h">
+            <text wx:if="{{it.course}}" class="b">{{it.course}}</text>
+            <text wx:if="{{it.tag}}" class="badge {{it.tcls}}">{{it.tag}}</text>
+          </view>
+          <view class="mi nline" wx:for="{{it.noteLines}}" wx:for-item="line" wx:key="index">
+            <text wx:if="{{line.label}}" class="nlabel">{{line.label}}：</text><text class="ntext">{{line.text}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 03 进步对比 -->
+  <view wx:if="{{gain}}" class="card">
+    <view class="repsec"><view class="repsec-t">03 · 进步对比</view><view class="repsec-s">进步，体现在具体的解题过程中</view></view>
+    <view class="reptext">{{gain}}</view>
+  </view>
+
+  <!-- 04 下阶段重点 -->
+  <view wx:if="{{focus}}" class="card">
+    <view class="repsec"><view class="repsec-t">04 · 下阶段重点</view><view class="repsec-s">按优先级推进，不盲目刷题</view></view>
+    <view class="reptext">{{focus}}</view>
+  </view>
+
+  <!-- 05 老师的话 -->
+  <view wx:if="{{msg}}" class="card">
+    <view class="repsec"><view class="repsec-t">05 · 老师的话</view></view>
+    <view class="repmsg">“{{msg}}”</view>
+    <view class="mi repfrom">—— {{teacherName}}</view>
+  </view>
+
+  <!-- 底部动作：老师可发布/分享；家长只读 -->
+  <block wx:if="{{!isParent && kblocks.length}}">
+    <view wx:if="{{unsentCount}}" class="btn cta" hover-class="btn-hover" bindtap="publish">发布到家长端（{{unsentCount}} 条未发布）</view>
+    <view wx:else class="note repnote">所选课次已全部发布，家长打开小程序即可看到</view>
+    <button class="sharebtn" open-type="share" hover-class="btn-hover">分享这份报告</button>
+  </block>
+  <view wx:if="{{isParent}}" class="note repnote">这份报告由 {{teacherName}} 生成，每次阶段总结都会更新</view>
+  <view class="slogan">橙果 · 让每一次进步都被看见</view>
+</view>
+</view>

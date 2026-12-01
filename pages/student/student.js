@@ -501,6 +501,7 @@ Page({
     wx.navigateTo({ url: '/pages/record/record' });
   },
   goProfile() { wx.navigateTo({ url: '/pages/profile/profile?id=' + this.sid }); },
+  goReport() { wx.navigateTo({ url: '/pages/report/report?sid=' + this.sid }); },
   previewPhoto(e) { wx.previewImage({ urls: this.data.photoUrls, current: this.data.photoUrls[e.currentTarget.dataset.i] }); },
   // —— 照片轮播：按住暂停，松手后多等 2.5 秒再继续（比正常 4 秒间隔多留一点观看时间） ——
   swTouchStart() {

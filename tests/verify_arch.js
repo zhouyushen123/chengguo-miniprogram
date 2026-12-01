@@ -219,8 +219,9 @@ ok('门面 index.js 保持精简（≤ 270 行），实现都在领域模块里�
 });
 
 ok('单个领域模块不超过 500 行（超了就该再拆一层）', () => {
+  const count = src => src.replace(/\n$/, '').split('\n').length;   // 与 wc -l 同口径（末尾换行不另算一行）
   const big = dbFiles
-    .map(f => ({ f, n: fs.readFileSync(path.join(DB_DIR, f), 'utf8').split('\n').length }))
+    .map(f => ({ f, n: count(fs.readFileSync(path.join(DB_DIR, f), 'utf8')) }))
     .filter(x => x.n > 500);
   assert.deepStrictEqual(big.map(x => `${x.f}(${x.n}行)`), [], '这些模块过大：');
 });

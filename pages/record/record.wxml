@@ -110,6 +110,50 @@
     <view wx:if="{{recognizing}}" class="reclayer">正在听写，请说话…说完点麦克风结束，文字可修改</view>
   </view>
 
+  <!-- 成长报告（选填）：阶段总结课才填，平时收起零负担；空值不参与发布校验 -->
+  <view class="card">
+    <view class="sec" bindtap="toggleRep">
+      <view class="label">成长报告<text class="mihint">（选填 · 阶段总结时填写，家长端单独成页展示）</text></view>
+      <image class="repchev {{repOpen ? 'up' : ''}}" src="{{icoChevD}}" mode="aspectFit" />
+    </view>
+    <block wx:if="{{repOpen}}">
+      <view class="replab">诊断项<text class="mihint">（最多 3 条：这次要集中突破什么）</text></view>
+      <view class="repdiag" wx:for="{{diagRows}}" wx:key="k">
+        <view class="vin repvin">
+          <input class="repin vin-in" placeholder="例：去括号时容易漏变号" placeholder-class="ph" value="{{item.v}}" bindinput="onDiagRow" data-i="{{index}}" maxlength="100" />
+          <image class="vmic {{micKey===('diagRows['+index+'].v')?'rec':''}}" src="{{micKey===('diagRows['+index+'].v')?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="diagRows[{{index}}].v" />
+        </view>
+        <view class="reprm" hover-class="btn-hover" catchtap="rmDiagRow" data-i="{{index}}">×</view>
+      </view>
+      <view wx:if="{{diagRows.length < 3}}" class="repadd" hover-class="btn-hover" bindtap="addDiagRow">＋ 加一条诊断项</view>
+      <view class="replab">进步对比</view>
+      <view class="notearea" style="margin-top:0">
+        <view class="vin">
+          <textarea class="noteta vin-in" style="min-height:96rpx" placeholder="此前容易…→ 现在能…" placeholder-class="ph" value="{{gain}}" bindinput="onGain" maxlength="500" auto-height />
+          <image class="vmic {{micKey==='gain'?'rec':''}}" src="{{micKey==='gain'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="gain" />
+        </view>
+        <view class="notetools"><text class="notecnt">{{gain.length}}/500</text></view>
+      </view>
+      <view class="replab">下阶段重点</view>
+      <view class="notearea" style="margin-top:0">
+        <view class="vin">
+          <textarea class="noteta vin-in" style="min-height:96rpx" placeholder="接下来优先训练什么" placeholder-class="ph" value="{{focus}}" bindinput="onFocus" maxlength="500" auto-height />
+          <image class="vmic {{micKey==='focus'?'rec':''}}" src="{{micKey==='focus'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="focus" />
+        </view>
+        <view class="notetools"><text class="notecnt">{{focus.length}}/500</text></view>
+      </view>
+      <view class="replab">教师寄语</view>
+      <view class="notearea" style="margin-top:0">
+        <view class="vin">
+          <textarea class="noteta vin-in" style="min-height:96rpx" placeholder="写给孩子和家长的一段话" placeholder-class="ph" value="{{msg}}" bindinput="onMsg" maxlength="500" auto-height />
+          <image class="vmic {{micKey==='msg'?'rec':''}}" src="{{micKey==='msg'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="msg" />
+        </view>
+        <view class="notetools"><text class="notecnt">{{msg.length}}/500</text></view>
+      </view>
+      <view class="repnote">这些内容用于生成「课后成长报告」长页，单独展示给家长；日常课次录入不必填写。</view>
+    </block>
+  </view>
+
   <view class="card sendzone">
     <view class="sec"><view class="label">发布</view></view>
     <view class="row2">

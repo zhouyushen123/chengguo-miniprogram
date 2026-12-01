@@ -147,6 +147,12 @@ function recordSave(pick, send) {
   };
   // AI 生成标识：页面传 aiGen=true 时落库（normalizeRecord 白名单里的字段，编辑时不传则保留原值）
   if (p.aiGen === true) base.aiGen = true;
+  // 成长报告槽位（diag/gain/focus/msg，选填）：页面每次都传（含空值），编辑时才能清空；
+  // 未传的调用方（批量入口/老代码）不覆盖原值。normalizeRecord 白名单负责缺省与清洗。
+  if (p.diag !== undefined) base.diag = p.diag;
+  if (p.gain !== undefined) base.gain = p.gain;
+  if (p.focus !== undefined) base.focus = p.focus;
+  if (p.msg !== undefined) base.msg = p.msg;
 
   if (rid) {
     const r = oc('records').find(y => y.id === rid);

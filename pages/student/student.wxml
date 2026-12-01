@@ -213,6 +213,7 @@
     </view>
   </block>
 
+  <view class="btn cta rep-entry" bindtap="goReport">查看成长报告</view>
   <view class="btn cta" bindtap="goRecord"><image class="bico" src="{{icoPlus}}" mode="aspectFit" />记录本节成果</view>
   <view class="slogan">橙果 · 让每一次进步都被看见</view>
 </view>

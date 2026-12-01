@@ -12,7 +12,7 @@
 //   student  学生    { id, name, clsIds[], parent, wechat, photo, profile{} }
 //   enrollment 报名  { id, studentId, clsId, termId, totalHours, usedHours, status, carriedFrom }
 //                                                          课时账本：孩子在这个班买了多少课时、上了多少、剩多少
-//   record   课堂记录 { id, sid, cid, courseId, course, date, score, tag, note, photos[], videos[], audio, sent, tid }
+//   record   课堂记录 { id, sid, cid, courseId, course, date, score, tag, note, photos[], videos[], audio, sent, tid, diag[], gain, focus, msg }
 //   user     人员    { id, name }                           人的身份本身，不含权限
 //   template 评价模板 { id, name, options[] }
 //
@@ -289,8 +289,7 @@ function normalizeRecord(raw, orgId, stamp) {
     course: str(r.course).trim(),
     date,
     score: num(r.score, 0),
-    // 满分口径：默认 100（老记录升级后自动补），只接受 1..1000 的整数，非法值回落 100。
-    // 没有它，"85/100" 与 "8.5/10" 在平均分里无法区分。
+    // 满分口径：默认 100（老记录升级自动补），只接受 1..1000 整数非法回落；没有它 "85/100" 与 "8.5/10" 在平均分里无法区分
     scoreScale: (function () {
       const s = Math.round(num(r.scoreScale, 100));
       return (s >= 1 && s <= 1000) ? s : 100;
@@ -301,20 +300,21 @@ function normalizeRecord(raw, orgId, stamp) {
     videos: txtList(r.videos),
     audio: str(r.audio) || null,
     sent: r.sent === true,
-    // 课次号：录入时盖上班级当前课次（补录可显式指定更早的课次）。
-    // 0 表示未标注（只会出现在迁移前的老数据上，assignRecordSessions 会补算）。
+    // 课次号：录入时盖上班级当前课次（补录可显式指定更早课次）；0 = 未标注（老数据，assignRecordSessions 补算）。
     session: num(r.session, 0),
-    // 关联知识点：阶段二由"作答/评语打标"填入，阶段一恒为空数组。
-    // 单独留字段而不是将来加关联表，是因为一条记录挂 1~3 个知识点，键值对足够且省一次联表。
-    // 只留正整数：null/''/脏值经 Number() 会变 0，留着就是一个指向不存在知识点的引用
+    // 关联知识点：一条记录挂 1~3 个知识点，键值对足够省联表；只留正整数（脏值经 Number() 变 0，会指向不存在的知识点）
     kpIds: numList(r.kpIds).filter(x => x > 0),
-    // 关联课次（lessons.id）：0 = 未关联（含所有存量老记录）。不冗余存"第几次"：
-    // seq 可能被重排，冗余会过期；展示时按 lessonId 实时查，课次已删则回退显示"未关联"。
+    // 关联课次（lessons.id）：0 = 未关联；不冗余存"第几次"（seq 可能重排），展示时按 lessonId 实时查
     lessonId: num(r.lessonId, 0),
     tid: str(r.tid),        // 录入老师，用于"XX老师的课堂语音"
     demo: r.demo === true,
-    // AI 生成标识：评语由 AI 生成时置 true（深度合成合规要求），家长端据此挂「AI 生成」标签；只置不清，老数据自动 false
-    aiGen: r.aiGen === true
+    // AI 生成标识：评语由 AI 生成时置 true（深度合成合规），家长端挂「AI 生成」标签；只置不清，老数据自动 false
+    aiGen: r.aiGen === true,
+    // 成长报告槽位（选填，阶段总结课才填）：诊断项/进步对比/下阶段重点/教师寄语；空值 = 未填，报告页跳过空区块
+    diag: txtList(r.diag).slice(0, 3),
+    gain: str(r.gain).trim(),
+    focus: str(r.focus).trim(),
+    msg: str(r.msg).trim()
   }, audit(r, orgId, stamp));
 }
 
@@ -462,12 +462,13 @@ function validate(entity, e) {
       if (!e.sid) return '记录必须关联学生';
       if (!e.cid) return '记录必须关联班级';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return '记录日期格式应为 YYYY-MM-DD';
-      // 分数按满分口径校验：满分 10 分的随堂小测可以写 8.5，但不能写 85 却不改口径
-      // （直接调 validate 的调用方可能没走 normalize，所以这里也兜底一次）
+      // 分数按满分口径校验：满分 10 分的随堂小测可以写 8.5，但不能写 85 却不改口径（直接调 validate 的调用方可能没走 normalize，这里也兜底一次）
       const scale = (e.scoreScale >= 1 && e.scoreScale <= 1000) ? e.scoreScale : 100;
       if (!(e.score >= 0 && e.score <= scale)) return '分数应在 0-' + scale + ' 之间';
       if (e.photos.length > LIMITS.photos) return '照片最多 ' + LIMITS.photos + ' 张';
       if (e.videos.length > LIMITS.videos) return '视频最多 ' + LIMITS.videos + ' 个';
+      if ((e.diag || []).length > 3) return '诊断项最多 3 条';
+      if ((e.gain || '').length > 500 || (e.focus || '').length > 500 || (e.msg || '').length > 500) return '报告文字过长（每项最多 500 字）';
       return null;
     case 'user':
       if (!e.name) return '人员姓名不能为空';

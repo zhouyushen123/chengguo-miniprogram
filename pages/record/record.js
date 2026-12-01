@@ -58,6 +58,9 @@ Page({
     lsnSheet: false, lsnForm: { date: '', title: '', content: '' },
     score: 85, tags: TAGS, tag: '',
     note: '', photos: [], videos: [], audio: null, recording: false, recognizing: false, canSend: false,
+    // 成长报告槽位（选填）：阶段总结课才填；diagRows 是诊断项输入行（k 为稳定 key），
+    // gain/focus/msg 直接存文本；repOpen 控制折叠区展开（有内容时自动展开）
+    repOpen: false, diagRows: [], gain: '', focus: '', msg: '',
     // 评语是否由 AI 生成：决定录入页「AI 生成」角标与家长端合规标识（审核硬要求）
     noteAi: false,
     // AI 引导层：aiChips 是五个可选视角，aiWho 只用来告诉老师「这一条是写给谁、什么课」
@@ -68,6 +71,7 @@ Page({
     selCount: 0, editing: false, saving: false,
     tplOpen: false, tplList: [], sel: [],
     icoCamera: icons.camera, icoAlbum: icons.album, icoAudio: icons.audio,
+    icoMic: icons.mic(icons.brand()),   // 输入框麦克风常态图标（学生搜索/报告区 vmic 共用）
     icoOrange: icons.mic(icons.brand()),
     icoWhite: icons.mic('#FFFFFF'),
     icoChevD: icons.chevronDown
@@ -88,6 +92,8 @@ Page({
         cls: rec.cid, sid: rec.sid, rid: rec.id, score: rec.score,
         tag: rec.tag || '', note: rec.note || '', course: rec.course || '',
         aiGen: rec.aiGen === true,
+        // 成长报告槽位：编辑时带回原值（normalizeRecord 白名单恒有字段，老记录缺省 []/''）
+        diag: rec.diag || [], gain: rec.gain || '', focus: rec.focus || '', msg: rec.msg || '',
         photos: rec.photos || [], videos: rec.videos || [], audio: rec.audio || null,
         sent: !!rec.sent, date: rec.date, session: rec.session
       };
@@ -160,6 +166,8 @@ Page({
     this._applyStuFilter();
     this._loadLessons();
     this.refreshCan();
+    // 成长报告槽位带回（编辑态 / 草稿恢复共用）：有任一值时自动展开折叠区，不让老师以为没存上
+    this._loadRep(pick.diag, pick.gain, pick.focus, pick.msg);
     // 自动草稿恢复（C0-1 分槽后）：只在「当前这个学生自己有草稿」时弹恢复窗，
     // 录 B 不再碰 A 的槽（不再互踩/串学生）。未选学生进入时看 0 号槽。
     if (!rid) {
@@ -183,7 +191,10 @@ Page({
               audio: d.audio || null, course: d.course || self.data.course,
               courseIdx: ci2 > -1 ? ci2 : self.data.courseIdx,
               sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx
-            }, () => { self._applyStuFilter(); self.refreshCan(); self._draftSlot = pick.sid || 0; self._syncGuard(); });
+            }, () => {
+              self._loadRep(d.diag, d.gain, d.focus, d.msg);   // 报告槽位随草稿恢复（有值自动展开）
+              self._applyStuFilter(); self.refreshCan(); self._draftSlot = pick.sid || 0; self._syncGuard();
+            });
           }
         });
       }
@@ -325,6 +336,53 @@ Page({
   // 归入课次（补录用）：默认本次，可改选更早的课
   onSess(e) { this.setData({ sessIdx: +e.detail.value }); this._saveDraft(); },
   onNote(e) { this.setData({ note: e.detail.value }); this.refreshCan(); this._saveDraft(); },
+
+  /* ================= 成长报告（选填折叠区） ================= */
+  // 把纯值数组灌进输入行（编辑带回 / 草稿恢复共用）；有任一非空值时自动展开
+  _loadRep(diag, gain, focus, msg) {
+    const rows = (Array.isArray(diag) ? diag : []).filter(v => String(v || '').trim())
+      .map((v, i) => ({ k: 'r' + i, v: String(v) }));
+    this._diagSeq = rows.length;
+    const has = rows.length > 0 || String(gain || '').trim()
+      || String(focus || '').trim() || String(msg || '').trim();
+    this.setData({ diagRows: rows, gain: gain || '', focus: focus || '', msg: msg || '', repOpen: has });
+  },
+  toggleRep() { this.setData({ repOpen: !this.data.repOpen }); },
+  // 诊断项当前的非空值（存草稿 / 落库共用）
+  _diagValues() {
+    return (this.data.diagRows || []).map(r => String(r.v || '').trim()).filter(Boolean);
+  },
+  // 报告区是否有任一内容（草稿存不存 / 未保存条亮不亮共用）
+  _repDirty() {
+    return !!((this.data.diagRows || []).some(r => String(r.v || '').trim())
+      || String(this.data.gain || '').trim() || String(this.data.focus || '').trim()
+      || String(this.data.msg || '').trim());
+  },
+  onDiagRow(e) {
+    const i = +e.currentTarget.dataset.i;
+    const rows = this.data.diagRows.slice();
+    if (!rows[i]) return;
+    rows[i] = { k: rows[i].k, v: e.detail.value };
+    this.setData({ diagRows: rows });
+    this._saveDraft();
+  },
+  addDiagRow() {
+    const rows = this.data.diagRows.slice();
+    if (rows.length >= 3) return;   // 与数据层校验（diag 最多 3 条）同口径
+    this._diagSeq = (this._diagSeq || 0) + 1;
+    rows.push({ k: 'r' + this._diagSeq, v: '' });
+    this.setData({ diagRows: rows });
+    this._saveDraft();
+  },
+  rmDiagRow(e) {
+    const rows = this.data.diagRows.slice();
+    rows.splice(+e.currentTarget.dataset.i, 1);
+    this.setData({ diagRows: rows });
+    this._saveDraft();
+  },
+  onGain(e) { this.setData({ gain: e.detail.value }); this._saveDraft(); },
+  onFocus(e) { this.setData({ focus: e.detail.value }); this._saveDraft(); },
+  onMsg(e) { this.setData({ msg: e.detail.value }); this._saveDraft(); },
 
   // 一键清空课堂评语（字数左侧的 ✕）：评语可能是 AI 生成长文，误触代价高，先确认一次
   clearNote() {
@@ -605,6 +663,8 @@ Page({
   },
   // 语音输入：点搜索框后的麦克风说话，再点一次结束
   onMic(e) { voice.dictate(this, e.currentTarget.dataset.k); },
+  // 语音写完也要落草稿（报告区输入不经过 bindinput，靠这个钩子补存）
+  onVoiceDone() { this._saveDraft(); },
   onHide() {
     if (this.recog) { this.recog.stop(); this.recog = null; this.setData({ recognizing: false }); }
     voice.stop(this);
@@ -618,7 +678,8 @@ Page({
     if (this.data.editing || this._saving || !this.data.clsId) return;
     const c = this.data;
     const hasContent = !!(String(c.note || '').trim() || (c.photos || []).length
-      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim());
+      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim()
+      || this._repDirty());
     const slot = c.sid || 0;
     if (!hasContent) {
       draft.clear(c.clsId, 'rec', slot);
@@ -630,6 +691,8 @@ Page({
       sid: slot, score: c.score, tag: c.tag, note: c.note,
       photos: (c.photos || []).slice(), videos: (c.videos || []).slice(),
       audio: c.audio || null, course: c.course || '',
+      // 成长报告槽位：随草稿分槽进出（空数组/空串表示没填，恢复时不展开）
+      diag: this._diagValues(), gain: c.gain || '', focus: c.focus || '', msg: c.msg || '',
       sess: c.sessIdx + 1
     }, 'rec', slot);
     if (this._draftSlot !== null && this._draftSlot !== undefined && this._draftSlot !== slot) {
@@ -643,7 +706,8 @@ Page({
   _syncGuard() {
     const c = this.data;
     const dirty = !c.editing && !!(String(c.note || '').trim() || (c.photos || []).length
-      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim());
+      || (c.videos || []).length || c.audio || c.tag || String(c.course || '').trim()
+      || this._repDirty());
     if (this.data.unsaved !== dirty) this.setData({ unsaved: dirty });
     if (typeof wx.enableAlertBeforeUnload !== 'function') return;   // mock/低版本环境静默跳过
     if (dirty && !this._guardOn) {
@@ -674,6 +738,11 @@ Page({
       course: this.data.course, score: this.data.score, tag: this.data.tag,
       note: this.data.note, photos: this.data.photos, videos: this.data.videos, audio: this.data.audio,
       aiGen: this.data.noteAi === true,
+      // 成长报告槽位：每次保存都传（含空值），编辑时才能清空；空值由数据层白名单缺省
+      diag: this._diagValues(),
+      gain: String(this.data.gain || '').trim(),
+      focus: String(this.data.focus || '').trim(),
+      msg: String(this.data.msg || '').trim(),
       // 归入课次：默认本次；补录时是老师改选的那一课（编辑记录时数据层会忽略它，保留原课次）
       session: this.data.sessIdx + 1,
       // 关联课次（课程维度）：只在新建时传，编辑保持原关联
@@ -681,10 +750,12 @@ Page({
     };
     this._saving = true;
     this.setData({ saving: true });
-    // 评语属 UGC：云在线时先过内容安全再落库（87014 拦下让老师改）；
+    // 评语与报告文字均属 UGC：云在线时先过内容安全再落库（87014 拦下让老师改）；
     // 离线（本地开发/测试环境没有 wx.cloud）保持同步直存，不引入无谓的异步。
-    if (api.enabled() && this.data.note && this.data.note.trim()) {
-      sec.checkMany([this.data.note]).then(secOut => {
+    const ugcTexts = [this.data.note].concat(this._diagValues(),
+      [this.data.gain, this.data.focus, this.data.msg]).filter(t => String(t || '').trim());
+    if (api.enabled() && ugcTexts.length) {
+      sec.checkMany(ugcTexts).then(secOut => {
         if (secOut.risky.size) {
           this._saving = false;
           this.setData({ saving: false });

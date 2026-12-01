@@ -159,6 +159,25 @@
 .tagchips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12rpx; }
 .tagchips .chip { text-align: center; padding: 14rpx 0; min-width: 0; }
 
+/* ---------- 成长报告（选填折叠区）：复用 notearea/noteta，不另造输入样式 ---------- */
+.repchev { margin-left: auto; width: 24rpx; height: 24rpx; }
+.repchev.up { transform: rotate(180deg); }
+.replab { font-size: 26rpx; font-weight: 600; color: var(--text-2); margin: 24rpx 0 12rpx; }
+.repdiag { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; }
+.repvin { flex: 1; min-width: 0; }
+.repin {
+  flex: 1; font-size: 27rpx; color: var(--text);
+  background: var(--bg); border: 2rpx solid var(--line-2);
+  border-radius: 14rpx; padding: 16rpx 20rpx; box-sizing: border-box;
+}
+.reprm {
+  flex: none; width: 44rpx; height: 44rpx; border-radius: 50%;
+  background: var(--line); color: var(--muted);
+  text-align: center; line-height: 40rpx; font-size: 28rpx;
+}
+.repadd { margin-top: 4rpx; font-size: 25rpx; color: var(--brand); font-weight: 600; }
+.repnote { margin-top: 20rpx; font-size: 23rpx; color: var(--faint); line-height: 1.6; }
+
 /* 保存中：按钮变淡，视觉上明确"已经收到点击了"，配合 JS 里的同步锁防连点 */
 .btn.busy { opacity: .55; }
 

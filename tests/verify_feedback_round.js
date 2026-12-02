@@ -173,6 +173,30 @@ ok('H-20 buildPreview 填出孩子/课程/分数/评语全文/媒体', () => {
   assert.strictEqual(tpls.data.pvPhotos.length, 1);
 });
 
+/* ---------- H-20b：复制文案分数/评语必须取页面当前值（回归：恒为入口默认 85 / undefined 分） ---------- */
+ok('H-20b preview() 同步页面当前分数/评语，不再恒为入口默认 85', () => {
+  appInst.globalData.pick = {
+    cls: db.classes.list()[0].id, sid: stu0.id, score: 85, photos: [], videos: [], audio: null,
+    tag: '', note: '', rid: null, course: ''
+  };
+  const rp = loadPage('pages/record/record.js');
+  rp.onLoad({});
+  rp.setData({ score: 90, course: '速写', tag: '优秀', note: '今天画得很稳' });
+  rp.preview();
+  const p = appInst.globalData.pick;
+  assert.strictEqual(p.score, 90, '改过分后文案还拿默认 85');
+  assert.strictEqual(p.course, '速写');
+  assert.strictEqual(p.tag, '优秀');
+  assert.strictEqual(p.note, '今天画得很稳');
+});
+
+ok('H-20c pick 缺分数时文案兜底为「—分」，不拼出 undefined', () => {
+  appInst.globalData.pick = { sid: stu0.id, cls: db.classes.list()[0].id, course: '素描' };
+  tpls.onLoad({ mode: 'preview' });
+  assert.strictEqual(tpls.data.previewText.indexOf('undefined'), -1);
+  assert.ok(/课成果：—分/.test(tpls.data.previewText));
+});
+
 /* ---------- H-23：已发布记录按钮态 ---------- */
 const rw = read('pages/record/record.wxml');
 ok('H-23 已发布记录：主按钮「保存修改」且不受内容齐全限制', () => {

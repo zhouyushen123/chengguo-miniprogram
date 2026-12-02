@@ -724,6 +724,14 @@ Page({
     pick.photos = this.data.photos.slice();
     pick.videos = this.data.videos.slice();
     pick.audio = this.data.audio || null;
+    // 文案要用的业务字段同样取「页面当前值」：不补的话 pick 还是入口时的旧值——
+    // 分数恒为入口默认 85，从记录列表入口进来甚至没有 score → 文案拼出「undefined 分」
+    pick.cls = this.data.clsId;
+    pick.sid = this.data.sid;
+    pick.course = this.data.course;
+    pick.score = this.data.score;
+    pick.tag = this.data.tag;
+    pick.note = this.data.note;
     wx.navigateTo({ url: '/pkg-low/tpls/tpls?mode=preview' });
   },
   save(e) {

@@ -1972,3 +1972,22 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   npm run check 全部套件通过。云端登记核对：records 已在 syncv2 COLL_TEACHER 与 backup/admin 清单，无需改。
 - 未发版：npm run ship 被沙箱安全策略拦截（开发者工具上传要调 reg.exe/WMIC.exe），
   待用户手动跑 `npm run ship` 或从开发者工具上传体验版后真机验证。
+
+## 复制文案两 bug 修复：恒为 85 分 / undefined 分（2026-12-03）
+
+- 用户微信群截图反馈：复制文案发出去①不管打多少分都显示 85 分，②有人显示「undefined 分」；
+  且追问为什么消息没链接（只是纯文本）。
+- **没链接不是 bug**：文案来自录入页「预览→复制文案」（record.js `preview()` → tpls preview →
+  copyPreview），复制的就是纯文本，手动粘到微信天生带不了链接。带跳转的正规通道是订阅消息
+  （family 云函数已就绪），卡在资质：长期订阅教育类目仅限办学许可证持有者（画室这类非学科
+  文化艺术机构只有审核意见书/监管平台备案，办不了）；一次性订阅需要「教育服务-非学科类培训
+  机构」类目（资质 4 选 1，最轻为文化艺术类审核意见书/全国校外培训监管平台备案）——待机构
+  资质办下来再上。当前类目下模板库有无可用模板待用户后台自查。
+- **85 分根因**：`preview()` 只同步媒体三件套进 pick，没同步 score/course/tag/note →
+  pick.score 停在入口默认值（cls.js goRecord 写死 85；records.js 入口根本不带 score）。
+- **undefined 根因**：同上，从无 score 字段的入口进来，tpls.js 文案直接拼 `pick.score`。
+- **修复**：①record.js `preview()` 补同步 cls/sid/course/score/tag/note；②tpls.js score
+  兜底（undefined/null/空 → 「—」，不把 undefined 拼给家长）。
+- **守卫**：verify_feedback_round 11→13 项（H-20b 改分 90 后 pick 必须是 90；H-20c 缺分
+  兜底「—分」且文案不含 undefined）。npm run check 全部套件通过。
+- 未发版：随下次 `npm run ship` 带出（ship 仍需用户手动跑）。

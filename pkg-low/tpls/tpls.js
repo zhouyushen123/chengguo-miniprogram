@@ -123,7 +123,9 @@ Page({
     const pick = getApp().globalData.pick || {};
     const s = db.students.get(pick.sid);
     const lines = (pick.note || '').split('\n').filter(Boolean);
-    const txt = `【橙果·课后成果】${s ? s.name : '—'} 同学今天的${db.classes.name(pick.cls)}·${pick.course || ''}课成果：${pick.score}分${pick.tag ? '（' + pick.tag + '）' : ''}\n${lines.map(l => '· ' + l).join('\n')}`;
+    // score 兜底：某些入口的 pick 没带分数，别把「undefined」拼给家长
+    const scoreTxt = (pick.score === undefined || pick.score === null || pick.score === '') ? '—' : pick.score;
+    const txt = `【橙果·课后成果】${s ? s.name : '—'} 同学今天的${db.classes.name(pick.cls)}·${pick.course || ''}课成果：${scoreTxt}分${pick.tag ? '（' + pick.tag + '）' : ''}\n${lines.map(l => '· ' + l).join('\n')}`;
     const d = new Date();
     const pad = n => (n < 10 ? '0' : '') + n;
     this.setData({

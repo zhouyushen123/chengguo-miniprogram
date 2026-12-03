@@ -7,9 +7,12 @@ const theme = require('../../utils/theme');
 const api = require('../../utils/api');
 const icons = require('../../utils/icons');
 const roster = require('../../utils/roster');
+// AI 入口显隐：与录入页/批量页共用 utils/flags 的一个开关（审核期间隐藏 AI 识图入口）
+const AI_FEATURE_ON = require('../../utils/flags').AI_FEATURE_ON;
 
 Page({
   data: {
+    aiOn: AI_FEATURE_ON,   // false 时「拍照识名单」入口整行不渲染
     step: 'pick',            // pick 选来源 | review 预览确认
     classes: [], clsIdx: 0,  // 导入到哪个班（必选：学生没班=看不见）
     srcLabel: '',            // 来源描述（文件名 / 「纸质名单照片」）

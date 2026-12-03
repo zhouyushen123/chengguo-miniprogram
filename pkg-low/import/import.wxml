@@ -20,7 +20,8 @@
           <view class="srcd">支持从微信聊天记录里选别人发来的表格文件</view>
         </view>
       </view>
-      <view class="srcrow" hover-class="btn-hover" bindtap="pickPhoto">
+      <!-- AI 关闭时整个拍照入口不渲染：它的唯一用途就是 AI 识图，藏 AI 就得连入口一起藏 -->
+      <view wx:if="{{aiOn}}" class="srcrow" hover-class="btn-hover" bindtap="pickPhoto">
         <view class="srcico">拍照</view>
         <view class="srctxt">
           <view class="srct">纸质名单拍照</view>

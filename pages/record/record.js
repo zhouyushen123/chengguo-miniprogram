@@ -41,7 +41,8 @@ const AI_VIEWS = [
 // 备案材料），材料备齐前先隐藏 AI 入口过审，其余功能不受影响。
 // 类目通过后把 false 改回 true 即可恢复；AI 合规标识（面板说明/角标/家长端标签）
 // 已在 4ebf030 落好，恢复即生效，无需再改。
-const AI_FEATURE_ON = false;
+// AI 入口显隐统一走 utils/flags.js（批量录入页同用一个开关，别再各写一份常量）
+const AI_FEATURE_ON = require('../../utils/flags').AI_FEATURE_ON;
 
 Page({
   data: {

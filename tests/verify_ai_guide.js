@@ -258,5 +258,25 @@ ok('批量入口服务端上限 10 人，超出明确报错而不是默默收下
   assert.ok(/students\.length > MAX_BATCH_IN/.test(branch), '超限要走显式报错分支');
 });
 
+ok('审核期 AI 屏蔽：三处入口必须共用 utils/flags 一个开关（不许各写常量）', () => {
+  const flags = require('../utils/flags');
+  assert.strictEqual(flags.AI_FEATURE_ON, false, '审核期间 AI 入口必须是关的；类目通过后才许改回 true');
+
+  // 三个页面都必须从 flags 读开关，不许页面里写死 true/false（写死会在恢复时漏改某一处）
+  ['pages/record/record.js', 'pkg-low/batch/batch.js', 'pkg-low/import/import.js'].forEach(f => {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(/flags['"]\)\.AI_FEATURE_ON/.test(src), f + ' 必须从 utils/flags 读 AI 开关');
+    assert.ok(!/const AI_FEATURE_ON\s*=\s*(true|false)/.test(src), f + ' 不许写死 AI 开关');
+  });
+
+  // 批量页按钮、导入页拍照入口必须受 aiOn 控制（AI 关了连入口都不许渲染）
+  const wxmlBatch = fs.readFileSync(path.join(ROOT, 'pkg-low/batch/batch.wxml'), 'utf8');
+  assert.ok(/wx:if="\{\{aiOn\}\}" class="btnrow"/.test(wxmlBatch), '批量页 AI 按钮必须挂在 aiOn 上');
+  const wxmlImport = fs.readFileSync(path.join(ROOT, 'pkg-low/import/import.wxml'), 'utf8');
+  assert.ok(/wx:if="\{\{aiOn\}\}" class="srcrow"/.test(wxmlImport), '导入页拍照识名单入口必须挂在 aiOn 上');
+  const wxmlRecord = fs.readFileSync(path.join(ROOT, 'pages/record/record.wxml'), 'utf8');
+  assert.ok(/wx:if="\{\{aiOn\}\}" class="barbtn aibtn/.test(wxmlRecord), '录入页 AI 评按钮必须挂在 aiOn 上');
+});
+
 console.log('\nverify_ai_guide: ' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

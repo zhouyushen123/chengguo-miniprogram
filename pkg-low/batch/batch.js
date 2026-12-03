@@ -16,6 +16,8 @@ const voice = require('../../utils/voice');
 const media = require('../../utils/media');
 const icons = require('../../utils/icons');
 const photocloud = require('../../utils/photocloud');
+// AI 入口显隐：与单条录入页共用 utils/flags 的一个开关（审核期间隐藏 AI 评语入口）
+const AI_FEATURE_ON = require('../../utils/flags').AI_FEATURE_ON;
 
 // 一次课最多传 30 张（约 10MB 压缩图），每人记录仍受数据层 9 张上限约束
 const MAX_POOL = 30;
@@ -43,6 +45,8 @@ Page({
     // 数据层早已支持显式 session/date（recordSave 校验 1~当前课次），这里只是把口子露出来。
     sessOpts: ['第1次课'], sessIdx: 0, recDate: '',
     rows: [], topic: '',
+    // AI 评语入口显隐（false 时藏按钮，主题/评语的提示语也去掉 AI 字样）
+    aiOn: AI_FEATURE_ON,
     tags: TAGS.map(x => x.t),
     aiBusy: false, aiProg: '', saving: false,
     total: 0, filled: 0, leaveCount: 0,

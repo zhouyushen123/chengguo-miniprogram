@@ -326,7 +326,8 @@
 .fic { width: 26rpx; height: 26rpx; }
 
 /* 引导流水线「下一步」卡（1A）：常驻当前步，全部做完变鼓励文案 7 天淡出 */
-.guidecard { background: var(--brand-soft); border-radius: 16rpx; padding: 20rpx 24rpx; margin: 16rpx 0 4rpx; }
+/* 左右 24rpx 与 .card 对齐：原来是 0，整块贴到屏幕边，看着像页面的裂口 */
+.guidecard { background: var(--brand-soft); border-radius: 16rpx; padding: 20rpx 24rpx; margin: 0 24rpx 24rpx; }
 .guidecard.crit { background: var(--brand); color: #fff; }
 .guidecard.crit .gcs { color: rgba(255,255,255,0.85); }
 .guidecard.crit .gcprog { color: rgba(255,255,255,0.85); }
@@ -341,8 +342,8 @@
 .gcbtn { font-size: 24rpx; padding: 8rpx 20rpx; border-radius: 999rpx; background: var(--brand); color: #fff; }
 .gcbtn.ghost { background: rgba(0,0,0,0.05); color: var(--muted); }
 .guidecard.enc { opacity: 0.85; }
-/* 日历步（4B）：结转等时间驱动提醒，一行小字不占主位 */
-.guidecal { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 24rpx; margin-top: 10rpx; border-radius: 12rpx; background: rgba(0,0,0,0.04); }
+/* 日历步（4B）：结转等时间驱动提醒，一行小字不占主位；左右同样对齐 24rpx */
+.guidecal { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 24rpx; margin: 10rpx 24rpx 0; border-radius: 12rpx; background: rgba(0,0,0,0.04); }
 .guidecal.crit { background: var(--brand-soft); }
 .gcaldot { font-size: 18rpx; color: var(--warn); }
 .gcalt { flex: 1; font-size: 24rpx; color: var(--muted); }

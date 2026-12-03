@@ -83,7 +83,7 @@ ok('V12 一人机构：optOut 为终态，流水线跳到 O5 且进度分母剔�
   const ls = guide.list();
   assert.strictEqual(ls.items.find(x => x.key === 'O4').status, 'optout');
 });
-ok('数据信号推进：录记录→O5 完成；发布→O6 完成；加家长→O7 完成（V2 统一扫描）', () => {
+ok('数据信号推进：录记录→O5 完成；发布→O6 完成；加家长/发卡→O7 完成（V2 统一扫描）', () => {
   const sid = db.students.list()[0].id;
   assert.ok(db.records.save({ sid, score: 80, note: '第一次课很认真' }, false).ok);
   guide.refresh();
@@ -91,6 +91,19 @@ ok('数据信号推进：录记录→O5 完成；发布→O6 完成；加家长�
   assert.ok(db.records.save({ sid, score: 85, note: '第二次课有进步' }, true).ok, 'send 需要 canSend 通过');
   guide.refresh();
   assert.strictEqual(curKey(), 'O7');
+
+  // O7 做的是「把家长请进来」，不是「发成果」——文案写错会让人以为要先录完课
+  const c7 = guide.card();
+  assert.strictEqual(c7.step.key, 'O7');
+  assert.strictEqual(c7.step.title, '让家长加入');
+  assert.ok(/邀请卡/.test(c7.step.text), '说明要讲清是发邀请卡');
+  assert.ok(/add=parent/.test(c7.step.url), '点「去处理」要直达添加家长，不是只打开成员列表');
+
+  // 发过卡就算老师做完，家长没确认也不该一直催
+  guide.markCardSent();
+  guide.refresh();
+  assert.strictEqual(curKey(), 'O8', '发过邀请卡应推进到下一步');
+
   assert.ok(db.members.create({ role: 'parent', name: '小明妈妈', studentIds: [db.students.list()[0].id] }).ok);
   guide.refresh();
   assert.strictEqual(curKey(), 'O8');

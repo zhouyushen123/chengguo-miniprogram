@@ -44,9 +44,12 @@ const DEF = {
   O6: { role: 'owner', t: '发布给家长', text: '录入时勾「发送到家长端」，家长从邀请卡进入就能看到', url: '/pages/index/index', scene: 'record', critical: true,
         trig: () => db.records.list().some(r => !r.sent),
         done: () => db.records.list().some(r => r.sent) },
-  O7: { role: 'owner', t: '把成果发给家长', text: '家长用您发的邀请卡进入小程序，就能看到孩子的成果', url: '/pages/mgr/mgr?tabK=member', perm: 'member.manage', scene: 'cls', critical: true,
-        trig: () => db.members.list().every(m => m.role !== 'parent'),
-        done: () => db.members.list().some(m => m.role === 'parent') },
+  // 这一步做的是「把家长请进来」，不是「发成果」——文案写错会让人以为要先录完课才能做。
+  // 落点也必须直达动作：mgr 带 add=parent 自动弹「添加家长」，不再让人在成员列表里自己找。
+  O7: { role: 'owner', t: '让家长加入', text: '生成一张邀请卡发给家长，家长点开确认后，就能看到孩子的成果', url: '/pages/mgr/mgr?tabK=member&add=parent', perm: 'member.manage', scene: 'cls', critical: true,
+        trig: () => db.members.list().every(m => m.role !== 'parent') && !_aux().cardSentAt,
+        // 发过邀请卡也算做完：老师该做的动作已经做了，剩下的等家长点确认，不该一直催他
+        done: () => db.members.list().some(m => m.role === 'parent') || !!_aux().cardSentAt },
   O8: { role: 'owner', t: '看看家长反馈', text: '发布后家长看不看、留没留言，在「家长反馈」里能查到', url: '/pages/feedback/feedback', scene: 'cls',
         done: null },   // UI 打点：打开反馈页即完成（数据层拿不到已读数）
   O9: { role: 'owner', t: '试试批量录入', text: '全班一起录更快：班级页右上角「批量录入」，照片一池子分给学生', url: '/pages/index/index', scene: 'record',
@@ -269,6 +272,13 @@ function markDone(key) {
   const s = _st(key);
   if (!s.doneAt) { s.doneAt = Date.now(); _save(); }
 }
+/* 发出邀请卡 = 「让家长加入」这一步老师该做的动作已完成。
+ * 云端不落本地的卡记录，所以在这里记一笔时间戳；O7 的 done 认这个信号，
+ * 免得家长还没点确认时首页一直催「让家长加入」。下次 refresh 会把它落成 doneAt。 */
+function markCardSent() {
+  _aux().cardSentAt = Date.now();
+  _save();
+}
 function mute(key) {
   const s = _st(key);
   if (!s) return;
@@ -336,6 +346,6 @@ function _calendar() {
 
 module.exports = {
   KEY, OFF_KEY,
-  refresh, card, scene, markDone, mute, optOut, reset, list,
+  refresh, card, scene, markDone, mute, optOut, reset, list, markCardSent,
   masterOff, setMasterOff
 };

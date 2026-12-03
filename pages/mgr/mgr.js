@@ -7,6 +7,7 @@ const theme = require('../../utils/theme');
 const voice = require('../../utils/voice');
 const tel = require('../../utils/phone');
 const applyStore = require('../../utils/apply');
+const guide = require('../../utils/guide');
 
 // 机构资料选项：与入驻申请页（pages/apply）同一套口径，避免两处填的不一样
 const ORG_TYPES = ['培训机构', '学校', '幼儿园', '个人工作室'];
@@ -64,6 +65,8 @@ Page({
     // 从别的页面带页签跳转过来（q.tab 传的是页签序号，按负责人全量页签 0-4）
     if (q && q.tab !== undefined) { this._tabReady = true; this.setData({ tab: Math.max(0, Math.min(+q.tab || 0, 4)) }); }
     if (q && q.tabK) this._tabKWant = String(q.tabK);
+    // 首页「下一步：让家长加入」直达：刷新完直接弹「添加家长」，别让人在成员列表里自己找按钮
+    if (q && q.add) this._addWant = String(q.add);
   },
   onShow() { theme.apply(this); this.refresh(); },
   // 阻止弹窗内点击冒泡到遮罩层（关闭弹窗）的空处理
@@ -196,6 +199,11 @@ Page({
     this._applyStuFilter(stuAll);
     this._applyClsMembers();
     this._applyMemFilter();   // 人员列表按当前分类（全部/老师/家长）过滤
+    // 带 add=parent 进来：数据备好了再弹表单，否则「绑定学生」列表是空的
+    if (this._addWant === 'parent') {
+      this._addWant = '';
+      this.addUserParent();
+    }
   },
   /* ================= 班级：展开看本班学生 ================= */
   // 点班级卡展开/收起；展开时列出该班学生，输入框实时筛选（姓名/家长）
@@ -889,6 +897,8 @@ Page({
         return;
       }
       const d = new Date(out.expiresAt);
+      // 卡发出去了，老师这步就算做完，首页不再催「让家长加入」（剩下的等家长点确认）
+      guide.markCardSent();
       this.setData({ cardSheet: {
         token: out.token, sid, stuName: out.stuName || s.name || '孩子',
         orgName: out.orgName || '', clsName: out.clsName || '',

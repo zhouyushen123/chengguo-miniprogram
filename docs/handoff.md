@@ -2049,3 +2049,19 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   微信号加「选填」：手机号已是主联系方式，别让家长以为必填而卡住。
 - 守卫：verify_pages +1「占位文案必须写出字段名」，正取 fields 里每个 k 的 ph 断言含字段名关键词。
 - 未发版：随下次体验版。
+
+### 2026-12-03 补：首页「下一步」卡三处修复（贴边 / 落点 / 语义）
+
+- **① 贴边**：`.guidecard` 原 `margin: 16rpx 0 4rpx` 左右为 0，整块从屏幕最左铺到最右。
+  改为 `margin: 0 24rpx 24rpx`（与 `.card` 一致）；同类 `.guidecal` 一并补左右 24rpx。
+- **② 落点**：O7 原跳 `/pages/mgr/mgr?tabK=member` 只打开成员列表，真正动作在页面最底「＋ 添加家长」，
+  要滚动才看到 → 用户「点了去处理不知道要干什么」。改 `&add=parent`，mgr.js onLoad 记 `_addWant`，
+  refresh 末尾（数据备齐后）自动 `addUserParent()` 直接弹表单。
+- **③ 语义**：O7 真实含义是「把家长请进来」，原文案「把成果发给家长」让人以为要先录完成果。
+  改为标题「让家长加入」+ 说明「生成一张邀请卡发给家长，家长点开确认后，就能看到孩子的成果」。
+- **④ 判定**：原 done 只看有无 parent 成员，老师已发卡、家长未确认时会一直催。新增
+  `guide.markCardSent()`（aux.cardSentAt），mgr 发卡成功后调用；O7 done/trig 都认这个信号，
+  发过卡即推进（done 为终态，V7 不回滚）。
+- 守卫：verify_guide 该段扩展——断言 O7 标题/说明/url 带 add=parent，且 markCardSent 后推进到 O8。
+  npm run check 全部套件通过。
+- 未发版：随下次体验版。

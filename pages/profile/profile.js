@@ -2,6 +2,8 @@ const db = require('../../utils/db');
 const theme = require('../../utils/theme');
 const voice = require('../../utils/voice');
 const tel = require('../../utils/phone');
+const icons = require('../../utils/icons');
+const { dateStr } = require('../../utils/term-presets');
 
 Page({
   data: { fields: [
@@ -13,14 +15,29 @@ Page({
     { k: 'level', label: '当前水平', ph: '如 已学 1 年' },
     { k: 'goal', label: '学习目标', ph: '如 考级/兴趣培养' },
     { k: 'note', label: '备注', ph: '其他需要老师了解的信息' }
-  ], f: {} },
+  ], f: {}, today: '', birthDef: '', icoChevD: icons.chevronDown },
   onShow() { theme.apply(this); },
 
   onLoad(q) {
     this.sid = +q.id;
     const s = db.students.get(this.sid);
     const p = (s && s.profile) || {};
-    this.setData({ f: { nick: p.nick || '', birth: p.birth || '', school: p.school || '', phone: p.phone || '', wechat: p.wechat || '', level: p.level || '', goal: p.goal || '', note: p.note || '' } });
+    // 出生日期只认 YYYY-MM-DD：早期是自由输入框，存过 2014/9/18 这类写法，
+    // 原样塞进 picker 会被判无效。不合格式的当没填，让家长重选一次。
+    const birth = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '';
+    this.setData({
+      f: { nick: p.nick || '', birth, school: p.school || '', phone: p.phone || '', wechat: p.wechat || '', level: p.level || '', goal: p.goal || '', note: p.note || '' },
+      today: dateStr(new Date()),
+      // 原生 picker 没有空态：不给起点会落在「今天」，家长随手一点就存成今天出生。
+      // 起点只决定滚轮打开时停在哪，界面仍显示「请选择生日」，值保持空。
+      birthDef: (new Date().getFullYear() - 10) + '-01-01'
+    });
+  },
+  // 生日：滚轮选完直接写值，格式由系统保证
+  onBirth(e) {
+    const f = Object.assign({}, this.data.f);
+    f.birth = e.detail.value;
+    this.setData({ f });
   },
   onInput(e) {
     const f = Object.assign({}, this.data.f);

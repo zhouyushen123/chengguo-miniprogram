@@ -7,7 +7,10 @@
       <input class="input vin-in" placeholder="{{fields[0].ph}}" value="{{f.nick}}" bindinput="onInput" data-k="nick" />
       <image class="vmic {{micKey==='f.nick'?'rec':''}}" src="{{micKey==='f.nick'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="f.nick" />
     </view>
-    <input class="input" placeholder="{{fields[1].ph}}" value="{{f.birth}}" bindinput="onInput" data-k="birth" />
+    <!-- 生日走原生日期滚轮：格式恒为 YYYY-MM-DD，不会出现 2014/9/18、2014年9月18日 各写各的 -->
+    <picker mode="date" value="{{f.birth || birthDef}}" start="1990-01-01" end="{{today}}" bindchange="onBirth">
+      <view class="pickerbox"><text class="{{f.birth ? '' : 'ph'}}">{{f.birth || '请选择生日'}}</text><image class="xico" src="{{icoChevD}}" mode="aspectFit" /></view>
+    </picker>
     <view class="vin">
       <input class="input vin-in" placeholder="{{fields[2].ph}}" value="{{f.school}}" bindinput="onInput" data-k="school" />
       <image class="vmic {{micKey==='f.school'?'rec':''}}" src="{{micKey==='f.school'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="f.school" />

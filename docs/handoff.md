@@ -2023,3 +2023,17 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 不改、也改不了的：分享卡小卡片底部小字 = 小程序注册名（微信强制）；要彻底干净只能 mp 后台改名。
   隐私弹窗《隐私保护指引》名必须与注册名一致，属合规，不可改为机构名。
 - 未发版：随下次体验版一起上。
+
+### 2026-12-03 补：生日改日期滚轮，全站日期输入统一
+
+- 现状盘点：日期输入共 10 处，9 处早已是 `picker mode="date"`，唯一漏网是学生资料「生日」（裸 input，
+  保存链路零校验，`2014/9/18`、`2014年9月18日` 都能存）。用户确认脏数据不用处理（仅一家测试机构）。
+- 改动：`pages/profile/profile.wxml` 生日换原生滚轮（复用已有 `.pickerbox` + `icoChevD` 写法），
+  占位「请选择生日」，`start=1990-01-01`、`end=今天`（不能选未来），并去掉该行语音（生日靠说易错年）。
+- `pages/profile/profile.js`：引入 `utils/term-presets` 的 `dateStr` 与 `utils/icons`；
+  `onBirth` 写值；`onLoad` 对非 `YYYY-MM-DD` 的历史值置空（否则塞进 picker 无效）。
+- 坑记录：原生 picker 无空态，value 为空会落在今天 → 用 `birthDef`（10 年前 1 月 1 日）只当滚轮起点，
+  界面文案保持「请选择生日」、值仍为空。
+- 守卫：verify_pages +1「日期类字段统一走原生日期滚轮」——递归扫 pages/pkg-low 全部 wxml，
+  任何 `<input>` 带 date/birth 的 data-k 即 FAIL；另单独钉住生日必须是 picker + onBirth。
+- 未发版：随下次体验版。

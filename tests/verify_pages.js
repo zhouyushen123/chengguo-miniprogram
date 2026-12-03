@@ -600,6 +600,41 @@ ok('统计点按跳转到管理页对应页签（负责人管理页多「机构�
   ]);
 });
 
+ok('日期类字段统一走原生日期滚轮，禁止裸输入框', () => {
+  const fs = require('fs');
+  const root = path.join(__dirname, '..');
+  const files = [];
+  const walk = dir => {
+    fs.readdirSync(dir).forEach(n => {
+      const p = path.join(dir, n);
+      if (fs.statSync(p).isDirectory()) return walk(p);
+      if (/\.wxml$/.test(n)) files.push(p);
+    });
+  };
+  walk(path.join(root, 'pages'));
+  walk(path.join(root, 'pkg-low'));
+
+  // 日期语义的字段名：生日、各类 date（含 startDate/endDate/recDate…）
+  const DATEKEY = /data-k="[^"]*(birth|date)[^"]*"/i;
+  const bad = [];
+  files.forEach(f => {
+    const src = fs.readFileSync(f, 'utf8');
+    const re = /<input\b[^>]*>/g;
+    let m;
+    while ((m = re.exec(src))) {
+      if (DATEKEY.test(m[0])) {
+        bad.push(path.relative(root, f) + ' :: ' + m[0].replace(/\s+/g, ' ').slice(0, 90));
+      }
+    }
+  });
+  assert.deepStrictEqual(bad, [], '日期字段必须用 <picker mode="date">，发现裸 input：\n' + bad.join('\n'));
+
+  // 学生资料页的生日是这轮补上的，单独钉住
+  const pv = fs.readFileSync(path.join(root, 'pages/profile/profile.wxml'), 'utf8');
+  assert.ok(/<picker mode="date"[^>]*bindchange="onBirth"/.test(pv), '生日应走日期滚轮');
+  assert.ok(!/value="\{\{f\.birth\}\}"\s+bindinput/.test(pv), '生日不该再用自由输入');
+});
+
 ok('全站图标引用与 assets/icons 一一对应', () => {
   const fs = require('fs');
   const root = path.join(__dirname, '..');

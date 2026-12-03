@@ -7,14 +7,16 @@ const { dateStr } = require('../../utils/term-presets');
 
 Page({
   data: { fields: [
-    { k: 'nick', label: '昵称', ph: '孩子的小名' },
-    { k: 'birth', label: '生日', ph: '如 2018-06-01' },
-    { k: 'school', label: '学校/班级', ph: '如 实验小学一年级' },
-    { k: 'phone', label: '联系电话', ph: '11 位手机号', type: 'number' },
-    { k: 'wechat', label: '微信号', ph: '方便老师联系' },
-    { k: 'level', label: '当前水平', ph: '如 已学 1 年' },
-    { k: 'goal', label: '学习目标', ph: '如 考级/兴趣培养' },
-    { k: 'note', label: '备注', ph: '其他需要老师了解的信息' }
+    // 这个页面没有字段级标签，placeholder 就是家长唯一能看到的「这格是什么」，
+    // 所以每条都必须是「字段名（示例/说明）」，不能只写用途——不然一填内容就认不出了
+    { k: 'nick', label: '昵称', ph: '昵称（孩子的小名）' },
+    { k: 'birth', label: '生日', ph: '生日（如：2018-06-01）' },
+    { k: 'school', label: '学校/班级', ph: '学校 / 班级（如：实验小学一年级）' },
+    { k: 'phone', label: '联系电话', ph: '手机号（11 位，方便老师联系）', type: 'number' },
+    { k: 'wechat', label: '微信号', ph: '微信号（选填，方便老师联系）' },
+    { k: 'level', label: '当前水平', ph: '当前水平（如：已学 1 年）' },
+    { k: 'goal', label: '学习目标', ph: '学习目标（如：考级 / 兴趣培养）' },
+    { k: 'note', label: '备注', ph: '备注（其他需要老师了解的信息）' }
   ], f: {}, today: '', birthDef: '', icoChevD: icons.chevronDown },
   onShow() { theme.apply(this); },
 

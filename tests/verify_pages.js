@@ -635,6 +635,24 @@ ok('日期类字段统一走原生日期滚轮，禁止裸输入框', () => {
   assert.ok(!/value="\{\{f\.birth\}\}"\s+bindinput/.test(pv), '生日不该再用自由输入');
 });
 
+ok('学生资料页占位文案必须写出字段名（placeholder 是唯一可见的字段说明）', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'pages/profile/profile.js'), 'utf8');
+  // 该页没有字段级 label，placeholder 就是家长唯一能看到的「这格是什么」。
+  // 只写用途（如曾经的「方便老师联系」）家长猜不出填什么，所以必须含字段名。
+  const need = {
+    nick: ['昵称'], birth: ['生日'], school: ['学校'], phone: ['手机号'],
+    wechat: ['微信号'], level: ['当前水平'], goal: ['学习目标'], note: ['备注']
+  };
+  Object.keys(need).forEach(k => {
+    const m = new RegExp("\\{ k: '" + k + "', label: '[^']*', ph: '([^']*)'").exec(src);
+    assert.ok(m, '缺字段 ' + k + ' 的占位文案');
+    need[k].forEach(w => {
+      assert.ok(m[1].indexOf(w) > -1, k + ' 的 placeholder 没写出字段名：' + m[1]);
+    });
+  });
+});
+
 ok('全站图标引用与 assets/icons 一一对应', () => {
   const fs = require('fs');
   const root = path.join(__dirname, '..');

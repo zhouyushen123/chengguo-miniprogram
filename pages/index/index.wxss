@@ -348,3 +348,11 @@
 .gcaldot { font-size: 18rpx; color: var(--warn); }
 .gcalt { flex: 1; font-size: 24rpx; color: var(--muted); }
 .gcargo { font-size: 26rpx; color: var(--faint); }
+
+/* 云存储用量：安静时一行小字，逼近上限升为提醒条（75% 黄 / 90% 红） */
+.quotaquiet { margin: 0 24rpx 8rpx; font-size: 22rpx; color: var(--faint); }
+.quotabar { display: flex; align-items: center; gap: 10rpx; margin: 0 24rpx 12rpx; padding: 14rpx 20rpx; border-radius: 12rpx; background: rgba(184, 134, 11, 0.12); }
+.quotabar.danger { background: rgba(192, 86, 74, 0.14); }
+.quotabar .qdot { font-size: 18rpx; color: var(--warn); }
+.quotabar.danger .qdot { color: var(--danger); }
+.quotabar .qt { flex: 1; font-size: 24rpx; color: var(--muted); }

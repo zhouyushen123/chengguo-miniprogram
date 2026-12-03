@@ -195,6 +195,58 @@ t('migrateAll：家长端必须整体跳过（只拉不传，防止死引用剔�
   assert.ok(/isParent\(\)[\s\S]{0,120}跳过媒体上传/.test(src), 'index.js 必须对家长端跳过 migrateAll/repairMedia');
 });
 
+// ---------- 云存储用量台账 + 分级提醒（quota.js） ----------
+t('quota 台账：上传成功按本地文件大小落账，used/ratio/level/text 正确', () => {
+  const fsMock = { statSync: p => ({ stats: { size: p.indexOf('big') > -1 ? 1.9 * 1024 * 1024 * 1024 : 1024 * 1024 } }) };
+  const oldWx = global.wx;
+  global.wx = Object.assign({}, oldWx, { getFileSystemManager: () => fsMock });
+  try {
+    const quota = require('../utils/quota');
+    // 干净台账（此测试文件的 mem 存储是共享的，quota key 全新必为空）
+    assert.strictEqual(quota.used(), 0, '初始用量应为 0');
+    return Promise.all([
+      quota.accountUpload('/p/big.mp4', Promise.resolve('cloud://a/big')),
+      quota.accountUpload('/p/small.jpg', Promise.resolve('cloud://a/small')),
+      quota.accountUpload('/p/failed.jpg', Promise.resolve(null))   // 上传失败不落账
+    ]).then(() => {
+      const expect = 1.9 * 1024 * 1024 * 1024 + 1024 * 1024;
+      assert.strictEqual(quota.used(), expect, '失败上传不应记账');
+      assert.ok(quota.level() >= 2, '1.9GB/2GB 应达到告急档');
+      assert.strictEqual(quota.canUpload(), false, '告急档应拦截新上传');
+      assert.ok(/1.9GB/.test(quota.text()), 'text 应带人话用量');
+    });
+  } finally { global.wx = oldWx; }
+});
+
+t('quota 阈值：75% 警示、90% 告急、正常档放行；maybeAlert 每天最多弹一次', () => {
+  const quota = require('../utils/quota');
+  const MB = 1024 * 1024;
+  wx.removeStorageSync('cg_quota_ledger_v1');   // 清掉上一条测试的台账，避免串场
+  quota.account('cloud://w1', 0.76 * quota.CAP);
+  assert.strictEqual(quota.level(), 1, '76% 应为警示档');
+  assert.strictEqual(quota.canUpload(), true, '警示档不拦截上传');
+  quota.account('cloud://w2', 0.2 * quota.CAP);   // 累计 96%
+  assert.strictEqual(quota.level(), 2, '96% 应为告急档');
+  // 弹窗去重：同一天第二次调用不重复（用弹窗计数验证）
+  let alerts = 0;
+  const oldWx = global.wx;
+  global.wx = Object.assign({}, oldWx, {
+    showModal: o => { alerts++; o && o.success && o.success({ confirm: true }); }
+  });
+  try { quota.maybeAlert(); quota.maybeAlert(); }
+  finally { global.wx = oldWx; }
+  assert.strictEqual(alerts, 1, '同一天 maybeAlert 只弹一次');
+});
+
+t('视频收口 30 秒：拍摄 maxDuration=30、相册超时视频被拦截、入口文案带≤30秒', () => {
+  const fs = require('fs');
+  const js = fs.readFileSync('pages/record/record.js', 'utf8');
+  const wxml = fs.readFileSync('pages/record/record.wxml', 'utf8');
+  assert.ok(/maxDuration:\s*30/.test(js), 'chooseMedia maxDuration 必须 30');
+  assert.ok(/getVideoInfoSync[\s\S]{0,120}dur > 30/.test(js), '相册视频必须补时长校验');
+  assert.ok(/视频≤30秒/.test(wxml), '入口文案应提示视频≤30秒');
+});
+
 (async () => {
   let fail = 0;
   for (const [name, fn] of tests) {

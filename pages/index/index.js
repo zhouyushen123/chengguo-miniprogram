@@ -9,6 +9,7 @@ const sec = require('../../utils/sec');
 const photocloud = require('../../utils/photocloud');
 const sync = require('../../utils/sync');
 const fbu = require('../../utils/fbunread');
+const quota = require('../../utils/quota');
 
 Page({
   data: {
@@ -152,8 +153,11 @@ Page({
       dateStr,
       clsCount: vis.length, stuCount: stu.length,
       pending: stu.filter(notToday).length,
-      myClasses, recent, empty
+      myClasses, recent, empty,
+      // 云存储用量：老师端首页一行小字，≥75% 黄条、≥90% 弹窗（每天最多一次）
+      quotaText: quota.text(), quotaLevel: quota.level()
     });
+    if (quota.level() >= 1) quota.maybeAlert();
     if (empty && !st.sandbox) this.autoSetup();
     this._loadFb();
     this._loadOrgs();

@@ -83,6 +83,12 @@
     <text class="gcalt">{{guideCal.text}}</text>
     <text class="gcargo">›</text>
   </view>
+  <!-- 云存储用量：日常一行小字；≥75% 变黄条提醒扩容，≥90% 弹窗+暂停上云（每天最多弹一次） -->
+  <view wx:if="{{quotaLevel >= 1}}" class="quotabar {{quotaLevel >= 2 ? 'danger' : ''}}">
+    <text class="qdot">●</text>
+    <text class="qt">{{quotaText}}，建议去云开发控制台扩容套餐</text>
+  </view>
+  <view wx:else class="quotaquiet">{{quotaText}}</view>
 
   <!-- 主操作区：左大卡 + 右侧两叠卡（记录入口 / 搜索学生） -->
   <view class="herog-wrap">

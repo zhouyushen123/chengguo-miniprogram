@@ -12,6 +12,7 @@ const CLOUD_ENABLED = ENV.CG_CLOUD !== '0';
 const SYNC_ENABLED = ENV.CG_SYNC !== '0';
 
 let cloudReady = false;
+const quota = require('./quota');   // 云存储用量台账：上传记账 + 90% 预检拦截
 function initCloud() {
   if (!CLOUD_ENABLED) { cloudReady = false; return; }
   if (cloudReady || !wx.cloud) return;
@@ -99,6 +100,7 @@ function pull() { return Promise.resolve(null); }
 // 媒体上传 → 云存储，返回 cloud:// fileID（可直接用作 image src / audio src）
 function uploadFile(filePath, kind) {
   if (!syncOn()) return Promise.resolve(null);
+  if (!quota.canUpload()) return Promise.resolve(null);   // 空间告急：留本地待补传
   const ext = (filePath.match(/\.\w+$/) || ['jpg'])[0];
   const p = 'chengguo/' + kind + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
   return new Promise(resolve => {
@@ -107,7 +109,7 @@ function uploadFile(filePath, kind) {
       success: r => resolve(r.fileID),
       fail: () => resolve(null)
     });
-  });
+  }).then(fid => { if (fid) quota.account(fid, quota.fileSize(filePath)); return fid; });
 }
 // AI 识图 / 全班评语：调 aiEval 云函数（智谱 GLM-4V-Flash / glm-4-flash）。
 // 入参三选一：{ fileID } 云存储图片；{ imageBase64, hint } 压缩图兜底；{ action:'batch' } 批量评语。
@@ -236,6 +238,7 @@ function fbHandle(id) {
 // 传失败返回 null（调用方保留本地路径，不阻塞保存）。
 function uploadPhoto(filePath) {
   if (!cloudReady) return Promise.resolve(null);
+  if (!quota.canUpload()) return Promise.resolve(null);   // 空间告急：留本地待补传
   const ext = (String(filePath).match(/\.\w+$/) || ['jpg'])[0];
   const p = 'chengguo/photo/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
   return new Promise(resolve => {
@@ -244,7 +247,7 @@ function uploadPhoto(filePath) {
       success: r => resolve(r.fileID || null),
       fail: () => resolve(null)
     });
-  });
+  }).then(fid => { if (fid) quota.account(fid, quota.fileSize(filePath)); return fid; });
 }
 
 // 电脑端后台：取后台账号与口令（服务端按 members 表判角色，只有负责人/管理员能拿）。

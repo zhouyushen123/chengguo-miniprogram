@@ -543,15 +543,21 @@ Page({
       mediaType: ['image', 'video'],
       sourceType: [src],
       sizeType: ['compressed'],
-      maxDuration: 60,
+      maxDuration: 30,   // 视频收口 30 秒：课堂片段够用，云存储成本可控（quota 台账按量预警）
       camera: 'back',
       success: r => {
         const photos = this.data.photos.slice(), videos = this.data.videos.slice();
-        let over = 0, lost = 0;
+        let over = 0, lost = 0, longV = 0;
         (r.tempFiles || []).forEach(f => {
           if ((f.size || 0) > MAX_FILE) { over++; return; }
           // 必须转存到用户目录：tempFilePath 在小程序退出后会被系统清理，历史记录会全部裂图
           const isVideo = f.fileType === 'video' || /\.mp4$/i.test(f.tempFilePath || '');
+          // 视频收口 30 秒（maxDuration 只拦拍摄；相册选的老视频在这里补检，超出不收）
+          if (isVideo) {
+            let dur = 0;
+            try { dur = (wx.getVideoInfoSync(f.tempFilePath) || {}).duration || 0; } catch (e) { /* 取不到时长就放行，别误伤 */ }
+            if (dur && dur > 30) { longV++; return; }
+          }
           // 转存失败会返回空串：宁可这次少一张，也不要存一条注定裂图的引用
           const p = media.persist(f.tempFilePath, isVideo ? 'video' : 'photo');
           if (!p) { lost++; return; }
@@ -559,6 +565,7 @@ Page({
         });
         const tips = [];
         if (over) tips.push('跳过 ' + over + ' 个超大文件');
+        if (longV) tips.push('视频超 30 秒请剪辑后再发');
         if (lost) tips.push(lost + ' 个没能保存（存储空间可能已满）');
         if (tips.length) wx.showToast({ title: tips.join('，'), icon: 'none' });
         this.setData({ photos: photos.slice(0, MAX_PHOTOS), videos: videos.slice(0, MAX_VIDEOS) });

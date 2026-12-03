@@ -18,19 +18,28 @@ const db = require('./db');
 const api = require('./api');
 
 const isCloud = p => String(p || '').indexOf('cloud://') === 0;
+const isRemote = p => /^https?:/i.test(String(p || ''));
 
-// 把一条记录里的本地照片全部传云端。io = { upload, check } 仅供测试注入。
-// 返回 { ok, uploaded, dropped, kept, total }（kept = 上传失败暂留本地的张数）
+// 本地文件是否还存在（运行时才有 wx fs；本地临时路径跨会话会失效，文件已不存在）
+function fsExists(p) {
+  try { wx.getFileSystemManager().accessSync(p); return true; } catch (e) { return false; }
+}
+
+// 把一条记录里的本地照片全部传云端。io = { upload, check, exists } 仅供测试注入。
+// 返回 { ok, uploaded, dropped, kept, gone, total }（kept = 上传失败暂留本地的张数，
+// gone = 本地文件已失效被剔除的张数——临时路径跨会话失效，源文件没了照片不可恢复，留着也是死引用）
 function flushRecord(rid, io) {
-  const dep = io || { upload: api.uploadPhoto, check: api.secImage };
+  const dep = io || { upload: api.uploadPhoto, check: api.secImage,
+    exists: (typeof wx !== 'undefined' && wx.getFileSystemManager) ? fsExists : null };
   const r = db.records.get(rid);
-  if (!r) return Promise.resolve({ ok: false, uploaded: 0, dropped: 0, kept: 0, total: 0 });
+  if (!r) return Promise.resolve({ ok: false, uploaded: 0, dropped: 0, kept: 0, gone: 0, total: 0 });
   const photos = r.photos || [];
-  if (!photos.length) return Promise.resolve({ ok: true, uploaded: 0, dropped: 0, kept: 0, total: 0 });
+  if (!photos.length) return Promise.resolve({ ok: true, uploaded: 0, dropped: 0, kept: 0, gone: 0, total: 0 });
   const out = [];
-  let uploaded = 0, dropped = 0, kept = 0;
+  let uploaded = 0, dropped = 0, kept = 0, gone = 0;
   const chain = photos.reduce((acc, p) => acc.then(() => {
-    if (!p || isCloud(p)) { out.push(p); return null; }        // 已是云端 / 空槽原样保留
+    if (!p || isCloud(p) || isRemote(p)) { out.push(p); return null; }   // 已是云端/网络地址/空槽原样保留
+    if (dep.exists && !dep.exists(p)) { gone++; return null; }           // 本地文件已失效：剔除死引用
     return dep.upload(p).then(fid => {
       if (!fid) { out.push(p); kept++; return null; }          // 上传失败：留本地，下次再试
       // 内容检查挂在文件已传成功之后：fail-open 保留 fileID（照片已在云端，别误删）
@@ -45,7 +54,7 @@ function flushRecord(rid, io) {
     const next = out.filter(p => p);
     const changed = next.join('|') !== photos.join('|');
     if (changed) db.records.attachCloud(rid, next);
-    return { ok: true, uploaded, dropped, kept, total: next.length };
+    return { ok: true, uploaded, dropped, kept, gone, total: next.length };
   });
 }
 

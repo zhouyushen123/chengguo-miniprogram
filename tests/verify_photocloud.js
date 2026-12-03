@@ -131,6 +131,19 @@ t('migrateAll：云关闭时跳过（测试环境没有 wx.cloud，必须不碰�
   assert.strictEqual(out.skipped, true);
 });
 
+t('flushRecord：本地文件已失效（跨会话临时路径）→ 剔除死引用（gone 计数）', async () => {
+  const { db, rid } = setup();
+  // a.jpg 文件已不存在，b.jpg 还在：只剔除 a
+  const io = Object.assign(makeIo(), { exists: p => String(p).indexOf('a.jpg') === -1 });
+  const out = await require('../utils/photocloud').flushRecord(rid, io);
+  assert.strictEqual(out.gone, 1, '应剔除 1 张失效照片');
+  assert.strictEqual(out.uploaded, 2, '剩下 2 张正常上传');
+  const r2 = db.records.get(rid);
+  assert.ok(r2.photos.indexOf('cloud://fake/a.jpg') === -1, '失效路径不应换成 fileID');
+  assert.ok(r2.photos.indexOf('cloud://fake/b.jpg') > -1, '存活照片正常上云');
+  assert.ok(!r2.photos.some(p => String(p).indexOf('/usr/media/a.jpg') > -1), '死引用应从记录里移除');
+});
+
 (async () => {
   let fail = 0;
   for (const [name, fn] of tests) {

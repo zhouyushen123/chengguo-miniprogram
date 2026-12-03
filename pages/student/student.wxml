@@ -70,12 +70,18 @@
     </view>
   </template>
 
-  <!-- 照片轮播：自动播放；宽度铺满、高度按真实宽高比自适应（pswH 由 JS 计算） -->
+  <!-- 照片轮播：自动播放；宽度铺满、高度按真实宽高比自适应（pswH 由 JS 计算）
+       加载失败（binderror）→ 换占位提示：本地临时路径跨会话失效源文件已没了，
+       老师点占位进编辑重传，家长只提示不误导 -->
   <template name="photoswiper">
     <swiper class="pswiper" style="height:{{pswH}}rpx" autoplay="{{swAuto}}" interval="4000" circular="{{photoUrls.length > 1}}"
       indicator-dots="{{photoUrls.length > 1}}" bindtouchstart="swTouchStart" bindtouchend="swTouchEnd">
       <swiper-item wx:for="{{photoUrls}}" wx:key="*this">
-        <image src="{{item}}" mode="widthFix" bindtap="previewPhoto" data-i="{{index}}" />
+        <image wx:if="{{!brokenP[index]}}" src="{{item}}" mode="widthFix" bindtap="previewPhoto" data-i="{{index}}" binderror="onPhotoErr" />
+        <view wx:else class="photobroken" style="height:{{pswH}}rpx" hover-class="btn-hover" bindtap="fixPhoto" data-rid="{{fixRid}}">
+          <view class="pbt1">{{parentView ? '照片暂时无法显示' : '照片已过期'}}</view>
+          <view wx:if="{{!parentView}}" class="pbt2">点击修改这条记录重新上传</view>
+        </view>
       </swiper-item>
     </swiper>
   </template>
@@ -90,9 +96,15 @@
         <text wx:if="{{rec.tag}}" class="badge {{rec.tcls}}">{{rec.tag}}</text>
       </view>
     </view>
-    <template is="photoswiper" wx:if="{{photoUrls.length}}" data="{{photoUrls, swAuto, pswH}}" />
+    <template is="photoswiper" wx:if="{{photoUrls.length}}" data="{{photoUrls, swAuto, pswH, brokenP, parentView, fixRid}}" />
     <view class="videolist">
-      <video wx:for="{{videoUrls}}" wx:key="*this" class="vplayer" src="{{item}}" object-fit="cover" controls show-center-play-btn></video>
+      <block wx:for="{{videoUrls}}" wx:key="*this">
+        <video wx:if="{{!brokenV[index]}}" src="{{item}}" class="vplayer" object-fit="cover" controls show-center-play-btn binderror="onVideoErr" data-i="{{index}}" />
+        <view wx:else class="photobroken vbroke" hover-class="btn-hover" bindtap="fixPhoto" data-rid="{{fixRid}}">
+          <view class="pbt1">{{parentView ? '视频暂时无法显示' : '视频已过期'}}</view>
+          <view wx:if="{{!parentView}}" class="pbt2">点击修改这条记录重新上传</view>
+        </view>
+      </block>
     </view>
     <view class="notegroups">
       <view wx:if="{{rec.aiGen}}" class="aigentag">AI 生成 · 人工智能生成内容</view>
@@ -139,9 +151,15 @@
         </view>
       </view>
       <view wx:if="{{!photoUrls.length && !videoUrls.length}}" class="mi nofarm">本次还没有拍照片或录音 📷</view>
-      <template is="photoswiper" wx:if="{{photoUrls.length}}" data="{{photoUrls, swAuto, pswH}}" />
+      <template is="photoswiper" wx:if="{{photoUrls.length}}" data="{{photoUrls, swAuto, pswH, brokenP, parentView, fixRid}}" />
       <view class="videolist">
-        <video wx:for="{{videoUrls}}" wx:key="*this" class="vplayer" src="{{item}}" object-fit="cover" controls show-center-play-btn></video>
+        <block wx:for="{{videoUrls}}" wx:key="*this">
+          <video wx:if="{{!brokenV[index]}}" src="{{item}}" class="vplayer" object-fit="cover" controls show-center-play-btn binderror="onVideoErr" data-i="{{index}}" />
+          <view wx:else class="photobroken vbroke" hover-class="btn-hover" bindtap="fixPhoto" data-rid="{{fixRid}}">
+            <view class="pbt1">{{parentView ? '视频暂时无法显示' : '视频已过期'}}</view>
+            <view wx:if="{{!parentView}}" class="pbt2">点击修改这条记录重新上传</view>
+          </view>
+        </block>
       </view>
       <view class="notegroups">
         <view wx:if="{{latest.aiGen}}" class="aigentag">AI 生成 · 人工智能生成内容</view>
@@ -198,10 +216,19 @@
             <text wx:if="{{fbOn && item.sent}}" class="pill" style="background:var(--brand-soft);color:var(--brand)" hover-class="btn-hover" bindtap="openNote" data-rid="{{item.id}}" data-course="{{item.course}}" data-date="{{item.date}}">给老师留句话</text>
           </view>
           <view class="photogrid {{item.pcls}}" wx:if="{{item.photos.length}}">
-            <image wx:for="{{item.photos}}" wx:for-item="ph" wx:key="*this" src="{{ph}}" mode="{{item.pcls==='pg1'?'aspectFit':'aspectFill'}}" />
+            <block wx:for="{{item.photos}}" wx:for-item="ph" wx:key="*this">
+              <image wx:if="{{!brokenP[item.id + '-' + index]}}" src="{{ph}}" mode="{{item.pcls==='pg1'?'aspectFit':'aspectFill'}}" binderror="onPhotoErr" data-i="{{item.id + '-' + index}}" />
+              <view wx:else class="hbroken">照片已过期</view>
+            </block>
           </view>
           <view class="videolist" wx:if="{{item.videos.length}}">
-            <video wx:for="{{item.videos}}" wx:for-item="vd" wx:key="*this" class="vplayer" src="{{vd}}" object-fit="cover" controls show-center-play-btn></video>
+            <block wx:for="{{item.videos}}" wx:for-item="vd" wx:key="*this">
+              <video wx:if="{{!brokenV[item.id + '-' + index]}}" src="{{vd}}" class="vplayer" object-fit="cover" controls show-center-play-btn binderror="onVideoErr" data-i="{{item.id + '-' + index}}" />
+              <view wx:else class="photobroken vbroke" hover-class="btn-hover" bindtap="fixPhoto" data-rid="{{item.id}}">
+                <view class="pbt1">{{parentView ? '视频暂时无法显示' : '视频已过期'}}</view>
+                <view wx:if="{{!parentView}}" class="pbt2">点击修改这条记录重新上传</view>
+              </view>
+            </block>
           </view>
           <view class="notegroups">
             <view wx:if="{{item.aiGen}}" class="aigentag">AI 生成 · 人工智能生成内容</view>

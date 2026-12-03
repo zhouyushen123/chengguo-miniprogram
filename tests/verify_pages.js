@@ -653,6 +653,24 @@ ok('学生资料页占位文案必须写出字段名（placeholder 是唯一可�
   });
 });
 
+ok('学生页照片/视频必须挂 binderror 失败占位（本地临时路径跨会话失效不能渲染成空白）', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'pages/student/student.wxml'), 'utf8');
+  // 轮播模板里的 image 与两处 videolist 的 video 都要有 binderror + 失败占位
+  const tStart = src.indexOf('<template name="photoswiper"');
+  assert.ok(tStart > -1, 'photoswiper 模板应存在');
+  const tpl = src.slice(tStart, src.indexOf('</template>', tStart));
+  assert.ok(/binderror="onPhotoErr"/.test(tpl), '照片轮播 image 必须挂 binderror');
+  assert.ok(/photobroken/.test(tpl), '照片失败要有占位提示块');
+  assert.ok(/fixPhoto/.test(tpl), '占位要挂 fixPhoto（老师可点进编辑重传）');
+  const videoBlocks = src.split('class="videolist"').slice(1);
+  assert.ok(videoBlocks.length >= 2, 'student.wxml 应有 指定记录 + 最新一次 两处 videolist');
+  videoBlocks.forEach((b, i) => {
+    assert.ok(/binderror="onVideoErr"/.test(b), '第 ' + (i + 1) + ' 处 videolist 的 video 必须挂 binderror');
+    assert.ok(/photobroken/.test(b), '第 ' + (i + 1) + ' 处 videolist 失败要有占位');
+  });
+});
+
 ok('全站图标引用与 assets/icons 一一对应', () => {
   const fs = require('fs');
   const root = path.join(__dirname, '..');

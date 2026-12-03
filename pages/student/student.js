@@ -12,6 +12,9 @@ const tagCls = t => !t ? '' : TAG_GOOD.indexOf(t) > -1 ? 'good' : t === '良好'
 Page({
   data: {
     s: null, tab: 0, latest: null, history: [], rec: null, photoUrls: [], videoUrls: [], photoCls: '',
+    // 照片/视频加载失败标记（binderror）：{ 下标: true }——本地临时路径跨会话失效后源文件已不存在，
+    // 渲染成空白像坏了；标记后换成占位提示，老师可点去修改记录重传
+    brokenP: {}, brokenV: {}, parentView: false,
     // 照片轮播高度（rpx）：按真实宽高比自适应，加载失败回落 660
     pswH: 660,
     // 照片轮播：swAuto=自动播放开关（手指按住暂停，松手延迟恢复）；_swTimer 挂 this 上不进 data
@@ -118,6 +121,8 @@ Page({
         s: this.stuView(s), rec, latest: null, history: [],
         photoUrls: (rec || {}).photos || [], videoUrls: (rec || {}).videos || [],
         photoCls: pgCls(((rec || {}).photos || []).length),
+        brokenP: {}, brokenV: {}, parentView: db.auth.isParent(),
+        fixRid: rec ? rec.id : 0,
         filters: [], filt: '全部', total: 0, shown: 0, teacher: tname(rec)
       });
       this._sizePhotos((rec || {}).photos || []);
@@ -221,6 +226,8 @@ Page({
       photoUrls: (list[0] || {}).photos || [],
       videoUrls: (list[0] || {}).videos || [],
       photoCls: pgCls(((list[0] || {}).photos || []).length),
+      brokenP: {}, brokenV: {}, parentView: db.auth.isParent(),
+      fixRid: (list[0] || {}).id || 0,
       teacher: tname(list[0])
     });
     this._sizePhotos((list[0] || {}).photos || []);
@@ -503,6 +510,19 @@ Page({
   goProfile() { wx.navigateTo({ url: '/pages/profile/profile?id=' + this.sid }); },
   goReport() { wx.navigateTo({ url: '/pages/report/report?sid=' + this.sid }); },
   previewPhoto(e) { wx.previewImage({ urls: this.data.photoUrls, current: this.data.photoUrls[e.currentTarget.dataset.i] }); },
+  // 照片/视频加载失败：标进 broken 集，模板里换成占位提示（空白看着像页面坏了）
+  onPhotoErr(e) { this.setData({ ['brokenP.' + e.currentTarget.dataset.i]: true }); },
+  onVideoErr(e) { this.setData({ ['brokenV.' + e.currentTarget.dataset.i]: true }); },
+  // 老师点占位 → 进编辑重传；家长没编辑权限 → 只提示
+  fixPhoto(e) {
+    const rid = +e.currentTarget.dataset.rid || 0;
+    const rec = rid ? db.records.get(rid) : null;
+    if (rec && db.auth.can('record.update', { record: rec })) {
+      wx.navigateTo({ url: '/pages/record/record?rid=' + rid });
+    } else {
+      wx.showToast({ title: '照片暂时无法显示', icon: 'none' });
+    }
+  },
   // —— 照片轮播：按住暂停，松手后多等 2.5 秒再继续（比正常 4 秒间隔多留一点观看时间） ——
   swTouchStart() {
     if (this._swTimer) { clearTimeout(this._swTimer); this._swTimer = null; }

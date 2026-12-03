@@ -1,5 +1,10 @@
 <view class="theme-root {{themeCls}}">
-  <view class="hd">
+  <!-- 卡片入口（stage 3）：第一眼要是机构名——家长得立刻知道这是哪家机构发来的，
+       产品品牌在这屏一个字都不出现。其他入口（填码/选身份）维持原样 -->
+  <view wx:if="{{stage===3}}" class="hd">
+    <view wx:if="{{cardOrg}}" class="orgname">{{cardOrg}}</view>
+  </view>
+  <view wx:else class="hd">
     <view class="slogan">橙果 · 让每一次进步都被看见</view>
   </view>
 
@@ -7,7 +12,7 @@
   <block wx:if="{{stage===3}}">
     <view wx:if="{{cardLoading}}" class="q">正在打开邀请…</view>
     <block wx:else>
-      <view class="q">这是发给【{{cardStu}}】家长的邀请</view>
+      <view class="q q-sub">这是发给【{{cardStu}}】家长的邀请</view>
       <view class="note">老师把入口直接送到你手边，不用记机构码，也不用记学号。</view>
       <view class="card invcard">
         <view class="invmeta">{{cardOrg}}<text wx:if="{{cardCls}}"> · {{cardCls}}</text></view>

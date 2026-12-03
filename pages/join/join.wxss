@@ -1,7 +1,11 @@
 /* pages/join/join.wxss —— 邀请码加入（继承全局卡片/按钮/主题变量） */
 .hd { padding: 32rpx 24rpx 0; }
+/* 卡片入口顶部的机构名：这屏的主角是机构，字号要压得住下面那句「这是发给xx家长的邀请」 */
+.orgname { font-size: 38rpx; font-weight: 700; color: var(--text); letter-spacing: 1rpx; }
 
 .q { font-size: 40rpx; font-weight: 700; color: var(--text); margin: 28rpx 24rpx 12rpx; line-height: 1.4; }
+/* 卡片入口的第二行：机构名已经在上面，这句退成副标题，别跟它抢第一眼 */
+.q-sub { font-size: 31rpx; font-weight: 500; color: var(--muted); margin-top: 14rpx; }
 .note { margin: 0 24rpx 24rpx; font-size: 25rpx; color: var(--muted); line-height: 1.6; }
 
 .card { margin: 0 24rpx 24rpx; }

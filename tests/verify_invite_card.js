@@ -357,6 +357,16 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
       '卡片确认页不该再问学号');
   });
 
+  await ok('卡片入口首屏 = 机构名，产品品牌一个字不出现（无感带入）', async () => {
+    // 顶部那行 slogan 只在非卡片态渲染；卡片态（stage 3）换成机构名
+    assert.ok(/wx:if="\{\{stage===3\}\}" class="hd"[\s\S]{0,200}class="orgname">\{\{cardOrg\}\}/.test(wxmlJoin),
+      '卡片态顶部应是机构名');
+    assert.ok(/wx:else class="hd"[\s\S]{0,160}让每一次进步都被看见/.test(wxmlJoin),
+      'slogan 只能留在非卡片态');
+    const cardSeg = wxmlJoin.slice(wxmlJoin.indexOf('这是发给'), wxmlJoin.indexOf('这是发给') + 3000);
+    assert.ok(!/橙果/.test(cardSeg), '卡片确认区不该再露出产品名');
+  });
+
   await ok('卡片态提前检测本机非空库，并走 joinByCard 而不是老入口', async () => {
     assert.ok(/q && q\.card/.test(srcJoin) && /stage: 3/.test(srcJoin));
     assert.ok(/sync\.canJoin\(\)/.test(srcJoin));

@@ -4,6 +4,11 @@ const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
 const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
+const photocloud = require('../../utils/photocloud');
+
+// 家长端媒体过滤：云端 fileID / 真 https 才可显示；老师设备同步过来的本地临时路径
+// 在家长手机上必然加载失败（binderror 占位兑底），渲染前直接滤掉不进列表
+const liveOf = (arr, pv) => (pv ? (arr || []).filter(photocloud.liveMedia) : (arr || []));
 
 // 评价分档配色：优秀/最佳绿、良好橙、加油/待提高蓝灰
 const TAG_GOOD = ['优秀', '最佳'];
@@ -117,9 +122,11 @@ Page({
     // 指定某条记录（从记录列表点入）
     if (this.rid) {
       const rec = deco(recs.find(r => r.id === this.rid) || null);
+      const pv = db.auth.isParent();
+      if (rec && pv) rec.audio = photocloud.liveMedia(rec.audio) ? rec.audio : null;
       this.setData({
         s: this.stuView(s), rec, latest: null, history: [],
-        photoUrls: (rec || {}).photos || [], videoUrls: (rec || {}).videos || [],
+        photoUrls: liveOf((rec || {}).photos, pv), videoUrls: liveOf((rec || {}).videos, pv),
         photoCls: pgCls(((rec || {}).photos || []).length),
         brokenP: {}, brokenV: {}, parentView: db.auth.isParent(),
         fixRid: rec ? rec.id : 0,
@@ -212,6 +219,10 @@ Page({
     // ---- 评价汇总：当前筛选下各档评价的次数 ----
     const tc = {};
     list.forEach(r => { if (r.tag) tc[r.tag] = (tc[r.tag] || 0) + 1; });
+    // 家长端本地死路径过滤（含最新一条的语音：别的设备传来的本地路径在家长手机上必失效）
+    const pv = db.auth.isParent();
+    const latestRec = list[0] ? deco(list[0]) : null;
+    if (latestRec && pv) latestRec.audio = photocloud.liveMedia(latestRec.audio) ? latestRec.audio : null;
     const tagCounts = db.TAGS.filter(t => tc[t]).map(t => ({ t, n: tc[t], cls: tagCls(t) }));
 
     this.setData({
@@ -220,13 +231,13 @@ Page({
       hoursRemain, hasCarry, termUsed, termTotal, hasTerm,
       acctOn, canMgr, accounts, noAcct, ledgerView,
       filters, filt, total: recs.length, shown: list.length,
-      latest: deco(list[0] || null),
+      latest: latestRec,
       // 历史条目带全量字段，行内展开详情用（不再跳新页）
       history: list.slice(1).map(r => Object.assign(deco(r), { pcls: pgCls((r.photos || []).length) })),
-      photoUrls: (list[0] || {}).photos || [],
-      videoUrls: (list[0] || {}).videos || [],
+      photoUrls: liveOf((list[0] || {}).photos, pv),
+      videoUrls: liveOf((list[0] || {}).videos, pv),
       photoCls: pgCls(((list[0] || {}).photos || []).length),
-      brokenP: {}, brokenV: {}, parentView: db.auth.isParent(),
+      brokenP: {}, brokenV: {}, parentView: pv,
       fixRid: (list[0] || {}).id || 0,
       teacher: tname(list[0])
     });

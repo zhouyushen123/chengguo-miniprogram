@@ -123,8 +123,16 @@ Page({
       // #4 班卡带当前课次号：老师一眼看到「这是第几次课」，不再到录入页才发现
       return { id: c.id, name: c.name, count: cs.length, sess: c.session || 1, pending: cs.some(notToday) };
     });
-    // 历史照片补传云端（幂等：传完的记录不再进队列；防重入/云未开时自动跳过）
-    photocloud.migrateAll();
+    // 历史照片补传云端（幂等：传完的记录不再进队列；防重入/云未开时自动跳过）。
+    // 家长端只拉不传（本地路径全是别的设备的死引用，传了注定失败还可能污染云端）。
+    // 老师端额外跑一次存量修复：把已传云端的照片/语音「转写」回云端数据库，
+    // 覆盖历史事故留下的死路径（首跑全量标脏重推，之后交给 migrateAll 增量）。
+    if (db.auth.isParent()) {
+      // 家长端跳过媒体上传链路
+    } else {
+      photocloud.migrateAll();
+      photocloud.repairMedia();
+    }
     const recent = recs.slice(0, 5).map(r => ({
       id: r.id, sid: r.sid, name: db.students.name(r.sid) || '—',
       clsName: db.classes.name(r.cid), date: r.date,
@@ -360,7 +368,7 @@ Page({
       termTotal: termGroups.reduce((n, g) => n + g.total, 0),
       hasTerm: termGroups.length > 0,
       kLatest: latest,
-      latestPhotos: recs[0] ? (recs[0].photos || []).slice(0, 3) : [],
+      latestPhotos: recs[0] ? (recs[0].photos || []).filter(photocloud.liveMedia).slice(0, 3) : [],
       kHistory: recs.slice(1).map(deco),
       // 需要注意：评价为加油/待提高的最近几次
       kCare: recs.filter(r => CARE.indexOf(r.tag) > -1).slice(0, 3).map(deco)
@@ -427,7 +435,7 @@ Page({
       hoursRemain, hasCarry,
       termGroups: [], termUsed, termTotal, hasTerm,
       kLatest: latest,
-      latestPhotos: latest ? ((db.records.get(latest.id) || {}).photos || []).slice(0, 3) : [],
+      latestPhotos: latest ? ((db.records.get(latest.id) || {}).photos || []).filter(photocloud.liveMedia).slice(0, 3) : [],
       kHistory: recs.slice(1).map(deco),
       // 需要注意：评价为加油/待提高的最近几次
       kCare: recs.filter(r => CARE.indexOf(r.tag) > -1).slice(0, 3).map(deco)

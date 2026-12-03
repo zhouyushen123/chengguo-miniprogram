@@ -25,16 +25,36 @@ function fsExists(p) {
   try { wx.getFileSystemManager().accessSync(p); return true; } catch (e) { return false; }
 }
 
-// 把一条记录里的本地照片全部传云端。io = { upload, check, exists } 仅供测试注入。
-// 返回 { ok, uploaded, dropped, kept, gone, total }（kept = 上传失败暂留本地的张数，
-// gone = 本地文件已失效被剔除的张数——临时路径跨会话失效，源文件没了照片不可恢复，留着也是死引用）
+// 这个路径在其他设备上能不能直接显示？
+// cloud:// 原生可用；真 https 地址可用；本地临时路径（wxfile:// / http://tmp / 127.0.0.1）
+// 只在拍摄者本机当次会话有效——同步给家长就是死引用。家长端渲染前用它过滤。
+function liveMedia(p) {
+  const s = String(p || '');
+  if (isCloud(s)) return true;
+  if (/^https?:/i.test(s) && !/\/(tmp\/|\/tmp$)|127\.0\.0\.1|localhost/i.test(s)) return true;
+  return false;
+}
+
+// 把一条记录里的本地照片全部传云端；顺手把语音也传了（体积小，费用可忽略）。
+// io = { upload, uploadAudio, check, exists } 仅供测试注入。
+// 返回 { ok, uploaded, dropped, kept, gone, audioOk, total }
+// （kept = 上传失败暂留本地的张数，gone = 本地文件已失效被剔除的张数）
 function flushRecord(rid, io) {
-  const dep = io || { upload: api.uploadPhoto, check: api.secImage,
+  const dep = io || { upload: api.uploadPhoto, uploadAudio: p => api.uploadFile(p, 'audio'), check: api.secImage,
     exists: (typeof wx !== 'undefined' && wx.getFileSystemManager) ? fsExists : null };
   const r = db.records.get(rid);
   if (!r) return Promise.resolve({ ok: false, uploaded: 0, dropped: 0, kept: 0, gone: 0, total: 0 });
   const photos = r.photos || [];
-  if (!photos.length) return Promise.resolve({ ok: true, uploaded: 0, dropped: 0, kept: 0, gone: 0, total: 0 });
+  // 语音：本地且文件还在 → 传云端换 fileID；失效 → 清掉死引用（语音小，费用可忽略）
+  const fixAudio = () => {
+    const a = r.audio;
+    if (!a || isCloud(a)) return Promise.resolve(false);
+    if (dep.exists && !dep.exists(a)) return db.records.setMedia(rid, { audio: '' }).then(() => true);
+    return Promise.resolve(dep.uploadAudio ? dep.uploadAudio(a) : dep.upload(a))
+      .then(fid => (fid ? db.records.setMedia(rid, { audio: fid }).then(() => true) : false))
+      .catch(() => false);
+  };
+  if (!photos.length) return fixAudio().then(audioOk => ({ ok: true, uploaded: 0, dropped: 0, kept: 0, gone: 0, audioOk, total: 0 }));
   const out = [];
   let uploaded = 0, dropped = 0, kept = 0, gone = 0;
   const chain = photos.reduce((acc, p) => acc.then(() => {
@@ -52,9 +72,11 @@ function flushRecord(rid, io) {
   }), Promise.resolve());
   return chain.then(() => {
     const next = out.filter(p => p);
-    const changed = next.join('|') !== photos.join('|');
-    if (changed) db.records.attachCloud(rid, next);
-    return { ok: true, uploaded, dropped, kept, gone, total: next.length };
+    const photoChanged = next.join('|') !== photos.join('|');
+    return fixAudio().then(audioOk => {
+      if (photoChanged) db.records.attachCloud(rid, next);
+      return { ok: true, uploaded, dropped, kept, gone, audioOk, total: next.length };
+    });
   });
 }
 
@@ -116,9 +138,11 @@ let running = false;   // 防重入：onShow 可能连发，别排队传两遍
 // io 注入时视为云在线（供测试；生产恒用 api.enabled() 判断）。
 function migrateAll(io) {
   const on = io ? true : api.enabled();
-  if (running || !on) return Promise.resolve({ ok: false, skipped: true });
+  // 家长端只拉不传：家长本地库里的记录来自云端，本地路径必然是别的设备的死引用，
+  // 上传注定失败，还可能把「剔除死引用」的结果当本地改动推回云端污染数据——整段跳过
+  if (running || !on || (!io && db.auth.isParent())) return Promise.resolve({ ok: false, skipped: true });
   const todo = db.records.list()
-    .filter(r => !r.removed && (r.photos || []).some(p => p && !isCloud(p)))
+    .filter(r => !r.removed && ((r.photos || []).some(p => p && !isCloud(p)) || (r.audio && !isCloud(r.audio))))
     .map(r => r.id);
   if (!todo.length) return Promise.resolve({ ok: true, uploaded: 0, records: 0 });
   running = true;
@@ -135,4 +159,61 @@ function migrateAll(io) {
     .catch(() => { running = false; return { ok: false, uploaded, records }; });
 }
 
-module.exports = { flushRecord, prepare, flushBatch, migrateAll, isCloud };
+/* ---------- 存量修复：把老师手机上已传云端的媒体「转写」回云端数据库 ---------- */
+// 事故背景（2026-12-04）：记录保存时照片还是本地路径就推了云，后台补传换成 cloud:// 后
+// 只写了本地库（attachCloud 走写钩子推云是后来才有的保证）——云端记录里的照片字段
+// 永远是老师设备的死路径，家长端全部渲染成空白。
+// 修复策略（老师/管理员端打开首页时自动跑一次，家长无感知）：
+//   1. 首跑（本机无修复标记）：把所有带 cloud:// 照片的记录整体重推一遍（标脏 → sync 推云），
+//      覆盖云端死路径；
+//   2. 本地路径的媒体：文件还在 → 现场补传后回写；文件已失效 → 剔除死引用（不可恢复的才丢）；
+//   3. 语音同理。
+// 完成后打标记，之后交给 migrateAll 的常规增量即可。
+function repairMedia(io) {
+  if (!io && !api.syncOn()) return Promise.resolve({ ok: false, skipped: true });
+  if (typeof wx === 'undefined') return Promise.resolve({ ok: false, skipped: true });
+  const FLAG = 'pc_repair_v1';
+  const firstRun = !wx.getStorageSync(FLAG);
+  const recs = db.records.list().filter(r => !r.removed);
+  const targets = recs.filter(r => {
+    const hasLocal = (r.photos || []).some(p => p && !isCloud(p)) || (r.audio && !isCloud(r.audio));
+    const hasCloudPhoto = (r.photos || []).some(isCloud);
+    return hasLocal || (firstRun && hasCloudPhoto);
+  });
+  if (!targets.length) {
+    if (firstRun) wx.setStorageSync(FLAG, 1);
+    return Promise.resolve({ ok: true, healed: 0, gone: 0, repushed: firstRun ? recs.length : 0 });
+  }
+  const dep = io || { upload: api.uploadPhoto, uploadAudio: p => api.uploadFile(p, 'audio'), check: api.secImage, exists: fsExists };
+  let healed = 0, goneN = 0, uploadedN = 0;
+  return targets.reduce((acc, r) => acc.then(() => {
+    const jobs = (r.photos || []).map(p => {
+      if (!p || isCloud(p)) return Promise.resolve(p);
+      if (dep.exists && !dep.exists(p)) { goneN++; return Promise.resolve(''); }   // 源文件没了：死引用剔除
+      return Promise.resolve(dep.upload(p))
+        .then(fid => { if (!fid) return p; uploadedN++; return dep.check(fid).then(sec =>
+          (sec && sec.ok === false && sec.hit) ? (goneN++, '') : (healed++, fid)).catch(() => (healed++, fid)); })
+        .catch(() => p);   // 链路异常：保留原路径，下次再试
+    });
+    const audioJob = r.audio && !isCloud(r.audio)
+      ? Promise.resolve(dep.exists && !dep.exists(r.audio) ? '' : (dep.uploadAudio ? dep.uploadAudio(r.audio) : dep.upload(r.audio)))
+        .then(fid => { if (fid) healed++; return fid || ''; }).catch(() => r.audio)
+      : Promise.resolve(undefined);
+    return Promise.all(jobs).then(photos2 => audioJob.then(audio2 => {
+      const patch = {};
+      if (photos2.join('|') !== (r.photos || []).join('|')) patch.photos = photos2.filter(Boolean);
+      if (audio2 !== undefined && audio2 !== r.audio) patch.audio = audio2;
+      if (Object.keys(patch).length) db.records.setMedia(r.id, patch);   // 落盘即标脏 → sync 自动推云
+    }));
+  }), Promise.resolve()).then(() => {
+    if (firstRun) {
+      // 首跑整体把 records 集合标脏推一遍：云端库里凡是还挂着死路径的记录（哪怕本机早已换成
+      // cloud://、无本地改动）也被覆盖成干净数据。snapshot 按集合整体打包，代价是文本小文档，可接受。
+      db.sync.markDirty('records');
+      wx.setStorageSync(FLAG, 1);
+    }
+    return { ok: true, healed, gone: goneN, uploaded: uploadedN, repushed: firstRun ? recs.length : 0 };
+  }).catch(() => ({ ok: false, healed, gone: goneN }));
+}
+
+module.exports = { flushRecord, prepare, flushBatch, migrateAll, repairMedia, isCloud, liveMedia };

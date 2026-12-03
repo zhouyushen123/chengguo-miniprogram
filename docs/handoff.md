@@ -2099,3 +2099,24 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 已失效照片源文件没了不可恢复，只能老师重新拍照（占位上的「点击修改」就是干这个的）。
 - 守卫：verify_pages +1（binderror/占位/fixPhoto 三件套），verify_photocloud +1（gone 剔除）。
 - 未发版：随下次上传。
+
+### 2026-12-04 补：照片死路径事故修复（家长端全空白的根因 + 转写回填）
+
+- **根因**：记录保存时照片还是本地路径就推了云；后台补传换成 cloud:// 后只写本地库
+  （当时 attachCloud 尚无「写盘→标脏→推云」保证），云端记录的照片字段永远是老师设备的死路径
+  → 家长端（体验版/线上版）全部渲染空白。用户明确要求：老师已传云端的必须自动救回，不许让老师重录。
+- **修复三件套**：
+  1. `utils/db/records.js` 新增 `recordSetMedia(rid,{photos,audio})`：媒体回写走 persist→写钩子标脏
+     →sync 自动推云（源头堵死）；范围守卫与 attachCloud 同线（canSeeRecord），体检 ALLOW 已登记。
+  2. `utils/photocloud.js` 新增 `repairMedia()`（存量转写）：老师/管理员端首页自动跑——
+     首跑（本机无 pc_repair_v1 标记）把 records 集合整体标脏重推一遍，覆盖云端全部死路径；
+     本地媒体文件还在的现场补传回写（含语音），已失效的剔除死引用；二跑幂等。
+     `flushRecord` 顺手把语音也纳入补传（体积小费用可忽略）；`migrateAll` 家长端整体跳过
+     （家长只拉不传，防止把剔除结果当本地改动推回云端污染数据）。
+  3. 家长端渲染过滤 `liveMedia()`：student 页照片/视频/语音、index 家长卡 latestPhotos、
+     report 照片块，非 cloud:///真 https 一律不进列表（未修完的先不显示，绝不空白块）。
+- **能救回的**：补传曾成功过的照片/语音（fileID 在老师本地库里）——自动转写，老师无感知。
+  **救不回的**：当时从未上传成功且本机临时文件已过期的（占少数），修复会剔除并如实计数。
+- 守卫：verify_photocloud +4（转写主流程/二跑幂等/liveMedia 口径/家长端跳过），
+  verify_integrity ALLOW +1。全量 npm run check 通过。
+- 未发版：随下次上传。

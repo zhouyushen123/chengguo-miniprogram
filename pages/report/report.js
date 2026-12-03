@@ -5,6 +5,7 @@
 const db = require('../../utils/db');
 const icons = require('../../utils/icons');
 const theme = require('../../utils/theme');
+const photocloud = require('../../utils/photocloud');
 
 // 评价分档配色：与 student 页同款（优秀/最佳绿、良好橙、加油/待提高蓝灰）
 const TAG_GOOD = ['优秀', '最佳'];
@@ -95,7 +96,7 @@ Page({
     // 课堂记录区块：每组一段（照片 + 逐条评语），顺序与所选组一致
     const kblocks = sel.map(g => ({
       key: g.key, clsName: g.clsName, session: g.session, date: g.date,
-      photos: g.records.reduce((arr, r) => arr.concat(r.photos || []), []),
+      photos: g.records.reduce((arr, r) => arr.concat(r.photos || []), []).filter(photocloud.liveMedia),
       items: g.records.map(r => ({
         id: r.id, course: r.course || '', tag: r.tag || '', tcls: tagCls(r.tag),
         noteLines: String(r.note || '').split('\n').filter(Boolean).map(parseLine)

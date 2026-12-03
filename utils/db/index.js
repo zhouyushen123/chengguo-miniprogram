@@ -220,7 +220,7 @@ const db = {
   records: {
     list: records.recordList, ofStudent: records.recordOfStudent, ofClass: records.recordOfClass,
     get: records.recordGet, latest: records.recordLatest, save: records.recordSave,
-    markSent: records.recordMarkSent, attachCloud: records.recordAttachCloud, remove: records.recordRemove,
+    markSent: records.recordMarkSent, attachCloud: records.recordAttachCloud, setMedia: records.recordSetMedia, remove: records.recordRemove,
     restore: records.recordRestore,
     // 批量保存（成绩单模式）：一个事务逐条过权限/校验/消课，一次落盘
     batch: records.recordBatchSave,

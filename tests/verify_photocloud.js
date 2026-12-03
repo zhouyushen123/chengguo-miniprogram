@@ -144,6 +144,57 @@ t('flushRecord：本地文件已失效（跨会话临时路径）→ 剔除死�
   assert.ok(!r2.photos.some(p => String(p).indexOf('/usr/media/a.jpg') > -1), '死引用应从记录里移除');
 });
 
+t('repairMedia：把本地记录里的云端媒体「转写」回云端库（事故修复主流程）', async () => {
+  const { db, rid } = setup();
+  // 构造事故现场：一条记录 = 1 张已上云 + 1 张源文件已失效 + 1 张存活的本地照片 + 1 条本地语音
+  db.records.attachCloud(rid, ['cloud://x/keep.jpg', '/usr/media/gone.jpg', '/usr/media/have.jpg']);
+  db.records.setMedia(rid, { audio: '/usr/media/note.m4a' });
+  const uploads = [];
+  const io = {
+    upload: p => { uploads.push(p); return Promise.resolve('cloud://fake/' + String(p).replace(/.*\//, '')); },
+    uploadAudio: p => Promise.resolve('cloud://fake/' + String(p).replace(/.*\//, '')),
+    check: () => Promise.resolve({ ok: true }),
+    exists: p => String(p).indexOf('gone') === -1
+  };
+  const out = await require('../utils/photocloud').repairMedia(io);
+  assert.strictEqual(out.ok, true, '修复应成功');
+  assert.strictEqual(out.gone, 1, '失效照片应剔除');
+  assert.strictEqual(out.healed, 2, '存活照片 + 语音应补传回写');
+  const r2 = db.records.get(rid);
+  assert.deepStrictEqual(r2.photos, ['cloud://x/keep.jpg', 'cloud://fake/have.jpg'], '照片应换成可用地址');
+  assert.strictEqual(r2.audio, 'cloud://fake/note.m4a', '语音应换成 fileID');
+  assert.ok(wx.getStorageSync('pc_repair_v1'), '修复完成应打标记');
+});
+
+t('repairMedia：二跑幂等（无可修复目标，不再重复上传）', async () => {
+  const uploads = [];
+  const io = {
+    upload: p => { uploads.push(p); return Promise.resolve('cloud://fake/x'); },
+    check: () => Promise.resolve({ ok: true }),
+    exists: () => false
+  };
+  const out = await require('../utils/photocloud').repairMedia(io);
+  assert.strictEqual(out.ok, true);
+  assert.strictEqual(out.healed, 0, '二跑不应有新上传');
+  assert.strictEqual(uploads.length, 0, '不应再碰上传接口');
+});
+
+t('liveMedia：家长端渲染过滤口径（云端可用 / 本地死路径剔除）', () => {
+  const pc = require('../utils/photocloud');
+  assert.strictEqual(pc.liveMedia('cloud://x/a.jpg'), true, 'fileID 可用');
+  assert.strictEqual(pc.liveMedia('https://cdn.example.com/a.jpg'), true, '真 https 可用');
+  assert.strictEqual(pc.liveMedia('wxfile://tmp_xxx/a.jpg'), false, '真机临时路径不可用');
+  assert.strictEqual(pc.liveMedia('http://tmp/abc.jpg'), false, '开发者工具临时路径不可用');
+  assert.strictEqual(pc.liveMedia('http://127.0.0.1:8080/a.jpg'), false, '本机地址不可用');
+  assert.strictEqual(pc.liveMedia(''), false, '空值不可用');
+});
+
+t('migrateAll：家长端必须整体跳过（只拉不传，防止死引用剔除被推回云端污染数据）', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(require('path').join(__dirname, '..', 'pages/index/index.js'), 'utf8');
+  assert.ok(/isParent\(\)[\s\S]{0,120}跳过媒体上传/.test(src), 'index.js 必须对家长端跳过 migrateAll/repairMedia');
+});
+
 (async () => {
   let fail = 0;
   for (const [name, fn] of tests) {

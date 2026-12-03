@@ -289,6 +289,7 @@ ok('W1 所有落盘的领域写函数都调用了 deny()', () => {
     'enrollments.unconsumeHours': '退课时的内部步骤，调用方 recordRemove/recordRestore/编辑换班已鉴权',
     'ledger.append': '流水凭证写入，调用方（开账/消课/结转/转班）均已过 term.manage 等闸门',
     'records.recordAttachCloud': '后台补传照片只改照片字段，落库前用 canSeeRecord 兜范围',
+    'records.recordSetMedia': '后台补传照片/语音只改媒体字段，落库前用 canSeeRecord 兜范围（与 recordAttachCloud 同线）',
     'identity.claimOpenid': '认领本人账号（只改自己这条成员），不需要角色权限',
     'identity.setTeacher': '只改自己的名字，作用对象固定为当前成员'
   };

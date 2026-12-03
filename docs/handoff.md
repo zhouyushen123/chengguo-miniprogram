@@ -2120,3 +2120,6 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 守卫：verify_photocloud +4（转写主流程/二跑幂等/liveMedia 口径/家长端跳过），
   verify_integrity ALLOW +1。全量 npm run check 通过。
 - 未发版：随下次上传。
+
+- 发版：2026-12-04 07:24 上传体验版 **1161**（照片死路径事故修复）。老师端更新后打开首页即自动跑
+  repairMedia 存量转写；mp 后台把 1161 设为体验版 / 或直接提审线上版。

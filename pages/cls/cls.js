@@ -237,8 +237,17 @@ Page({
   },
   // 点学生色块 → 录入页（班级、学生已带好）
   goRecord(e) {
+    const sid = +e.currentTarget.dataset.sid;
+    // #2 该生本次课已录过 → 直接进那条记录的编辑态（回显原分数/评语），
+    // 不再是空白新建态（默认 85 分）——老师「改了分重开还是 85」的困惑源
+    const cur = this.data.sess;
+    const mine = db.records.ofClass(this.clsId).find(r => r.sid === sid && r.session === cur);
+    if (mine) {
+      wx.navigateTo({ url: '/pages/record/record?rid=' + mine.id });
+      return;
+    }
     getApp().globalData.pick = {
-      cls: this.clsId, sid: +e.currentTarget.dataset.sid,
+      cls: this.clsId, sid,
       score: 85, photos: [], videos: [], audio: null, tag: '', note: '', rid: null, course: ''
     };
     wx.navigateTo({ url: '/pages/record/record' });

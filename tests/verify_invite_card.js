@@ -336,7 +336,9 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
   await ok('分享链接只有 token，不带码 / 学号 / 照片', async () => {
     assert.ok(/path: '\/pages\/join\/join\?card=' \+ c\.token/.test(srcMgr));
     assert.ok(!/photo|stuNo|no=|code=/.test(srcMgr.slice(srcMgr.indexOf('onShareAppMessage'))));
-    assert.ok(/title: c\.stuName \+ ' · 课堂成果邀请'/.test(srcMgr));
+    // #9 卡片大标题带机构名（机构名下小字仍是小程序注册名，改不了）
+    const share = srcMgr.slice(srcMgr.indexOf('onShareAppMessage'));
+    assert.ok(/org \+ ' · '/.test(share) && /c\.stuName \+ ' 课堂成果邀请'/.test(share), '标题应拼上机构名');
   });
 
   await ok('老师端弹层写明「只单独发给这一位家长」，不承诺送达', async () => {

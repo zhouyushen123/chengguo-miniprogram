@@ -28,7 +28,8 @@ Page({
       .map(m => ({ id: m.id, name: m.name || m.roleLabel }));
     const terms = db.terms.list().map(t => ({
       id: t.id, name: t.name,
-      // 结束日期留空 = 长期班：只展示开工日；两段都没有才说“未设置”
+      // 结束日期留空 = 长期班：只展示开工日；两段都没有才说“未设置起止日期”
+      endDate: t.endDate || '',
       dates: t.endDate
         ? [t.startDate, t.endDate].filter(Boolean).join(' ~ ')
         : (t.startDate ? t.startDate + ' 起' : '未设置起止日期'),
@@ -44,6 +45,8 @@ Page({
     this.setData({
       terms,
       staff,
+      // #7 结课/改日期的 picker 默认值
+      today: termPresets.dateStr(new Date()),
       // 结转向导第 1 步的命名胶囊（新学期名，只填名不填日期）
       sugg: [y + ' 春季班', y + ' 暑假班', y + ' 秋季班', y + ' 寒假班', (y + 1) + ' 春季班', '第 1 期']
     });
@@ -94,18 +97,37 @@ Page({
     wx.showToast({ title: '已创建「' + r.item.name + '」', icon: 'none' });
   },
 
-  /* ================= 长期班结课 ================= */
-  // 结束日期留空的学期没有「到期日」可等，用主动结课收尾：结束日期=今天，学期归档为只读
-  closeTerm(e) {
+  /* ================= 长期班结课 / 结束日期调整（#7） ================= */
+  // 结束日期可自定义：学生请假、补课会让实际结束日变化。点「改日期」选新日期，
+  // 只改 endDate 不动进行中状态；改完到期的学期仍走「结束本学期」结转流程。
+  onChangeEnd(e) {
     const id = +e.currentTarget.dataset.id;
+    const d = String(e.detail.value || '');
     const t = db.terms.get(id);
-    if (!t) return;
+    if (!t || !d) return;
     wx.showModal({
-      title: '结课「' + t.name + '」？',
-      content: '结束日期将记为今天，学期归档后只读（课堂成果全部保留），此操作不可撤销。',
+      title: '调整结束日期',
+      content: '把「' + t.name + '」的结束日期改为 ' + d + '？只改日期，班级和成果不受影响。',
       success: r => {
         if (!r.confirm) return;
-        const res = db.terms.update(id, { status: 'archived', endDate: termPresets.dateStr(new Date()) });
+        const res = db.terms.update(id, { endDate: d });
+        wx.showToast({ title: res.ok ? '已更新' : (res.msg || '修改失败'), icon: 'none' });
+        if (res.ok) this.refresh();
+      }
+    });
+  },
+  // 结课不再写死为当天：日期由老师选（默认今天），选完确认归档
+  onCloseDate(e) {
+    const id = +e.currentTarget.dataset.id;
+    const d = String(e.detail.value || '');
+    const t = db.terms.get(id);
+    if (!t || !d) return;
+    wx.showModal({
+      title: '结课「' + t.name + '」？',
+      content: '结束日期记为 ' + d + '，结课后学期归档只读（课堂成果全部保留），此操作不可撤销。',
+      success: r => {
+        if (!r.confirm) return;
+        const res = db.terms.update(id, { status: 'archived', endDate: d });
         if (!res.ok) { wx.showToast({ title: res.msg || '结课失败', icon: 'none' }); return; }
         this.refresh();
         wx.showToast({ title: '已结课归档', icon: 'none' });

@@ -152,7 +152,7 @@
     <view wx:if="{{myClasses.length}}" class="clsgrid">
       <view class="clstile c{{index%3}}" wx:for="{{myClasses}}" wx:key="id" hover-class="btn-hover" bindtap="goCls" data-id="{{item.id}}">
         <view class="ctname">{{item.name}}</view>
-        <view class="ctmeta">{{item.count}} 名学生</view>
+        <view class="ctmeta">{{item.count}} 名学生 · 第{{item.sess}}次课</view>
         <view wx:if="{{item.pending}}" class="ctwarn">本次未录<text class="dot"></text></view>
       </view>
     </view>

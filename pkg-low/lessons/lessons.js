@@ -50,7 +50,8 @@ Page({
           return {
             id: l.id, seq: l.seq,
             date: l.date || '', weekday: l.date ? WEEK[l.weekday] || '' : '',
-            time: (l.startTime || l.endTime) ? (l.startTime || '--') + '~' + (l.endTime || '--') : '',
+            // #6 时间段纯选填：两个都填才拼区间；只填一个只显示那个，不再出现 --~15:00
+            time: (l.startTime && l.endTime) ? (l.startTime + '~' + l.endTime) : (l.startTime || l.endTime || ''),
             title: l.title || '', content: l.content || '',
             status: l.status,
             statusLabel: l.status === 'confirmed' ? (updated ? '已确认 · 内容有更新' : '已确认') : '待确认',

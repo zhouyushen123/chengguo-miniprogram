@@ -1991,3 +1991,23 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - **守卫**：verify_feedback_round 11→13 项（H-20b 改分 90 后 pick 必须是 90；H-20c 缺分
   兜底「—分」且文案不含 undefined）。npm run check 全部套件通过。
 - 未发版：随下次 `npm run ship` 带出（ship 仍需用户手动跑）。
+
+## 老师实测 9 条：第一批修复（2026-12-03，方案见 docs/feedback-plan-2026-12-03.md）
+
+- **#3 保存按钮固定底部**：record.wxml 发布区去「发布」标签、文案精简；wxss `.sendzone`
+  改 fixed 底栏（z-index 30，弹层 90+ 不受影响，带 safe-area），`.wrap` 留 400rpx 底距。
+- **#4 课次显性化**：①录入页「本次是第几次课」常显（原 `wx:if="{{sessMax > 1}}"` 删掉，
+  第 1 课起就能看到课次概念）；②首页班卡 meta 改「N 名学生 · 第N次课」（index.js myClasses 加 sess）。
+- **#5 录入选课次**：随 #4 常显解决（sessOpts 本就是 1..sessMax 全部课次，可任意改选补录）。
+- **#6 课次时间段**：核查表单已标选填默认空、列表空值不显示；修剩一处——只填单边时间时
+  不再拼 `--~15:00`（lessons.js time 计算改「两个都填才拼区间」）。
+- **#7 结束日期可自定义**：terms 页「结课」改 date picker（默认今天，不再写死当天）+
+  新增「改日期」按钮（只改 endDate 不动状态，学生请假/补课导致的实际结课日变化随时调）。
+  terms.js closeTerm → onChangeEnd / onCloseDate；view model 补 endDate/today。
+- **#8+#9 分享卡片**：mgr.js onShareAppMessage 标题改「机构名 · 学生名 课堂成果邀请」；
+  「成果课后通」是小程序注册名（代码改不了，用户后台改名）；「未知机构」代码里不存在，待截图定位。
+- **#2① 已录学生进编辑态**：cls 页点学生先查本次课是否已录，已录 → `record?rid=`
+  直接编辑回显（不再空白新建默认 85 分——老师「改分重开还是 85」的困惑源）。
+- 守卫：verify_pages 学期段改写（结课可选日期 + 改日期不归档，+1 项）；
+  verify_invite_card 断言改新标题格式。npm run check 全部套件通过。
+- 未发版：需用户开发者工具上传体验版真机验证（固定底栏、课次常显、结课选日期、分享标题）。

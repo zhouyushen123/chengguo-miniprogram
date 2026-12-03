@@ -11,7 +11,14 @@
         <view class="t2">{{item.dates}} · {{item.clsCount}} 个班级</view>
       </view>
       <view wx:if="{{item.canSettle}}" class="btn ghost sm" hover-class="btn-hover" bindtap="startWizard" data-id="{{item.id}}">结束本学期</view>
-      <view wx:if="{{item.canClose}}" class="btn ghost sm" hover-class="btn-hover" bindtap="closeTerm" data-id="{{item.id}}">结课</view>
+      <!-- #7 结束日期可自定义：学生请假/补课导致实际结束日变化，随时改，不动进行中状态 -->
+      <picker wx:if="{{item.canSettle || item.canClose}}" mode="date" value="{{item.endDate || today}}" bindchange="onChangeEnd" data-id="{{item.id}}">
+        <view class="btn ghost sm" hover-class="btn-hover">改日期</view>
+      </picker>
+      <!-- #7 结课可选日期：不再写死为当天 -->
+      <picker wx:if="{{item.canClose}}" mode="date" value="{{today}}" bindchange="onCloseDate" data-id="{{item.id}}">
+        <view class="btn ghost sm" hover-class="btn-hover">结课</view>
+      </picker>
     </view>
   </view>
 

@@ -385,7 +385,7 @@ ok('新建学期（秋季班）落库并出现在列表', () => {
   assert.ok(terms.data.terms.some(t => t.name === '2027 春季班'));
   assert.strictEqual(terms.data.showCreate, false);
 });
-ok('长期班结课：结束日期记为当天并归档为只读，成果记录保留', () => {
+ok('长期班结课：结束日期可选并归档为只读，成果记录保留（#7 结课可选日期）', () => {
   const lt = db.terms.create({ name: '王老师长期班', startDate: '2026-03-01' }).item;
   db.terms.update(lt.id, { status: 'active' });
   const lc = db.classes.create({ name: '长期跟读班', termId: lt.id, mode: 'term' }).item;
@@ -396,11 +396,23 @@ ok('长期班结课：结束日期记为当天并归档为只读，成果记录�
   assert.ok(row && row.canClose, '无结束日期的进行中学期应有「结课」动作');
   assert.ok(!row.canSettle, '没有结束日期不该走结转向导');
   assert.ok(/起$/.test(row.dates), '长期班的日期应显示为开工日「xxx 起」');
-  terms.closeTerm({ currentTarget: { dataset: { id: lt.id } } });   // showModal 模拟环境默认点确认
+  // 结课不再写死为当天：老师选日期（e.detail.value）→ 确认 → 归档（showModal 模拟环境默认点确认）
+  terms.onCloseDate({ currentTarget: { dataset: { id: lt.id } }, detail: { value: '2026-12-31' } });
   const after = db.terms.get(lt.id);
   assert.strictEqual(after.status, 'archived', '结课后学期应归档');
-  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(after.endDate), '结束日期应记为当天');
+  assert.strictEqual(after.endDate, '2026-12-31', '结束日期应记为所选日期');
   assert.ok(db.records.list().some(r => r.cid === lc.id), '成果记录应保留');
+});
+ok('进行中学期「改日期」：只改结束日期，不归档不变状态（#7 结束日期可自定义）', () => {
+  const t9 = db.terms.create({ name: '可改日期学期', startDate: '2026-09-01', endDate: '2027-01-20' }).item;
+  db.terms.update(t9.id, { status: 'active' });
+  terms.onShow();
+  const row = terms.data.terms.find(t => t.id === t9.id);
+  assert.ok(row && row.canSettle, '有结束日期的进行中学期可走结转');
+  terms.onChangeEnd({ currentTarget: { dataset: { id: t9.id } }, detail: { value: '2027-02-28' } });
+  const after = db.terms.get(t9.id);
+  assert.strictEqual(after.endDate, '2027-02-28', '结束日期应更新为所选值');
+  assert.strictEqual(after.status, 'active', '改日期不该动进行中状态');
 });
 ok('结转向导：建结转班+报名+记录后可走通四步', () => {
   // 准备：上一个进行中学期 + 结转制班级 + 10 课时的学生

@@ -66,9 +66,9 @@
     <view wx:if="{{canMakeLesson}}" class="mi act" style="margin-top:14rpx" catchtap="openLsnSheet">＋ 还没建这次课？新建本次课</view>
   </view>
 
-  <!-- 归入课次（补录用）：默认本次；班上还没结清过（只有第1课）时不显示 -->
-  <view class="card" wx:if="{{sessMax > 1}}">
-    <view class="sec"><view class="label">归入课次<text class="mihint">（默认本次；补录上一次课的内容时改选）</text></view></view>
+  <!-- #4/#5 归入课次常显：默认本次；从第 1 次课起就让人看见课次概念，补录时改选 -->
+  <view class="card">
+    <view class="sec"><view class="label">本次是第几次课<text class="mihint">（默认最新一次；给某次课补录时改选）</text></view></view>
     <picker mode="selector" range="{{sessOpts}}" value="{{sessIdx}}" bindchange="onSess">
       <view class="pickerbox">{{sessOpts[sessIdx]}}<image class="xico" src="{{icoChevD}}" mode="aspectFit" /></view>
     </picker>
@@ -154,8 +154,8 @@
     </block>
   </view>
 
+  <!-- #3 发布区固定底部：进页面即可见，不再翻到底才找到保存按钮 -->
   <view class="card sendzone">
-    <view class="sec"><view class="label">发布</view></view>
     <view class="row2">
       <view class="btn ghost" hover-class="btn-hover" bindtap="preview">预览效果</view>
       <!-- H-23：已发布的记录不再出现「存草稿」，免得让人以为能撤回发布 -->
@@ -164,8 +164,8 @@
     <!-- 已发布记录即使缺照片/语音也能只改一句话，保存修改不受 canSend 限制 -->
     <view wx:if="{{canSend || wasSent}}" class="btn {{saving ? 'busy' : ''}}" hover-class="btn-hover" bindtap="save" data-send="1">{{saving ? '保存中…' : (wasSent ? '保存修改' : '发布到家长端')}}</view>
     <view wx:else class="hint">补齐 照片/语音 与 课堂评价 后，即可发布到家长端</view>
-    <view wx:if="{{wasSent}}" class="note sentnote" style="margin-top:16rpx">这条已发布给家长，改完点「保存修改」即可同步更新，不用重新发布。</view>
-    <view wx:else class="note" style="margin-top:16rpx">发布后家长打开小程序即可看到，目前不会收到微信消息通知。</view>
+    <view wx:if="{{wasSent}}" class="note sentnote">这条已发布给家长，改完点「保存修改」即可同步更新。</view>
+    <view wx:else class="note">发布后家长打开小程序即可看到；不推微信通知。</view>
   </view>
 </view>
 

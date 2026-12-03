@@ -120,7 +120,8 @@ Page({
 
     const myClasses = vis.map(c => {
       const cs = db.students.of(c.id);
-      return { id: c.id, name: c.name, count: cs.length, pending: cs.some(notToday) };
+      // #4 班卡带当前课次号：老师一眼看到「这是第几次课」，不再到录入页才发现
+      return { id: c.id, name: c.name, count: cs.length, sess: c.session || 1, pending: cs.some(notToday) };
     });
     // 历史照片补传云端（幂等：传完的记录不再进队列；防重入/云未开时自动跳过）
     photocloud.migrateAll();

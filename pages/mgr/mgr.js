@@ -922,8 +922,10 @@ Page({
   onShareAppMessage() {
     const c = this.data.cardSheet;
     if (c && c.token) {
+      // #9 卡片大标题带上机构名：家长在微信里一眼看到是谁家发的（小程序名在小字里，改不了）
+      const org = this.data.orgName || '';
       return {
-        title: c.stuName + ' · 课堂成果邀请',
+        title: (org ? org + ' · ' : '') + c.stuName + ' 课堂成果邀请',
         path: '/pages/join/join?card=' + c.token
       };
     }

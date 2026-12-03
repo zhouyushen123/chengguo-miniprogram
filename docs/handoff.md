@@ -2065,3 +2065,8 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 守卫：verify_guide 该段扩展——断言 O7 标题/说明/url 带 add=parent，且 markCardSent 后推进到 O8。
   npm run check 全部套件通过。
 - 未发版：随下次体验版。
+
+- 发版：2026-12-03 22:10 上传体验版 **1159**（含本日全部 5 批改动）。注意：CLI 登录态过期会报
+  「需要重新登录 (code 10)」；`cli login --qr-format base64` 生成的二维码图片发给用户扫码即可，
+  但 **login 进程必须保持存活等扫码**（后台跑完即退会让扫码落空，islogin 仍 false）。
+  剩 mp 后台「版本管理 → 设为体验版」一步需人工（微信无接口）。

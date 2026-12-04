@@ -86,7 +86,7 @@
     </swiper>
   </template>
 
-  <!-- 指定记录（从记录列表点入） -->
+  <!-- 指定记录（从记录列表点入 / 直达卡进入） -->
   <view wx:if="{{rec}}" class="card">
     <view class="dimhead">
       <text class="lcourse">{{rec.course}}</text>
@@ -95,6 +95,10 @@
         <text class="mi">{{rec.clsName}} · {{rec.date}}{{rec.sess ? ' · 第' + rec.sess + '课' : ''}}</text>
         <text wx:if="{{rec.tag}}" class="badge {{rec.tcls}}">{{rec.tag}}</text>
       </view>
+    </view>
+    <!-- 老师随时可重发这条成果的直达卡（发布时忘转/换微信都能补）；家长不显示 -->
+    <view wx:if="{{!parentView}}" class="reshare" hover-class="btn-hover" bindtap="shareRec">
+      <text class="rsico">↑</text><text>转发这条成果给家长</text>
     </view>
     <template is="photoswiper" wx:if="{{photoUrls.length}}" data="{{photoUrls, swAuto, pswH, brokenP, parentView, fixRid}}" />
     <view class="videolist">
@@ -188,7 +192,10 @@
         </view>
       </view>
     </view>
-    <view wx:else class="card mi">{{total?'该课程暂无记录':'暂无课程记录'}}</view>
+    <view wx:else class="card mi">
+      <block wx:if="{{notMine}}">这条成果不在你的账号里。若是你家孩子的成果，请让老师重新发送对应的卡片。</block>
+      <block wx:else>{{total?'该课程暂无记录':'暂无课程记录'}}</block>
+    </view>
 
     <view class="card" wx:if="{{history.length}}">
       <view class="histhead">
@@ -351,6 +358,24 @@
     <view class="fbbtns">
       <view class="btn ghost" hover-class="btn-hover" catchtap="closeTr">先不转</view>
       <view class="btn" hover-class="btn-hover" catchtap="saveTr">确认转班</view>
+    </view>
+  </view>
+</view>
+
+<!-- 免发卡直达：老师重发这条成果的直达卡（转发目标由老师在微信里自选） -->
+<view wx:if="{{shareCard}}" class="mask" catchtap="noop">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-t">把这条成果发给家长</view>
+    <view class="mi" style="text-align:center;margin:6rpx 0 24rpx">{{shareCard.orgName}}</view>
+    <view class="invcard">
+      <view class="invmeta">家长点开直达这条成果</view>
+      <view class="invname">{{shareCard.stuName}}</view>
+      <view class="invmeta">已绑定的家长点开直接看；还没绑定的确认一次后自动进入</view>
+    </view>
+    <view class="mi" style="margin-top:20rpx">{{shareCard.exp}}前有效；之后修改这条记录，家长看到的也是最新版。</view>
+    <button class="sharebtn" open-type="share">转发给家长</button>
+    <view class="row2">
+      <view class="btn ghost" hover-class="btn-hover" bindtap="closeShare">关闭</view>
     </view>
   </view>
 </view>

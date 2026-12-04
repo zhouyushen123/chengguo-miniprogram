@@ -181,7 +181,9 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     });
     const src = read('cloudfunctions/syncv2/index.js');
     const seg = src.slice(src.indexOf("if (action === 'cardInfo')"), src.indexOf("if (action === 'cardClaim')"));
-    assert.ok(!/d\.(stuNo|code|sid|orgId|parentPhone|photo)/.test(seg), 'cardInfo 分支不得读业务字段返回');
+    // sid 允许在「本人领过的卡」分支读（mine:true 时回给本人用于直达，本人本就可见该孩子）；
+    // 未用卡的 functional 断言（上方 forEach 含 sid）保证正常卡面不泄露 sid。
+    assert.ok(!/d\.(stuNo|code|orgId|parentPhone|photo)/.test(seg), 'cardInfo 分支不得读业务字段返回');
   });
 
   await ok('家长没绑定机构也能点卡（cardInfo/cardClaim 在绑定闸门之前）', async () => {

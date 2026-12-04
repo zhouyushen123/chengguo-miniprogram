@@ -44,6 +44,8 @@ Page({
     const c = String((q && q.code) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     const pick = !!(q && q.pick);
     // 老师发的一人一卡：/pages/join/join?card=<token>。链接里只有令牌，不带码、不带学号。
+    // 直达卡再带 rid：认领成功/已绑定的家长直接进那条成果（免发卡直达）。
+    this._rid = +((q && q.rid) || 0) || 0;
     const card = String((q && q.card) || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
     if (card) {
       this.setData({ card, stage: 3, cardLoading: true, pick: false, err: '' });
@@ -60,6 +62,13 @@ Page({
     api.cardInfo(this.data.card).then(r => {
       if (!r || !r.ok) {
         this.setData({ cardLoading: false, err: (r && r.msg) || '卡片打不开，请让老师重发' });
+        return;
+      }
+      // 直达卡：这张卡是本微信自己领过的（云端 cardInfo 认 usedBy）——绑定关系还在，
+      // 不再走确认页，直接去那条成果。老师重发新卡时也是同样体验。
+      if (r.mine && r.sid) {
+        const u = '/pages/student/student?sid=' + r.sid + (this._rid ? '&rid=' + this._rid : '');
+        wx.redirectTo({ url: u });
         return;
       }
       this.setData({
@@ -97,6 +106,12 @@ Page({
       }
       wx.showToast({ title: '已加入 ' + (this.data.cardOrg || '该机构'), icon: 'success' });
       setTimeout(() => {
+        // 直达卡：认领成功后直接进那条成果（免发卡直达的核心体验）；
+        // 普通邀请卡回首页（tabBar），家长视角直接就是自家孩子的成果
+        if (this._rid && r.sid) {
+          wx.redirectTo({ url: '/pages/student/student?sid=' + r.sid + '&rid=' + this._rid });
+          return;
+        }
         // 回首页（tabBar），家长视角直接就是自家孩子的成果；返回路径也完整
         wx.reLaunch({ url: '/pages/index/index' });
       }, 700);

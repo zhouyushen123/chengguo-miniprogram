@@ -264,6 +264,25 @@
   </view>
 </view>
 
+<!-- 免发卡直达：首次发布成功后的分享卡（转发目标由老师在微信里自选，不会自动发出） -->
+<view wx:if="{{shareCard}}" class="mask" catchtap="noop">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-t">已发布，把这条成果发给家长</view>
+    <view class="mi" style="text-align:center;margin:6rpx 0 24rpx">{{shareCard.orgName}}<text wx:if="{{shareCard.clsName}}"> · {{shareCard.clsName}}</text></view>
+    <view class="invcard">
+      <view class="invmeta">家长点开直达这条成果</view>
+      <view class="invname">{{shareCard.stuName}}</view>
+      <view class="invmeta">已绑定的家长点开直接看；还没绑定的确认一次后自动进入</view>
+    </view>
+    <view class="mi" style="margin-top:20rpx">不用发邀请卡了；{{shareCard.exp}}前有效。之后修改这条记录，家长看到的也是最新版。</view>
+    <view class="warnline">建议单独私发给这一位家长：卡片标题会带孩子姓名，发到群里所有成员都看得见。</view>
+    <button class="sharebtn" open-type="share">转发给家长</button>
+    <view class="row2">
+      <view class="btn ghost" hover-class="btn-hover" bindtap="closeShare">稍后再说</view>
+    </view>
+  </view>
+</view>
+
 <!-- 隐私授权弹窗（全局组件，首次使用前必须同意） -->
 <privacy-popup id="privacy" />
 </view>

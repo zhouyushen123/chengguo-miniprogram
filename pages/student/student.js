@@ -5,6 +5,7 @@ const theme = require('../../utils/theme');
 const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
 const photocloud = require('../../utils/photocloud');
+const sync = require('../../utils/sync');   // 免发卡直达：重发直达卡前先同步一轮
 
 // 家长端媒体过滤：云端 fileID / 真 https 才可显示；老师设备同步过来的本地临时路径
 // 在家长手机上必然加载失败（binderror 占位兑底），渲染前直接滤掉不进列表
@@ -17,6 +18,7 @@ const tagCls = t => !t ? '' : TAG_GOOD.indexOf(t) > -1 ? 'good' : t === '良好'
 Page({
   data: {
     s: null, tab: 0, latest: null, history: [], rec: null, photoUrls: [], videoUrls: [], photoCls: '',
+    shareCard: null, notMine: false,   // 免发卡直达：老师重发直达卡弹层 / 查无记录兜底
     // 照片/视频加载失败标记（binderror）：{ 下标: true }——本地临时路径跨会话失效后源文件已不存在，
     // 渲染成空白像坏了；标记后换成占位提示，老师可点去修改记录重传
     brokenP: {}, brokenV: {}, parentView: false,
@@ -130,6 +132,8 @@ Page({
         photoCls: pgCls(((rec || {}).photos || []).length),
         brokenP: {}, brokenV: {}, parentView: db.auth.isParent(),
         fixRid: rec ? rec.id : 0,
+        // 直达卡误传/卡片被转给别人：查无此记录时明确说清，不用「暂无课程记录」误导
+        notMine: !rec,
         filters: [], filt: '全部', total: 0, shown: 0, teacher: tname(rec)
       });
       this._sizePhotos((rec || {}).photos || []);
@@ -238,6 +242,7 @@ Page({
       videoUrls: liveOf((list[0] || {}).videos, pv),
       photoCls: pgCls(((list[0] || {}).photos || []).length),
       brokenP: {}, brokenV: {}, parentView: pv,
+      notMine: false,
       fixRid: (list[0] || {}).id || 0,
       teacher: tname(list[0])
     });
@@ -303,6 +308,51 @@ Page({
     this.setData({ fbSheet: false, fbText: '', fbErr: '' });
   },
   noop() { /* 弹层内的点击不穿透到遮罩 */ },
+
+  /* ================= 免发卡直达：老师随时重发这条成果的直达卡 =================
+   * 发布时忘转/换了微信都能在学生页补发；每次重发都是新 token（旧的仍可撤销）。
+   * 路径只有 token + rid，不带码/学号/成绩。
+   */
+  shareRec() {
+    const rec = this.data.rec;
+    if (this._cardBusy || !rec) return;
+    if (!api.enabled()) { wx.showToast({ title: '网络未就绪，请稍后重试', icon: 'none' }); return; }
+    const sid = (this.data.s || {}).id || rec.sid;
+    const orgId = (db.auth.member() || {}).orgId;
+    this._cardBusy = true;
+    wx.showLoading({ title: '生成分享卡', mask: true });
+    sync.syncNow({ force: true }).catch(() => {}).then(() => api.cardCreate(sid, orgId)).then(out => {
+      wx.hideLoading();
+      this._cardBusy = false;
+      if (!out || !out.ok) { wx.showToast({ title: (out && out.msg) || '生成失败，请检查网络', icon: 'none' }); return; }
+      guide.markCardSent();
+      const d = new Date(out.expiresAt);
+      this.setData({
+        shareCard: {
+          token: out.token, rid: rec.id,
+          stuName: out.stuName || (this.data.s || {}).name || '孩子',
+          orgName: out.orgName || db.family.orgNameOf(orgId) || '',
+          exp: (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+        }
+      });
+    }).catch(() => {
+      wx.hideLoading();
+      this._cardBusy = false;
+      wx.showToast({ title: '生成分享卡失败，请重试', icon: 'none' });
+    });
+  },
+  closeShare() { this.setData({ shareCard: null }); },
+  // 分享层转发时同步返回（button open-type=share 触发）
+  onShareAppMessage() {
+    const c = this.data.shareCard;
+    if (c && c.token) {
+      return {
+        title: (c.orgName ? c.orgName + ' · ' : '') + c.stuName + ' 课堂成果',
+        path: '/pages/join/join?card=' + c.token + '&rid=' + c.rid
+      };
+    }
+    return { title: '橙果 · 让每一次进步都被看见', path: '/pages/index/index' };
+  },
   onFbInput(e) { this.setData({ fbText: e.detail.value, fbErr: '' }); },
   onFbMic() { voice.dictate(this, 'fbText'); },
   sendNote() {

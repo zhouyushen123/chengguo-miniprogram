@@ -653,6 +653,33 @@ ok('学生资料页占位文案必须写出字段名（placeholder 是唯一可�
   });
 });
 
+ok('免发卡直达：发布即出卡 + 直达链路四件套', () => {
+  const fs = require('fs');
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const rec = read('pages/record/record.js');
+  const recW = read('pages/record/record.wxml');
+  const join = read('pages/join/join.js');
+  const student = read('pages/student/student.js');
+  const studentW = read('pages/student/student.wxml');
+  const cloud = read('cloudfunctions/syncv2/index.js');
+  // ① 首次发布后走 _afterPublish 造卡弹分享层；保存修改/草稿不弹
+  assert.ok(/send && !this\.data\.wasSent\) \{ this\._afterPublish\(res\); return; \}/.test(rec), '首次发布必须进分享卡分支');
+  assert.ok(/_afterPublish\(res\) \{[\s\S]{0,600}cardCreate/.test(rec), '_afterPublish 必须调 cardCreate');
+  assert.ok(/open-type="share"/.test(recW), '分享层必须有微信转发按钮');
+  // ② 分享路径只有 token + rid，不带机构码/学号/成绩
+  const share = rec.slice(rec.indexOf('onShareAppMessage'));
+  assert.ok(/card=' \+ c\.token \+ '&rid=' \+ c\.rid/.test(share), '直达卡路径应带 card+rid');
+  assert.ok(!/stuNo|code=|photo|score/.test(share), '直达卡路径不得携带敏感参数');
+  // ③ join：本人领过的卡直接放行；认领成功后带 rid 跳直达成果
+  assert.ok(/r\.mine && r\.sid[\s\S]{0,120}redirectTo/.test(join), '本人领过的卡必须直接跳成果页');
+  assert.ok(/this\._rid && r\.sid[\s\S]{0,120}redirectTo[\s\S]{0,120}student\?sid/.test(join), '认领成功后必须跳直达成果');
+  // ④ 云端：cardInfo 对本人领过的卡放行（mine:true），别人的已用卡仍是 USED
+  assert.ok(/usedBy === OPENID[\s\S]{0,120}mine: true/.test(cloud), 'cardInfo 必须放行本人领过的卡');
+  // ⑤ student：老师可重发直达卡；查无记录兜底提示
+  assert.ok(/shareRec\(\)[\s\S]{0,500}cardCreate/.test(student), '学生页必须有重发直达卡入口');
+  assert.ok(/notMine/.test(student) && /不在你的账号里/.test(studentW), '查无记录必须有兜底提示');
+});
+
 ok('学生页照片/视频必须挂 binderror 失败占位（本地临时路径跨会话失效不能渲染成空白）', () => {
   const fs = require('fs');
   const src = fs.readFileSync(path.join(__dirname, '..', 'pages/student/student.wxml'), 'utf8');

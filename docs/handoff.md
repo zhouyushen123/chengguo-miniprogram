@@ -2161,3 +2161,25 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 
 - 发版：2026-12-04 08:15 上传体验版 **1163**（视频全量上云）。至此照片/语音/视频三类媒体
   全部走云存储；mp 后台设为体验版 / 提审。
+
+### 2026-12-04 补：免发卡直达（发布即出卡 + 认领后直达成果）
+
+- 方案（用户拍板）：老师录完课点「发布到家长端」→ 自动生成一次性认领卡 → 弹分享层转发；
+  家长点开直达卡：已绑定直接进那条成果；未绑定走现有认领流程，确认完自动跳进成果。
+  首次绑定保留（防冒领底线）；微信转发目的地由老师自选，不会自动进群。
+- 改动：
+  1. 云端 syncv2 cardInfo：本人领过的卡（claimed/approved 且 usedBy=OPENID）返回 mine:true+sid
+     放行（绑定后从聊天记录重进不再报「已被确认过」）；别人的已用卡仍 USED。★需重新部署云函数★
+  2. record.js _afterPublish：首次发布成功 → syncNow+cardCreate → setData shareCard 弹层；
+     失败降级 modal（已绑定家长不受影响）；onShareAppMessage 路径 = join?card=token&rid=xx；
+     关闭/稍后即返回上一页。wxml/wxss 分享层（同成员页邀请卡样式）。
+  3. join.js：onLoad 记 _rid；loadCard 认 mine 直接 redirectTo student?sid&rid；
+     doCardClaim 成功后带 rid 直达（普通卡仍回首页）。joinByCard 本就等 pull 完才 resolve，直达时数据已就位。
+  4. student.js：老师视角 rec 卡加「转发这条成果给家长」（shareRec 重发新 token）+ 分享层；
+     rid 直达查无记录 → notMine 兜底文案「这条成果不在你的账号里」（防卡片被转给别的家长误导）。
+- 安全：路径只带 token+rid；未用卡 functional 断言不回 sid（本人领过才回）；数据隔离靠
+  云函数 pull 查询层收窄（Critical-1 已修）。群发曝光孩子姓名为微信固有，弹层已提示私发。
+- 守卫：verify_pages +1（直达四件套源码断言）；verify_invite_card 卡面守卫放宽 sid（mine 分支，
+  未用卡不回 sid 由 functional 断言钉住）26 项全绿；npm run check 全部通过。
+- 待办：**云函数 syncv2 需在开发者工具重新部署上传**，否则 cardInfo mine 分支不生效。
+- 未发版：随 1164。

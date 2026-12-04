@@ -11,6 +11,7 @@ const aipref = require('../../utils/aipref');
 const firstrun = require('../../utils/firstrun');
 const draft = require('../../utils/draft');
 const guide = require('../../utils/guide');
+const sync = require('../../utils/sync');   // 免发卡直达：发布后造认领卡前先同步一轮
 
 // 媒体限制：单个文件 50MB；照片/视频张数取数据层那一份（db.LIMITS），不在这里再写一遍
 const MAX_FILE = 50 * 1024 * 1024;
@@ -46,6 +47,7 @@ const AI_FEATURE_ON = require('../../utils/flags').AI_FEATURE_ON;
 
 Page({
   data: {
+    shareCard: null,   // 免发卡直达：首次发布成功后的分享卡（token+rid），弹层转发给家长
     clsId: null, students: [], stuShow: [], stuQuery: '', stuExpanded: false, over45: false,
     courses: [], courseIdx: 0, course: '',
     // 历史课程名：班上还没绑课程时，从本班已录记录里取课程名供一键复用
@@ -808,10 +810,65 @@ Page({
     if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload();
     if (this.data.unsaved) this.setData({ unsaved: false });
     wx.showToast({
-      title: res.warn || (send ? (this.data.wasSent ? '已保存修改' : '已发布，家长从您发的邀请卡进入即可看到') : '已存草稿'),
+      title: res.warn || (send ? (this.data.wasSent ? '已保存修改' : '已发布') : '已存草稿'),
       icon: res.warn ? 'none' : 'success'
     });
+    // 免发卡直达：首次发布成功 → 生成认领卡并弹分享层，发布+发卡一个动作完成。
+    // 保存修改/存草稿不弹；卡生成失败也有降级提示，不会卡在这页。
+    if (send && !this.data.wasSent) { this._afterPublish(res); return; }
     setTimeout(() => wx.navigateBack(), 800);
+  },
+  /* ================= 免发卡直达：发布即出卡 =================
+   * 首次发布成功后：云端造一张绑在这个孩子身上的一次性认领卡（复用 cardCreate），
+   * 弹出分享层让老师转发。家长点开直达卡：
+   *   已绑定 → 直接进这条成果（join 页按 cardInfo.mine 放行）；
+   *   未绑定 → 现有认领流程（防冒领/并发抢占全复用），确认完自动跳进这条成果。
+   * 链接只有 token + rid，不带码/学号/成绩。
+   */
+  _afterPublish(res) {
+    const rid = res.rid, sid = this.data.sid;
+    if (!api.enabled() || !sid) { this._shareFallback(); return; }
+    const orgId = (db.auth.member() || {}).orgId;
+    wx.showLoading({ title: '生成分享卡', mask: true });
+    sync.syncNow({ force: true }).catch(() => {}).then(() => api.cardCreate(sid, orgId)).then(out => {
+      wx.hideLoading();
+      if (!out || !out.ok) { this._shareFallback(); return; }
+      guide.markCardSent();   // 卡也发出去了，首页引导不再催「让家长加入」
+      const d = new Date(out.expiresAt);
+      this.setData({
+        shareCard: {
+          token: out.token, rid, stuName: out.stuName || db.students.name(sid) || '孩子',
+          orgName: out.orgName || db.family.orgNameOf(orgId) || '',
+          clsName: out.clsName || db.classes.name(this.data.clsId) || '',
+          exp: (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+        }
+      });
+    }).catch(() => { wx.hideLoading(); this._shareFallback(); });
+  },
+  // 卡片生成失败的降级：已绑定家长仍可用普通直达分享；未绑定让老师去成员页发邀请卡
+  _shareFallback() {
+    wx.showModal({
+      title: '已发布',
+      content: '分享卡生成失败（网络原因）。已绑定的家长打开小程序即可看到这条成果；还没绑定的家长请到「成员管理」发邀请卡。',
+      showCancel: false,
+      confirmText: '知道了',
+      success: () => wx.navigateBack()
+    });
+  },
+  closeShare() {
+    this.setData({ shareCard: null });
+    wx.navigateBack();
+  },
+  // 分享层转发时同步返回；路径只有 token + rid，不带机构码/学号/成绩
+  onShareAppMessage() {
+    const c = this.data.shareCard;
+    if (c && c.token) {
+      return {
+        title: (c.orgName ? c.orgName + ' · ' : '') + c.stuName + ' 课堂成果',
+        path: '/pages/join/join?card=' + c.token + '&rid=' + c.rid
+      };
+    }
+    return { title: '橙果 · 让每一次进步都被看见', path: '/pages/index/index' };
   },
   /* ================= 模板：页内全屏面板（多选/增删改） ================= */
   toggleTpl() {

@@ -512,7 +512,15 @@ exports.main = async (event) => {
     const got = await readCard(token);
     if (got.err) return got.err;
     const d = got.d;
-    if (d.status !== 'unused') return { ok: false, code: 'USED', msg: '这张卡片已被确认过，请让老师重发' };
+    // 直达卡场景：本人领过的卡再点开（如从聊天记录里重进）不该报「已被确认过」——
+    // 绑定关系还在，直接放行去成果页。只认 usedBy 是本人才放行，别人的已用卡仍是 USED。
+    if (d.status !== 'unused') {
+      if ((d.status === 'claimed' || d.status === 'approved') && d.usedBy === OPENID) {
+        return { ok: true, mine: true, sid: Number(d.sid) || 0,
+          orgName: String(d.orgName || '该机构'), stuName: String(d.stuName || '孩子') };
+      }
+      return { ok: false, code: 'USED', msg: '这张卡片已被确认过，请让老师重发' };
+    }
     // 只回卡面需要的三个名字：不回学号、不回手机号、不回邀请码，也不回任何业务数据。
     // 群里谁都能点开卡片，这里多返回一个字段就是多泄露一份全班信息。
     return {

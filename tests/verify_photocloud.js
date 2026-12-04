@@ -189,6 +189,70 @@ t('liveMedia：家长端渲染过滤口径（云端可用 / 本地死路径剔�
   assert.strictEqual(pc.liveMedia(''), false, '空值不可用');
 });
 
+// ---------- 视频上云（30 秒收口后全量走云端，换手机/清缓存不丢） ----------
+t('flushRecord：本地视频逐条换 fileID 回写，云端视频原样保留', async () => {
+  const { db, rid } = setup();
+  const pc = require('../utils/photocloud');
+  db.records.setMedia(rid, { videos: ['/usr/media/v1.mp4', 'cloud://old/v2.mp4'] });
+  const out = await pc.flushRecord(rid, makeIo());
+  assert.strictEqual(out.uploaded, 4, '3 照片 + 1 视频都应上传');
+  const r2 = db.records.get(rid);
+  assert.strictEqual(r2.videos[0], 'cloud://fake/v1.mp4', '本地视频应换 fileID');
+  assert.strictEqual(r2.videos[1], 'cloud://old/v2.mp4', '云端视频原样保留');
+  assert.ok(r2.photos.every(p => p.indexOf('cloud://') === 0), '照片链路不受影响');
+});
+
+t('flushRecord：只有视频没有照片的记录也能补传（早期返回不再漏视频）', async () => {
+  const { db, rid } = setup();
+  const pc = require('../utils/photocloud');
+  db.records.attachCloud(rid, []);   // 清空照片
+  db.records.setMedia(rid, { videos: ['/usr/media/v1.mp4'] });
+  const out = await pc.flushRecord(rid, makeIo());
+  assert.strictEqual(out.uploaded, 1, '视频应被上传');
+  assert.strictEqual(db.records.get(rid).videos[0], 'cloud://fake/v1.mp4');
+});
+
+t('flushRecord：失效视频剔除死引用；上传失败视频留本地下次再试', async () => {
+  const { db, rid } = setup();
+  const pc = require('../utils/photocloud');
+  db.records.attachCloud(rid, []);
+  db.records.setMedia(rid, { videos: ['/usr/media/v1.mp4'] });
+  const deadIo = makeIo(); deadIo.exists = () => false;
+  const out = await pc.flushRecord(rid, deadIo);
+  assert.strictEqual(out.gone, 1, '失效视频应计入 gone');
+  assert.deepStrictEqual(db.records.get(rid).videos, [], '死引用应剔除');
+  db.records.setMedia(rid, { videos: ['/usr/media/v2.mp4'] });
+  const failIo = makeIo({ uploadFail: true });
+  const out2 = await pc.flushRecord(rid, failIo);
+  assert.strictEqual(out2.uploaded, 0);
+  assert.deepStrictEqual(db.records.get(rid).videos, ['/usr/media/v2.mp4'], '失败视频应留本地');
+});
+
+t('repairMedia：存量本地视频补传回写（历史视频也能救回）', async () => {
+  const { db, rid } = setup();
+  const pc = require('../utils/photocloud');
+  db.records.attachCloud(rid, ['cloud://x/keep.jpg']);
+  db.records.setMedia(rid, { videos: ['/usr/media/v1.mp4'] });
+  const io = {
+    upload: p => Promise.resolve('cloud://fake/' + String(p).replace(/.*\//, '')),
+    uploadVideo: p => Promise.resolve('cloud://fake/' + String(p).replace(/.*\//, '')),
+    uploadAudio: () => Promise.resolve(null),
+    check: () => Promise.resolve({ ok: true }),
+    exists: () => true
+  };
+  const out = await pc.repairMedia(io);
+  assert.strictEqual(out.ok, true);
+  assert.strictEqual(out.healed, 1, '本地视频应补传');
+  assert.strictEqual(db.records.get(rid).videos[0], 'cloud://fake/v1.mp4', '视频应换成 fileID');
+});
+
+t('migrateAll：队列必须覆盖「有本地视频」的记录（源码断言）', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(require('path').join(__dirname, '..', 'utils/photocloud.js'), 'utf8');
+  assert.ok(/some\(p => p && !isCloud\(p\)\)[\s\S]{0,40}videos[\s\S]{0,40}some\(p => p && !isCloud\(p\)\)/.test(src)
+    || /videos[\s\S]{0,60}some\(p => p && !isCloud\(p\)\)/.test(src), 'migrateAll 扫描条件应包含 videos');
+});
+
 t('migrateAll：家长端必须整体跳过（只拉不传，防止死引用剔除被推回云端污染数据）', () => {
   const fs = require('fs');
   const src = fs.readFileSync(require('path').join(__dirname, '..', 'pages/index/index.js'), 'utf8');

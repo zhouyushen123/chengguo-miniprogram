@@ -2141,3 +2141,20 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 
 - 发版：2026-12-04 07:57 上传体验版 **1162**（云存储用量台账+分级提醒+视频30秒收口）。
   mp 后台设为体验版 / 提审即用此版（含照片死路径修复 1161 的全部内容）。
+
+### 2026-12-04 补：视频全量上云（30 秒收口后的"全部上云"收官）
+
+- 背景：用户拍板媒体必须全上云。语音已上；视频此前只存本地（换手机/清缓存就丢）。
+  视频只在单条录入页能发（批量页仅照片），改动面集中 photocloud 三处 + 数据层一处。
+- 改动：
+  1. `utils/db/records.js` recordSetMedia 增加 videos 支持（校验/变更检测与 photos 同线）；
+  2. `utils/photocloud.js` flushRecord 加 fixVideos：本地视频逐条传云（dep.uploadVideo→api.uploadFile
+     kind=video）→ setMedia 回写；失效剔除死引用；失败留本地。照片/视频/语音三路并行修复，
+     早期返回条件改为「无照片且无视频」；视频不过内容安全（异步审核成本高，fail-open，独立项）。
+  3. migrateAll 扫描条件加 videos；repairMedia targets/jobs 加视频——**历史本地视频在用户目录
+     里都还在，老师打开首页自动全部补传救回**（照片事故的"转写"思路覆盖视频）。
+- 家长端零改动：<video> 原生支持 cloud:// fileID，liveMedia 过滤已放行。
+- quota 记账对视频自动生效（api.uploadFile 统一入口），90% 预检同样拦截视频。
+- 守卫：verify_photocloud +5（视频回写/纯视频记录/失效剔除与失败留本地/repair 存量/队列扫描），
+  21 项全绿；npm run check 通过。
+- 未发版：随下次上传（1163）。

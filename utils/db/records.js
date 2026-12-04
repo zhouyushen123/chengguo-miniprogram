@@ -328,18 +328,20 @@ function recordRemove(id) {
 // 但绝不能跨范围写；persist('records') 会经写钩子自动标脏 → sync 引擎推云 → 家长端拿到干净数据。
 function recordSetMedia(rid, patch) {
   const id = Number(rid);
-  const photos = Object.prototype.hasOwnProperty.call(patch || {}, 'photos')
-    ? (Array.isArray(patch.photos) ? patch.photos.filter(p => p && schema.str(p).trim()) : null) : undefined;
+  const arr = v => (Array.isArray(v) ? v.filter(p => p && schema.str(p).trim()) : null);
+  const photos = Object.prototype.hasOwnProperty.call(patch || {}, 'photos') ? arr(patch.photos) : undefined;
+  const videos = Object.prototype.hasOwnProperty.call(patch || {}, 'videos') ? arr(patch.videos) : undefined;
   const audio = Object.prototype.hasOwnProperty.call(patch || {}, 'audio')
     ? (patch.audio ? schema.str(patch.audio) : '') : undefined;
-  if (photos === null) return { ok: false, msg: '照片列表不合法' };
-  if (audio === undefined && photos === undefined) return { ok: false, msg: '没有要改的媒体字段' };
+  if (photos === null || videos === null) return { ok: false, msg: '媒体列表不合法' };
+  if (audio === undefined && photos === undefined && videos === undefined) return { ok: false, msg: '没有要改的媒体字段' };
   return core.tx(() => {
     const r = oc('records').find(y => y.id === id && !y.removed);
     if (!r) return { ok: false, msg: '记录不存在' };
     if (!perms.canSeeRecord(actor(), r)) return { ok: false, msg: '记录不在你的范围内' };
     let changed = false;
     if (photos !== undefined && (!r.photos || r.photos.join('\n') !== photos.join('\n'))) { r.photos = photos; changed = true; }
+    if (videos !== undefined && (!r.videos || r.videos.join('\n') !== videos.join('\n'))) { r.videos = videos; changed = true; }
     if (audio !== undefined && (r.audio || '') !== audio) { r.audio = audio; changed = true; }
     if (!changed) return { ok: true, changed: false };
     r.updatedAt = now();

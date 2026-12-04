@@ -45,6 +45,22 @@ function flushRecord(rid, io) {
   const r = db.records.get(rid);
   if (!r) return Promise.resolve({ ok: false, uploaded: 0, dropped: 0, kept: 0, gone: 0, total: 0 });
   const photos = r.photos || [];
+  // 视频：本地且文件还在 → 逐条传云端换 fileID（<video> 原生支持 cloud://）；
+  // 失效 → 清死引用；上传失败 → 留本地下次再试。视频不过内容安全（异步审核成本高，fail-open）。
+  const fixVideos = () => {
+    const vids = (r.videos || []).filter(Boolean);
+    if (!vids.length) return Promise.resolve([]);
+    const out2 = [];
+    return vids.reduce((acc, v) => acc.then(() => {
+      if (isCloud(v) || isRemote(v)) { out2.push(v); return null; }
+      if (dep.exists && !dep.exists(v)) { gone++; return null; }
+      const up = dep.uploadVideo ? dep.uploadVideo(v) : dep.upload(v);
+      return Promise.resolve(up).then(fid => {
+        if (!fid) { out2.push(v); kept++; return null; }
+        out2.push(fid); uploaded++; return null;
+      }).catch(() => { out2.push(v); kept++; return null; });
+    }), Promise.resolve()).then(() => out2.filter(Boolean));
+  };
   // 语音：本地且文件还在 → 传云端换 fileID；失效 → 清掉死引用（语音小，费用可忽略）
   const fixAudio = () => {
     const a = r.audio;
@@ -54,7 +70,7 @@ function flushRecord(rid, io) {
       .then(fid => (fid ? db.records.setMedia(rid, { audio: fid }).then(() => true) : false))
       .catch(() => false);
   };
-  if (!photos.length) return fixAudio().then(audioOk => ({ ok: true, uploaded: 0, dropped: 0, kept: 0, gone: 0, audioOk, total: 0 }));
+  if (!photos.length && !(r.videos || []).length) return fixAudio().then(audioOk => ({ ok: true, uploaded: 0, dropped: 0, kept: 0, gone: 0, audioOk, total: 0 }));
   const out = [];
   let uploaded = 0, dropped = 0, kept = 0, gone = 0;
   const chain = photos.reduce((acc, p) => acc.then(() => {
@@ -73,9 +89,11 @@ function flushRecord(rid, io) {
   return chain.then(() => {
     const next = out.filter(p => p);
     const photoChanged = next.join('|') !== photos.join('|');
-    return fixAudio().then(audioOk => {
-      if (photoChanged) db.records.attachCloud(rid, next);
-      return { ok: true, uploaded, dropped, kept, gone, audioOk, total: next.length };
+    return Promise.all([fixAudio(), fixVideos()]).then(([audioOk, videos2]) => {
+      const vChanged = (r.videos || []).join('|') !== videos2.join('|');
+      if (photoChanged && !vChanged) db.records.attachCloud(rid, next);
+      else if (photoChanged || vChanged) db.records.setMedia(rid, Object.assign(vChanged ? { videos: videos2 } : {}, photoChanged ? { photos: next } : {}));
+      return { ok: true, uploaded, dropped, kept, gone, audioOk, total: next.length + videos2.length };
     });
   });
 }
@@ -142,7 +160,9 @@ function migrateAll(io) {
   // 上传注定失败，还可能把「剔除死引用」的结果当本地改动推回云端污染数据——整段跳过
   if (running || !on || (!io && db.auth.isParent())) return Promise.resolve({ ok: false, skipped: true });
   const todo = db.records.list()
-    .filter(r => !r.removed && ((r.photos || []).some(p => p && !isCloud(p)) || (r.audio && !isCloud(r.audio))))
+    .filter(r => !r.removed && ((r.photos || []).some(p => p && !isCloud(p))
+      || (r.videos || []).some(p => p && !isCloud(p))
+      || (r.audio && !isCloud(r.audio))))
     .map(r => r.id);
   if (!todo.length) return Promise.resolve({ ok: true, uploaded: 0, records: 0 });
   running = true;
@@ -176,7 +196,9 @@ function repairMedia(io) {
   const firstRun = !wx.getStorageSync(FLAG);
   const recs = db.records.list().filter(r => !r.removed);
   const targets = recs.filter(r => {
-    const hasLocal = (r.photos || []).some(p => p && !isCloud(p)) || (r.audio && !isCloud(r.audio));
+    const hasLocal = (r.photos || []).some(p => p && !isCloud(p))
+      || (r.videos || []).some(p => p && !isCloud(p))
+      || (r.audio && !isCloud(r.audio));
     const hasCloudPhoto = (r.photos || []).some(isCloud);
     return hasLocal || (firstRun && hasCloudPhoto);
   });
@@ -184,7 +206,8 @@ function repairMedia(io) {
     if (firstRun) wx.setStorageSync(FLAG, 1);
     return Promise.resolve({ ok: true, healed: 0, gone: 0, repushed: firstRun ? recs.length : 0 });
   }
-  const dep = io || { upload: api.uploadPhoto, uploadAudio: p => api.uploadFile(p, 'audio'), check: api.secImage, exists: fsExists };
+  const dep = io || { upload: api.uploadPhoto, uploadAudio: p => api.uploadFile(p, 'audio'),
+    uploadVideo: p => api.uploadFile(p, 'video'), check: api.secImage, exists: fsExists };
   let healed = 0, goneN = 0, uploadedN = 0;
   return targets.reduce((acc, r) => acc.then(() => {
     const jobs = (r.photos || []).map(p => {
@@ -199,12 +222,21 @@ function repairMedia(io) {
       ? Promise.resolve(dep.exists && !dep.exists(r.audio) ? '' : (dep.uploadAudio ? dep.uploadAudio(r.audio) : dep.upload(r.audio)))
         .then(fid => { if (fid) healed++; return fid || ''; }).catch(() => r.audio)
       : Promise.resolve(undefined);
-    return Promise.all(jobs).then(photos2 => audioJob.then(audio2 => {
-      const patch = {};
-      if (photos2.join('|') !== (r.photos || []).join('|')) patch.photos = photos2.filter(Boolean);
-      if (audio2 !== undefined && audio2 !== r.audio) patch.audio = audio2;
-      if (Object.keys(patch).length) db.records.setMedia(r.id, patch);   // 落盘即标脏 → sync 自动推云
-    }));
+    // 视频：本地且文件还在 → 补传回写；失效 → 剔除死引用（源文件在用户目录，历史视频基本都在）
+    const videoJobs = (r.videos || []).map(v => {
+      if (!v || isCloud(v)) return Promise.resolve(v);
+      if (dep.exists && !dep.exists(v)) { goneN++; return Promise.resolve(''); }
+      const up = dep.uploadVideo ? dep.uploadVideo(v) : dep.upload(v);
+      return Promise.resolve(up).then(fid => { if (fid) healed++; return fid || v; }).catch(() => v);
+    });
+    return Promise.all(jobs).then(photos2 => Promise.all(videoJobs).then(videos2 =>
+      audioJob.then(audio2 => {
+        const patch = {};
+        if (photos2.join('|') !== (r.photos || []).join('|')) patch.photos = photos2.filter(Boolean);
+        if (videos2.join('|') !== (r.videos || []).join('|')) patch.videos = videos2.filter(Boolean);
+        if (audio2 !== undefined && audio2 !== r.audio) patch.audio = audio2;
+        if (Object.keys(patch).length) db.records.setMedia(r.id, patch);   // 落盘即标脏 → sync 自动推云
+      })));
   }), Promise.resolve()).then(() => {
     if (firstRun) {
       // 首跑整体把 records 集合标脏推一遍：云端库里凡是还挂着死路径的记录（哪怕本机早已换成

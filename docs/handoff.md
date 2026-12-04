@@ -2183,3 +2183,6 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   未用卡不回 sid 由 functional 断言钉住）26 项全绿；npm run check 全部通过。
 - 待办：**云函数 syncv2 需在开发者工具重新部署上传**，否则 cardInfo mine 分支不生效。
 - 未发版：随 1164。
+
+- 发版：2026-12-04 08:40 上传体验版 **1164**（免发卡直达）。★剩两步人工：①开发者工具右键
+  cloudfunctions/syncv2 → 上传并部署（云端云端函数），②mp 后台把 1164 设为体验版/提审。

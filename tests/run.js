@@ -27,6 +27,7 @@ const SUITES = [
   ['verify_photo_batch.js', '统一上传图片与照片分拣'],
   ['verify_sec.js', '安全与触达'],
   ['verify_photocloud.js', '照片上云'],
+  ['verify_orient.js', '照片方向拍平'],
   ['verify_sync.js', '记录上云'],
   ['verify_autopush.js', '自动上云（不用手动推）'],
   ['verify_schema_doc.js', '数据字典完整性'],

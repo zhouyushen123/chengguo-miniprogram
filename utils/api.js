@@ -13,6 +13,7 @@ const SYNC_ENABLED = ENV.CG_SYNC !== '0';
 
 let cloudReady = false;
 const quota = require('./quota');   // 云存储用量台账：上传记账 + 90% 预检拦截
+const orient = require('./orient'); // 照片方向拍平：上传前把竖拍横躺的像素摆正（失败回原图，不阻塞）
 function initCloud() {
   if (!CLOUD_ENABLED) { cloudReady = false; return; }
   if (cloudReady || !wx.cloud) return;
@@ -239,15 +240,19 @@ function fbHandle(id) {
 function uploadPhoto(filePath) {
   if (!cloudReady) return Promise.resolve(null);
   if (!quota.canUpload()) return Promise.resolve(null);   // 空间告急：留本地待补传
-  const ext = (String(filePath).match(/\.\w+$/) || ['jpg'])[0];
-  const p = 'chengguo/photo/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-  return new Promise(resolve => {
-    wx.cloud.uploadFile({
-      cloudPath: p, filePath,
-      success: r => resolve(r.fileID || null),
-      fail: () => resolve(null)
-    });
-  }).then(fid => { if (fid) quota.account(fid, quota.fileSize(filePath)); return fid; });
+  // 竖拍横躺的像素：上传前按 EXIF 方向重绘摆正。orient 内部任何失败都回原路径，
+  // 绝不阻塞上传——最坏是照片仍横躺，不会少图或传不上去。
+  return orient.flatten(filePath).then(flat => {
+    const ext = (String(flat).match(/\.\w+$/) || ['jpg'])[0];
+    const p = 'chengguo/photo/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+    return new Promise(resolve => {
+      wx.cloud.uploadFile({
+        cloudPath: p, filePath: flat,
+        success: r => resolve(r.fileID || null),
+        fail: () => resolve(null)
+      });
+    }).then(fid => { if (fid) quota.account(fid, quota.fileSize(flat)); return fid; });
+  });
 }
 
 // 电脑端后台：取后台账号与口令（服务端按 members 表判角色，只有负责人/管理员能拿）。

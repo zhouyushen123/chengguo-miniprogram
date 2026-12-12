@@ -260,7 +260,10 @@ Page({
     if (!db.auth.isParent()) return;
     if (!api.enabled()) return;
     api.fbList('parent').then(r => {
-      if (!r || !r.ok) return;
+      // 云按真实 openid 鉴权并回传 scope。切身份预览家长端时，本地 isParent() 为真，
+      // 但云端认的还是这个微信实际绑定的老师/负责人 openid → scope='teacher'。
+      // 此时绝不能开留言入口，否则按钮点下去必被 fbNote 拒（能点不能发）。
+      if (!r || !r.ok || r.scope !== 'parent') return;
       const mine = (r.notes || []).map(n => Object.assign({}, n, { time: this._fmtTime(n.createdAt) }));
       this.setData({ fbOn: true, fbMine: mine });
       // 首次进来时 fbOn 还是 false，render 里的上报会被跳过，这里补一次

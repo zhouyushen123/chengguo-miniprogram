@@ -433,7 +433,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
   await ok('E01 家长打开已发布成果 → 静默上报一次已读', async () => {
     const calls = [];
     api.enabled = () => true;
-    api.fbList = () => Promise.resolve({ ok: true, notes: [] });
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'parent', notes: [] });
     api.fbView = (r, s) => { calls.push([r, s]); return Promise.resolve({ ok: true }); };
     setupParent();
     assert.ok(parentUid, '前置：家长建成功');
@@ -449,7 +449,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
   await ok('E02 同一页面重复 onShow 不重复上报', async () => {
     const calls = [];
     api.enabled = () => true;
-    api.fbList = () => Promise.resolve({ ok: true, notes: [] });
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'parent', notes: [] });
     api.fbView = (r, s) => { calls.push([r, s]); return Promise.resolve({ ok: true }); };
     const page = loadPage('pages/student/student.js');
     page.onLoad({ rid: String(rid), sid: String(stuId) });
@@ -476,7 +476,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
   await ok('E04 老师打开同一条记录不上报（那是老师自己看的，不是家长已读）', async () => {
     const calls = [];
     api.enabled = () => true;
-    api.fbList = () => Promise.resolve({ ok: true, notes: [] });
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'parent', notes: [] });
     api.fbView = () => { calls.push(1); return Promise.resolve({ ok: true }); };
     db.users.switchTo(db.members.list().filter(m => m.role !== 'parent')[0].userId);
     const page = loadPage('pages/student/student.js');
@@ -491,7 +491,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
   await ok('E05 留言：写 → 发送 → 输入清空、出现在自己那条记录下、状态是「等老师看」', async () => {
     let sent = null;
     api.enabled = () => true;
-    api.fbList = () => Promise.resolve({ ok: true, notes: [] });
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'parent', notes: [] });
     api.fbView = () => Promise.resolve({ ok: true });
     api.fbNote = (r, s, t) => { sent = [r, s, t]; return Promise.resolve({ ok: true, id: 'n1', createdAt: Date.now() }); };
     const page = loadPage('pages/student/student.js');
@@ -511,7 +511,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
 
   await ok('E06 留言失败要把服务端的真实原因显示出来（不吞成「网络错误」）', async () => {
     api.enabled = () => true;
-    api.fbList = () => Promise.resolve({ ok: true, notes: [] });
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'parent', notes: [] });
     api.fbView = () => Promise.resolve({ ok: true });
     api.fbNote = () => Promise.resolve({ ok: false, code: 'UNSAFE', msg: '这段话发不出去，请改一下再发' });
     const page = loadPage('pages/student/student.js');
@@ -524,6 +524,27 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     await tick();
     assert.ok(/改一下/.test(page.data.fbErr), '应显示服务端原因：' + page.data.fbErr);
     assert.strictEqual(page.data.fbText, '嗯', '失败要保留用户写的内容');
+  });
+
+  await ok('E07 切身份预览家长端：云端 scope=teacher 时入口不出现、不上报、不能发', async () => {
+    const calls = [];
+    api.enabled = () => true;
+    // 本地是家长身份，但云端按真实 openid 鉴权回来的是老师视角（预览场景）
+    api.fbList = () => Promise.resolve({ ok: true, scope: 'teacher', notes: [] });
+    api.fbView = (r, s) => { calls.push('view'); return Promise.resolve({ ok: true }); };
+    api.fbNote = () => { calls.push('note'); return Promise.resolve({ ok: true, id: 'x', createdAt: Date.now() }); };
+    const page = loadPage('pages/student/student.js');
+    page.onLoad({ rid: String(rid), sid: String(stuId) });
+    page.onShow();
+    await tick(); await tick();
+    assert.strictEqual(page.data.fbOn, false, '云端不认家长，入口不能出现');
+    assert.strictEqual(page.data.fbCard.length, 0);
+    assert.strictEqual(calls.length, 0, '不能有任何已读上报');
+    // 即便有人绕过 UI 直接调 sendNote，也应被 fbOn 挡住，不落到云端
+    page.onFbInput({ detail: { value: '测试留言' } });
+    page.sendNote();
+    await tick();
+    assert.strictEqual(calls.indexOf('note'), -1, '入口关闭时不能发留言');
   });
 
   console.log('\nverify_family_feedback: ' + pass + ' passed, ' + fail + ' failed');

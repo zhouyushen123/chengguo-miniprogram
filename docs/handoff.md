@@ -2206,3 +2206,20 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   - 存量横躺图救不回（像素本身歪），需老师重传这几张。
   - ⚠️ 未真机验证离屏 canvas 重绘（libVersion 3.0.0 应支持 createOffscreenCanvas）；真机不支持时自动回原图，照片仍横躺但不会坏。
   - ⚠️ 改动未发版，下次上传体验版时带上；发版后 mp 后台设为体验版/提审。
+
+### 2026-12-12 补：切身份预览留言被拒（非故障）+ 老师邀请卡
+- **切身份预览看不到"给老师留句话"**：family 云函数按真实 openid 鉴权（memberOf.role），
+  切身份只改本地显示、云端认的还是老师/负责人 → fbNote 拒。真家长号能正常发。
+  真 bug 是前端 `_initFb` 只看 fbList.ok 不看 scope，老师视角（scope=teacher）也开了留言入口 → "能点不能发"。
+  修法：`r.scope !== 'parent'` 直接 return。守卫 E07（scope=teacher 时入口不出现/不上报/不能发）。
+- **老师邀请卡**（替代弹邀请码）：痛点是老师拿到 6 位码还得先搜到本小程序再填码，很多人卡住。
+  改成发小程序卡片，点开直接落 join 页确认。用户拍板「一张卡反复用」。
+  - 云端 syncv2：cardCreate 支持 `role:'teacher'`（不绑学生、仅 owner/admin 可发、30 天有效）；
+    cardInfo 回 role+orgName 不回业务字段；cardClaim 对 teacher 卡走 finishJoin('teacher')、不消耗卡、
+    不走 SAME_KID、owner 点不降级；readCard 过期文案按卡类型显示天数。
+  - 发卡端：新增 `utils/teachercard.js`（生成+分享+卡面文案）；invitesheet 老师项改发卡（传 page）；
+    mine/orgid 两页加 teacherCard 弹层 + onShareAppMessage；样式 .tc* 在 app.wxss 全局。
+  - 认领端：join 页识别 role=teacher，文案「邀请你担任老师」、确认按钮「确认加入老师团队」、提示等待分班。
+  - 守卫 `tests/verify_teacher_card.js` 13 项 + 注册 run.js；全量全绿。
+  - ✅ 已重部署 syncv2（cloud:info 全 Active）+ 上传体验版 **1167**。剩 mp 后台设为体验版。
+  - 注意：老师卡认领进来 clsIds 为空，负责人需在人员页给新老师分配班级，否则他 pull 不到数据（fail-closed）。

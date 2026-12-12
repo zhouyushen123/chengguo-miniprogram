@@ -12,24 +12,28 @@
   <block wx:if="{{stage===3}}">
     <view wx:if="{{cardLoading}}" class="q">正在打开邀请…</view>
     <block wx:else>
-      <view class="q q-sub">这是发给【{{cardStu}}】家长的邀请</view>
-      <view class="note">老师把入口直接送到你手边，不用记机构码，也不用记学号。</view>
+      <view wx:if="{{teacherInvite}}" class="q q-sub">{{cardOrg}} 邀请你担任老师</view>
+      <view wx:else class="q q-sub">这是发给【{{cardStu}}】家长的邀请</view>
+      <view wx:if="{{teacherInvite}}" class="note">负责人把入口直接送到你手边，不用搜小程序、不用记机构码。</view>
+      <view wx:else class="note">老师把入口直接送到你手边，不用记机构码，也不用记学号。</view>
       <view class="card invcard">
         <view class="invmeta">{{cardOrg}}<text wx:if="{{cardCls}}"> · {{cardCls}}</text></view>
-        <view class="invname">{{cardStu}}</view>
-        <view class="invmeta">点一下确认，看孩子的课堂成果</view>
+        <view class="invname">{{teacherInvite ? '加入老师团队' : cardStu}}</view>
+        <view class="invmeta">{{teacherInvite ? '点一下确认，进来后由负责人分配班级' : '点一下确认，看孩子的课堂成果'}}</view>
       </view>
       <view class="card">
-        <view class="label">请确认：你是 {{cardStu}} 的家长吗？</view>
+        <view wx:if="{{teacherInvite}}" class="label">请确认：你要加入「{{cardOrg}}」担任老师吗？</view>
+        <view wx:else class="label">请确认：你是 {{cardStu}} 的家长吗？</view>
         <view class="vin">
           <input class="input vin-in" value="{{name}}" bindinput="onName" maxlength="12" placeholder="填你的姓名，如：张珊珊" placeholder-class="ph" />
           <image class="vmic {{micKey==='name'?'rec':''}}" src="{{micKey==='name'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="name" />
         </view>
-        <view class="mi">7 天内有效，只能确认一次；同一家长的兄弟姐妹会一起带上。</view>
+        <view wx:if="{{teacherInvite}}" class="mi">30 天内有效，可反复点开；进来后再由负责人分配班级。</view>
+        <view wx:else class="mi">7 天内有效，只能确认一次；同一家长的兄弟姐妹会一起带上。</view>
       </view>
       <view wx:if="{{localBad}}" class="err">这台手机已有其他机构的数据，请先到「我的 → 存储空间」清空，再回来点卡片。</view>
       <view wx:if="{{err}}" class="err">{{err}}</view>
-      <view class="btn {{busy||localBad?'off':''}}" hover-class="btn-hover" bindtap="doCardClaim">{{busy ? '确认中…' : '我是，确认加入'}}</view>
+      <view class="btn {{busy||localBad?'off':''}}" hover-class="btn-hover" bindtap="doCardClaim">{{busy ? '确认中…' : (teacherInvite ? '确认加入老师团队' : '我是，确认加入')}}</view>
       <view class="later" bindtap="goCode">我有老师给的邀请码，走老入口 ›</view>
 
       <!-- 同一个孩子确认：这个微信以前绑过一个同名/同手机号的孩子。

@@ -35,5 +35,20 @@
 
 <view class="tip">切换机构只换「当前在用哪一家」，两家的数据各自独立存在，不会混在一起；切回来还是原来的样子。</view>
 
+<!-- 老师邀请卡：生成后可转发的小程序卡片，点开直接进确认页 -->
+<view wx:if="{{teacherCard}}" class="tcmask" bindtap="closeTeacherCard">
+  <view class="tcsheet" catchtap="noop">
+    <view class="tct">{{teacherCard.orgName}} · 邀请你担任老师</view>
+    <view class="invcard" style="margin-top:24rpx">
+      <view class="invmeta">老师点开看到的是这张卡</view>
+      <view class="invname">加入 {{teacherCard.orgName}}</view>
+      <view class="invmeta">填姓名即可加入，之后由负责人分配班级</view>
+    </view>
+    <view class="mi" style="margin-top:20rpx;text-align:center">这张卡 30 天内有效，可反复发给多位老师。</view>
+    <button class="tcshare" open-type="share">发给老师</button>
+    <view class="tcclose" bindtap="closeTeacherCard">关闭</view>
+  </view>
+</view>
+
 <privacy-popup />
 </view>

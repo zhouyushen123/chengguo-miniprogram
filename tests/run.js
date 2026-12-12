@@ -34,6 +34,7 @@ const SUITES = [
   ['verify_pull.js', '云端拉取分页'],
   ['verify_invite.js', '邀请码加入'],
   ['verify_invite_card.js', '家长免码邀请卡'],
+  ['verify_teacher_card.js', '老师邀请卡（可反复用）'],
   ['verify_multi_org.js', '多机构与跨机构看孩子'],
   ['verify_mine_simple.js', '我的页简化（首屏 5 块）'],
   ['verify_owner_naming.js', '负责人命名链路'],

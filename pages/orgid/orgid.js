@@ -9,6 +9,7 @@ const sync = require('../../utils/sync');
 const theme = require('../../utils/theme');
 const apply = require('../../utils/apply');
 const invitesheet = require('../../utils/invitesheet');
+const teachercard = require('../../utils/teachercard');
 
 Page({
   data: {
@@ -17,7 +18,8 @@ Page({
     // 机构里的人数：负责人才关心，放在这儿而不是首屏（首屏只留学生/班级/课程）
     parentN: 0, teacherN: 0,
     orgs: [], curOrg: '', switching: false,
-    entries: []
+    entries: [],
+    teacherCard: null, teacherBusy: false
   },
   onShow() { theme.apply(this); this.refresh(); this.loadOrgs(); },
   refresh() {
@@ -107,7 +109,7 @@ Page({
     const k = e.currentTarget.dataset.k;
     if (k === 'addorg') { wx.navigateTo({ url: '/pages/join/join?add=1' }); return; }
     if (k === 'apply') { wx.navigateTo({ url: '/pages/apply/apply' }); return; }
-    if (k === 'invite') { invitesheet.open(); return; }
+    if (k === 'invite') { invitesheet.open(this); return; }
     if (k === 'web') { this.webAdmin(); return; }
   },
   /* ---------------- 电脑端后台 ----------------
@@ -182,5 +184,11 @@ Page({
         }
       }
     });
+  },
+  // 老师邀请卡：分享按钮走这里生成的小程序卡片，点开直接进 join 确认页
+  noop() {},
+  closeTeacherCard() { teachercard.close(this); },
+  onShareAppMessage() {
+    return teachercard.share(this) || { title: '橙果 · 让每一次进步都被看见', path: '/pages/index/index' };
   }
 });

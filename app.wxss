@@ -274,3 +274,15 @@ page {
 .req { color: var(--danger); margin-left: 6rpx; }
 /* 加粗行内文字：替代 WXML 不支持的 <b> 标签（BUG-004，全局统一口径） */
 .b { font-weight: 600; }
+
+/* 老师邀请卡分享弹层（我的 / 机构与身份页共用）：卡面复刻家长端收到的小程序卡片 */
+.tcmask { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+.tcsheet { width: 600rpx; max-width: 88vw; background: var(--card); border-radius: 28rpx; padding: 40rpx 36rpx; }
+.tcsheet .tct { font-size: 34rpx; font-weight: 700; text-align: center; color: var(--text); }
+.tcclose { margin-top: 20rpx; text-align: center; font-size: 26rpx; color: var(--muted); }
+.tcshare {
+  width: 100%; margin: 28rpx 0 0; padding: 24rpx 0; line-height: 1.4;
+  border: none; border-radius: 26rpx; font-size: 30rpx; font-weight: 600;
+  color: #fff; background: linear-gradient(135deg, var(--brand-a), var(--brand-b));
+}
+.tcshare::after { border: none; }

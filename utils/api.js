@@ -72,9 +72,11 @@ function myOrgs() {
  * 和邀请码同一条云函数、同样不走 syncOn 闸门：家长点卡片进来时还没绑机构。
  * 卡片链接里只有一个一次性 token，机构码和学号从头到尾只在服务端出现。
  */
-function cardCreate(sid, orgId) {
+function cardCreate(sid, orgId, role) {
   if (!cloudReady) return Promise.resolve({ ok: false, code: 'CLOUD_OFF', msg: '网络未就绪' });
-  return callFn('syncv2', { action: 'cardCreate', sid, orgId: String(orgId || '') })
+  const body = { action: 'cardCreate', sid, orgId: String(orgId || '') };
+  if (role) body.role = role;   // 'teacher' = 老师邀请卡（可反复用、不绑学生）
+  return callFn('syncv2', body)
     .catch(() => ({ ok: false, code: 'NET', msg: '网络不通，请重试' }));
 }
 function cardInfo(token) {

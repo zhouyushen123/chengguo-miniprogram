@@ -6,12 +6,13 @@
 const db = require('./db');
 const api = require('./api');
 const sync = require('./sync');
+const teachercard = require('./teachercard');
 
 const ROLES = ['parent', 'teacher', 'admin'];
-const NAMES = ['家长邀请码', '老师邀请码', '管理员邀请码'];
+const NAMES = ['家长邀请码', '老师邀请卡', '管理员邀请码'];
 const HINTS = [
   '家长填码 + 孩子学号即可加入，只能看自己孩子已发布的成果',
-  '老师填码 + 姓名即可加入，进来后你再给他分配班级',
+  '生成小程序卡片发给老师，点开填姓名即可加入，不用搜小程序',
   '管理员填码加入后可管理全机构（谨慎发放）'
 ];
 
@@ -56,14 +57,19 @@ function fetchCode(role) {
     .catch(() => { wx.hideLoading(); wx.showToast({ title: '生成失败，请检查网络', icon: 'none' }); });
 }
 
-// 直接发某一种码（页面已经分清要哪种时用）
-function openRole(role) { if (ROLES.indexOf(role) > -1) fetchCode(role); }
+// 直接发某一种（页面已经分清要哪种时用）。老师走卡片，不走邀请码。
+// page 必须有 onShareAppMessage + teacherCard 弹层（mine / orgid 都已接好）。
+function openRole(role, page) {
+  if (ROLES.indexOf(role) < 0) return;
+  if (role === 'teacher') { teachercard.create(page); return; }
+  fetchCode(role);
+}
 
-// 三种码里选一种
-function open() {
+// 三种里选一种
+function open(page) {
   wx.showActionSheet({
     itemList: NAMES,
-    success: r => openRole(ROLES[r.tapIndex])
+    success: r => openRole(ROLES[r.tapIndex], page)
   });
 }
 

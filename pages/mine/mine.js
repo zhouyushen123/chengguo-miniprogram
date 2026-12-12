@@ -1,6 +1,7 @@
 const db = require('../../utils/db');
 const theme = require('../../utils/theme');
 const invitesheet = require('../../utils/invitesheet');
+const teachercard = require('../../utils/teachercard');
 const fbu = require('../../utils/fbunread');
 
 // 「我的」首屏只回答三件事：我是谁（身份卡）、现在有多少东西（三个数字）、
@@ -18,7 +19,9 @@ Page({
     entries: [],
     // 家长端：我的孩子
     kids: [],
-    fbUnread: 0
+    fbUnread: 0,
+    // 老师邀请卡（分享弹层）
+    teacherCard: null, teacherBusy: false
   },
   onShow() { theme.apply(this); this.refresh(); this.loadFb(); },
   refresh() {
@@ -105,7 +108,7 @@ Page({
   tapEntry(e) {
     const k = e.currentTarget.dataset.k;
     if (k === 'feedback') { wx.navigateTo({ url: '/pages/feedback/feedback' }); return; }
-    if (k === 'invite') { invitesheet.open(); return; }
+    if (k === 'invite') { invitesheet.open(this); return; }
     if (k === 'setup') { wx.navigateTo({ url: '/pages/setup/setup' }); return; }
     if (k === 'join') { wx.navigateTo({ url: '/pages/join/join' }); return; }
   },
@@ -126,5 +129,11 @@ Page({
         confirmText: '知道了'
       })
     });
+  },
+  // 老师邀请卡：分享按钮走这里生成的小程序卡片，点开直接进 join 确认页
+  noop() {},
+  closeTeacherCard() { teachercard.close(this); },
+  onShareAppMessage() {
+    return teachercard.share(this) || { title: '橙果 · 让每一次进步都被看见', path: '/pages/index/index' };
   }
 });

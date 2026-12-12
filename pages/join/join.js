@@ -24,6 +24,7 @@ Page({
     orgName: '', role: '', roleLabel: '',
     // 卡片态：链接里只有 token，卡面三个名字由服务端反查后给
     card: '', cardLoading: false, cardOrg: '', cardCls: '', cardStu: '',
+    teacherInvite: false,   // 老师邀请卡：文案 Different，认领后提示等待分班
     // 同一个孩子确认：这个微信以前绑过的孩子和这张卡上的孩子对得上，停下来问一句
     sameShow: false, samePid: '', sameName: '', sameOrg: '', sameTarget: '',
     add: false,         // 从首页「再加一家机构」进来：加完不切走，问一句要不要切过去
@@ -71,9 +72,10 @@ Page({
         wx.redirectTo({ url: u });
         return;
       }
+      const isTeacher = r.role === 'teacher';
       this.setData({
         cardLoading: false, cardOrg: r.orgName || '该机构', cardCls: r.clsName || '',
-        cardStu: r.stuName || '孩子',
+        cardStu: r.stuName || '孩子', teacherInvite: isTeacher,
         // 已经有机构的人不该被"本机有数据"挡住 —— 他可能就是在两家都报了课的家长
         localBad: !sync.canJoin() && !sync.canAddOrg()
       });
@@ -104,7 +106,10 @@ Page({
         this.setData({ err: msg });
         return;
       }
-      wx.showToast({ title: '已加入 ' + (this.data.cardOrg || '该机构'), icon: 'success' });
+      wx.showToast({
+        title: this.data.teacherInvite ? '已加入，等负责人分配班级' : ('已加入 ' + (this.data.cardOrg || '该机构')),
+        icon: 'success'
+      });
       setTimeout(() => {
         // 直达卡：认领成功后直接进那条成果（免发卡直达的核心体验）；
         // 普通邀请卡回首页（tabBar），家长视角直接就是自家孩子的成果

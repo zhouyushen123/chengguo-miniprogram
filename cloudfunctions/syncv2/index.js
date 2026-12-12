@@ -36,6 +36,9 @@ const CARDS = 'invite_cards';
 const CARD_DAYS = 7;
 const CARD_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const CARD_RE = /^[a-z0-9]{12,20}$/;
+// 老师邀请卡：可反复使用的一张卡，谁点开都能以 teacher 身份加入（进来后再分班）。
+// 与家长卡（一人一卡、绑学号、一次性）分开，不复用 CARD_DAYS 的 7 天口径。
+const TEACHER_CARD_DAYS = 30;
 
 // 首次调用时集合还不存在（云数据库不会自动建表）→ 一个一个建，已存在就忽略。
 // 这样用户不用在控制台手工点十次，部署完直接用。
@@ -266,7 +269,10 @@ async function readCard(token) {
   const d = r && r.data;
   if (!d) return { err: { ok: false, code: 'NO_CARD', msg: '这张卡片不存在，请让老师重发' } };
   if (d.status === 'revoked') return { err: { ok: false, code: 'REVOKED', msg: '这张卡片已被老师作废，请让老师重发' } };
-  if ((Number(d.expiresAt) || 0) < Date.now()) return { err: { ok: false, code: 'EXPIRED', msg: '这张卡片已过 7 天有效期，请让老师重发' } };
+  if ((Number(d.expiresAt) || 0) < Date.now()) {
+    const days = d.role === 'teacher' ? TEACHER_CARD_DAYS : CARD_DAYS;
+    return { err: { ok: false, code: 'EXPIRED', msg: '这张卡片已过 ' + days + ' 天有效期，请让老师重发' } };
+  }
   return { d };
 }
 
@@ -512,6 +518,11 @@ exports.main = async (event) => {
     const got = await readCard(token);
     if (got.err) return got.err;
     const d = got.d;
+    // 老师卡可反复用：不写 status/usedBy，谁点开都是一张新邀请，不走下面的「已用过」拦截。
+    // 卡面只回机构名和 role，不回任何业务数据；role 让认领页知道该显示哪种文案。
+    if (d.role === 'teacher') {
+      return { ok: true, role: 'teacher', orgName: String(d.orgName || '该机构'), expiresAt: Number(d.expiresAt) || 0 };
+    }
     // 直达卡场景：本人领过的卡再点开（如从聊天记录里重进）不该报「已被确认过」——
     // 绑定关系还在，直接放行去成果页。只认 usedBy 是本人才放行，别人的已用卡仍是 USED。
     if (d.status !== 'unused') {
@@ -537,6 +548,16 @@ exports.main = async (event) => {
     if (got.err) return got.err;
     const d = got.d;
     if (d.status !== 'unused') return { ok: false, code: 'USED', msg: '这张卡片已被确认过，请让老师重发' };
+
+    // ---- 老师邀请卡：可反复用，谁点谁以 teacher 身份加入 ----
+    // 不走 kidsFor/SAME_KID（那是家长认孩子用的），也不消耗卡片状态。
+    // finishJoin 内部对已有成员就地更新，且 owner/admin 角色保持不变——负责人点自己的卡不会降级。
+    // clsIds 留空：进来后由负责人分配班级，与邀请码加入的老师口径一致。
+    if (d.role === 'teacher') {
+      const out = await finishJoin(d.orgId, 'teacher', OPENID, name, [], 'active');
+      if (!out.ok) return out;
+      return Object.assign({}, out, { role: 'teacher', reusable: true });
+    }
 
     // ---- 同一个孩子识别：必须放在消耗卡片之前 ----
     // 家长可能还要想一想；先把卡标成已用，他就再也确认不了了。
@@ -644,11 +665,39 @@ exports.main = async (event) => {
 
   // ---- 老师端发卡 / 作废（已绑定机构才可调，权限按成员表判） ----
   if (action === 'cardCreate') {
-    const sid = Number(event.sid) || 0;
-    if (!sid) return { ok: false, code: 'NO_STU', msg: '请先选择学生' };
+    // role='teacher'：老师邀请卡，不绑学生、谁点谁以 teacher 身份加入（进来后再分班）。
+    // 只有负责人/管理员能发——老师若也能发，等于能把任意微信提成同事，权限会扩散。
+    const role = event.role === 'teacher' ? 'teacher' : 'parent';
     const me = await memberOf(OPENID, orgId);
     if (!me) return { ok: false, code: 'NO_MEMBER', msg: '本账号不在该机构成员表里' };
     const isManager = me.role === 'owner' || me.role === 'admin';
+    if (role === 'teacher') {
+      if (!isManager) return { ok: false, code: 'FORBIDDEN', msg: '只有负责人或管理员能发老师邀请卡' };
+      const o = await db.collection('orgs').where({ id: orgId }).limit(1).get().catch(() => ({ data: [] }));
+      const orgName = (o.data[0] && o.data[0].name) || '';
+      await ensureCollections();
+      let token = '', expiresAt = 0;
+      for (let i = 0; i < 5; i++) {
+        const t = newCardToken();
+        const dup = await db.collection(CARDS).doc(t).get().catch(() => null);
+        if (dup && dup.data) continue;
+        const now = Date.now();
+        expiresAt = now + TEACHER_CARD_DAYS * 86400000;
+        // 与家长卡同集合，靠 role 区分；可反复用，故认领不写 usedBy/status。
+        // set 的 data 里绝不能带 _id（云端 -501007）。
+        await db.collection(CARDS).doc(t).set({ data: {
+          orgId, role: 'teacher', orgName,
+          expiresAt, status: 'unused',
+          by: OPENID, createdAt: now
+        } });
+        token = t;
+        break;
+      }
+      if (!token) return { ok: false, msg: '卡片生成失败，请重试' };
+      return { ok: true, token, role: 'teacher', orgName, expiresAt };
+    }
+    const sid = Number(event.sid) || 0;
+    if (!sid) return { ok: false, code: 'NO_STU', msg: '请先选择学生' };
     if (!isManager && me.role !== 'teacher') {
       return { ok: false, code: 'FORBIDDEN', msg: '没有发卡权限' };
     }

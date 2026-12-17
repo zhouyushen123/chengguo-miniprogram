@@ -84,4 +84,42 @@ function flatten(src, io) {
     .then(out => out || src);
 }
 
-module.exports = { flatten, needsFix, redraw, ORIENT_MAP };
+// 老师手动旋转：把图按 deg 顺时针重绘导出新图（90/180/270）。
+// 同样「只增强不阻断」：任何失败返回原路径，最坏是没转成，绝不会丢照片。
+function rotate(src, deg, io) {
+  const dep = io || liveIo;
+  const s = String(src || '');
+  const d = Number(deg) || 0;
+  const norm = ((d % 360) + 360) % 360;
+  if (!s || [90, 180, 270].indexOf(norm) < 0) return Promise.resolve(src);
+  if (!io && (typeof wx === 'undefined' || !wx.createOffscreenCanvas)) return Promise.resolve(src);
+  return Promise.resolve()
+    .then(() => dep.info(s))
+    .then(info => {
+      const w = Number(info && info.width) || 0, h = Number(info && info.height) || 0;
+      if (!w || !h) return '';
+      const swap = norm === 90 || norm === 270;
+      const cw = swap ? h : w, ch = swap ? w : h;
+      return Promise.resolve(dep.canvas(cw, ch)).then(c => {
+        const ctx = c.getContext('2d');
+        const img = c.createImage();
+        if (!ctx || !img) return '';
+        return new Promise((resolve, reject) => {
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('img load fail'));
+          img.src = s;
+        }).then(image => {
+          ctx.save();
+          ctx.translate(cw / 2, ch / 2);
+          ctx.rotate(norm * Math.PI / 180);
+          ctx.drawImage(image, -w / 2, -h / 2, w, h);
+          ctx.restore();
+          return dep.export(c);
+        });
+      }).catch(() => '');
+    })
+    .catch(() => '')
+    .then(out => out || s);
+}
+
+module.exports = { flatten, needsFix, redraw, rotate, ORIENT_MAP };

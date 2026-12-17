@@ -42,6 +42,13 @@
   border-radius: 50%; background: var(--mask); color: #fff;
   text-align: center; line-height: 40rpx; font-size: 28rpx;
 }
+/* 手动旋转按钮：与删除钮同款式，放左上角避免和删除打架 */
+.rt {
+  position: absolute; left: 10rpx; top: 10rpx; width: 44rpx; height: 44rpx;
+  border-radius: 50%; background: var(--mask); color: #fff;
+  text-align: center; line-height: 40rpx; font-size: 30rpx;
+}
+.rt.busy { opacity: 0.5; }
 .audiorow {
   display: flex; align-items: center; gap: 16rpx; background: var(--card);
   border: 2rpx solid var(--brand-border); border-radius: 18rpx; padding: 18rpx 22rpx; margin-top: 20rpx;

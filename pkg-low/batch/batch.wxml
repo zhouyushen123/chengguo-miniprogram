@@ -53,6 +53,7 @@
       <view class="ph" wx:for="{{photoCells}}" wx:key="p">
         <image src="{{item.p}}" mode="aspectFill" bindtap="openPhoto" data-i="{{item.i}}" bindlongpress="previewPoolPhoto" data-i="{{item.i}}" />
         <view class="pn {{item.n ? 'on' : ''}}" catchtap="openPhoto" data-i="{{item.i}}">{{item.n ? item.n + ' 人' : '待分配'}}</view>
+        <view class="rt {{rotating===item.i?'busy':''}}" catchtap="rotatePoolPhoto" data-i="{{item.i}}">⟳</view>
         <view class="rm" catchtap="rmPoolPhoto" data-i="{{item.i}}">×</view>
       </view>
     </view>

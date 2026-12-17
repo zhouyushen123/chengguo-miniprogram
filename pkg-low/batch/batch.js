@@ -14,6 +14,7 @@ const draft = require('../../utils/draft');
 const guide = require('../../utils/guide');
 const voice = require('../../utils/voice');
 const media = require('../../utils/media');
+const orient = require('../../utils/orient');   // 手动旋转：老师拍歪的照片点按钮转正
 const icons = require('../../utils/icons');
 const photocloud = require('../../utils/photocloud');
 // AI 入口显隐：与单条录入页共用 utils/flags 的一个开关（审核期间隐藏 AI 评语入口）
@@ -50,8 +51,8 @@ Page({
     tags: TAGS.map(x => x.t),
     aiBusy: false, aiProg: '', saving: false,
     total: 0, filled: 0, leaveCount: 0,
-    // 统一上传图片：照片池 + 渲染角标 + 全班共用开关
-    photos: [], photoCells: [], shared: false,
+    // 统一上传图片：照片池 + 渲染角标 + 全班共用开关（rotating=正在旋转的池下标，-1 空闲）
+    photos: [], photoCells: [], shared: false, rotating: -1,
     maxPhotos: MAX_POOL, unassigned: 0,
     // 分拣弹层：mode=photo 从一张照片进（勾学生）/ mode=stu 从学生行进（勾照片）
     sheet: false, sheetMode: '', sheetTitle: '', sheetPhoto: '',
@@ -198,6 +199,40 @@ Page({
   previewPoolPhoto(e) {
     const i = +e.currentTarget.dataset.i;
     wx.previewImage({ urls: this.data.photos, current: this.data.photos[i] });
+  },
+  // 手动旋转：池里某张点一下顺时针转 90°。学生行里引用的是池路径，
+  // 旋转后路径变了，必须把所有行里的旧路径同步替换，不然分配关系静默丢失。
+  // orient.rotate 失败返回原路径 + 转存失败不动原图，双重兜底保证不丢照片。
+  rotatePoolPhoto(e) {
+    const i = +e.currentTarget.dataset.i;
+    const old = this.data.photos[i];
+    if (!old || this.data.rotating > -1) return;
+    this.setData({ rotating: i });
+    wx.showLoading({ title: '旋转中', mask: true });
+    orient.rotate(old, 90).then(np => {
+      wx.hideLoading();
+      if (!np || np === old) {
+        this.setData({ rotating: -1 });
+        wx.showToast({ title: '这台手机转不动这张，可删掉重拍', icon: 'none' });
+        return;
+      }
+      // canvas 出图在临时目录，退出即被清理：必须重新转存用户目录才能进草稿
+      const p = media.persist(np, 'photo');
+      if (!p) {
+        this.setData({ rotating: -1 });
+        wx.showToast({ title: '没能保存旋转结果，原图未动', icon: 'none' });
+        return;
+      }
+      const photos = this.data.photos.map((x, k) => (k === i ? p : x));
+      const rows = this.data.rows.map(r => Object.assign({}, r, {
+        photos: (r.photos || []).map(x => (x === old ? p : x))
+      }));
+      this.setData({ photos, rows, rotating: -1 }, () => this._syncPhotos());
+      this._saveDraft();
+    }).catch(() => {
+      wx.hideLoading();
+      this.setData({ rotating: -1 });
+    });
   },
   toggleShared() {
     this.setData({ shared: !this.data.shared }, () => this._syncPhotos());

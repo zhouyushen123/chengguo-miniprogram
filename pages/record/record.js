@@ -4,6 +4,7 @@ const stt = require('../../utils/stt');
 const voice = require('../../utils/voice');
 const icons = require('../../utils/icons');
 const media = require('../../utils/media');
+const orient = require('../../utils/orient');   // 手动旋转：老师拍歪的照片点按钮转正
 const sec = require('../../utils/sec');
 const photocloud = require('../../utils/photocloud');
 const theme = require('../../utils/theme');
@@ -60,7 +61,7 @@ Page({
     lessonOpts: [], lessonIds: [0], lessonIdx: 0, canMakeLesson: false,
     lsnSheet: false, lsnForm: { date: '', title: '', content: '' },
     score: 85, tags: TAGS, tag: '',
-    note: '', photos: [], videos: [], audio: null, recording: false, recognizing: false, canSend: false,
+    note: '', photos: [], videos: [], audio: null, recording: false, recognizing: false, canSend: false, rotating: -1,
     // 成长报告槽位（选填）：阶段总结课才填；diagRows 是诊断项输入行（k 为稳定 key），
     // gain/focus/msg 直接存文本；repOpen 控制折叠区展开（有内容时自动展开）
     repOpen: false, diagRows: [], gain: '', focus: '', msg: '',
@@ -597,6 +598,40 @@ Page({
     this._saveDraft();
   },
   previewPhoto(e) { wx.previewImage({ urls: this.data.photos, current: this.data.photos[e.currentTarget.dataset.i] }); },
+  // 手动旋转：老师拍歪/横躺的照片点一下顺时针转 90°。
+  // orient.rotate 任何失败都返回原路径；这里再兜一层「转存失败不动原图」，
+  // 保证旋转永远不会弄丢照片——最坏就是没转成。
+  rotatePhoto(e) {
+    const i = e.currentTarget.dataset.i;
+    const old = this.data.photos[i];
+    if (!old || this.data.rotating > -1) return;
+    this.setData({ rotating: i });
+    wx.showLoading({ title: '旋转中', mask: true });
+    orient.rotate(old, 90).then(np => {
+      wx.hideLoading();
+      if (!np || np === old) {
+        this.setData({ rotating: -1 });
+        wx.showToast({ title: '这台手机转不动这张，可删掉重拍', icon: 'none' });
+        return;
+      }
+      // canvas 出图落在临时目录，退出即被清理：必须重新转存用户目录才能进草稿
+      const p = media.persist(np, 'photo');
+      if (!p) {
+        this.setData({ rotating: -1 });
+        wx.showToast({ title: '没能保存旋转结果，原图未动', icon: 'none' });
+        return;
+      }
+      const photos = this.data.photos.slice();
+      photos[i] = p;
+      this.setData({ photos, rotating: -1 }, () => {
+        this.refreshCan();
+        this._saveDraft();
+      });
+    }).catch(() => {
+      wx.hideLoading();
+      this.setData({ rotating: -1 });
+    });
+  },
   // 留言条麦克风：优先语音转文字（同声传译插件），识别结果写入留言可手动修改；
   // 插件不可用时降级为录音（MediaRecorder 等价物），语音作为附件随记录发送
   toggleRec() {

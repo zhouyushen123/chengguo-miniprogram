@@ -103,6 +103,77 @@ t('上传链路：api.uploadPhoto 必须在上传前调用 orient.flatten', () =
   assert.ok(body.indexOf('filePath: flat') > -1, '上传必须用拍平后的路径');
 });
 
+// ---- 手动旋转（老师点按钮转正） ----
+
+t('rotate：90° 成功 → 宽高互换、顺时针转、返回新路径', async () => {
+  const io = fakeIo();
+  const out = await orient.rotate('wxfile://a.jpg', 90, io);
+  assert.strictEqual(out, '/tmp/flat.jpg');
+  assert.deepStrictEqual(io.calls.canvas[0], [3024, 4032], '90° 旋转后画布宽高应互换');
+  assert.ok(Math.abs(io.calls.rotate - Math.PI / 2) < 1e-9, '应顺时针转 90°');
+  assert.deepStrictEqual(io.calls.draw, { x: -2016, y: -1512, dw: 4032, dh: 3024 });
+});
+
+t('rotate：180° 不换画布尺寸，转半圈', async () => {
+  const io = fakeIo();
+  await orient.rotate('wxfile://a.jpg', 180, io);
+  assert.deepStrictEqual(io.calls.canvas[0], [4032, 3024]);
+  assert.ok(Math.abs(io.calls.rotate - Math.PI) < 1e-9);
+});
+
+t('rotate：270° 宽高互换，等价顺时针三下', async () => {
+  const io = fakeIo();
+  await orient.rotate('wxfile://a.jpg', 270, io);
+  assert.deepStrictEqual(io.calls.canvas[0], [3024, 4032]);
+  assert.ok(Math.abs(io.calls.rotate - Math.PI * 1.5) < 1e-9);
+});
+
+t('rotate：非法角度（0/360/45）直接回原路径，不碰 canvas', async () => {
+  for (const deg of [0, 360, 45]) {
+    const io = fakeIo();
+    const out = await orient.rotate('wxfile://a.jpg', deg, io);
+    assert.strictEqual(out, 'wxfile://a.jpg', 'deg=' + deg);
+    assert.strictEqual(io.calls.canvas.length, 0);
+  }
+});
+
+t('rotate：-90° 归一化为 270°（逆时针一下 = 顺时针三下）', async () => {
+  const io = fakeIo();
+  const out = await orient.rotate('wxfile://a.jpg', -90, io);
+  assert.strictEqual(out, '/tmp/flat.jpg');
+  assert.ok(Math.abs(io.calls.rotate - Math.PI * 1.5) < 1e-9);
+});
+
+t('rotate：info / canvas / export 任何一环失败 → 回原路径（不丢照片）', async () => {
+  const a = await orient.rotate('wxfile://a.jpg', 90, fakeIo(undefined, { infoFail: true }));
+  assert.strictEqual(a, 'wxfile://a.jpg');
+  const b = await orient.rotate('wxfile://a.jpg', 90, fakeIo(undefined, { canvasFail: true }));
+  assert.strictEqual(b, 'wxfile://a.jpg');
+  const c = await orient.rotate('wxfile://a.jpg', 90, fakeIo(undefined, { exportFail: true }));
+  assert.strictEqual(c, 'wxfile://a.jpg');
+});
+
+t('页面链路：录入页与批量页必须接手动旋转，且转完重新转存', () => {
+  const rec = fs.readFileSync(path.join(ROOT, 'pages/record/record.js'), 'utf8');
+  assert.ok(/require\(['"]\.\.\/\.\.\/utils\/orient['"]\)/.test(rec), 'record.js 必须引入 orient');
+  assert.ok(rec.indexOf('rotatePhoto') > -1, '录入页必须有 rotatePhoto');
+  assert.ok(rec.indexOf('orient.rotate') > -1, '录入页旋转必须走 orient.rotate');
+  const bat = fs.readFileSync(path.join(ROOT, 'pkg-low/batch/batch.js'), 'utf8');
+  assert.ok(bat.indexOf('rotatePoolPhoto') > -1, '批量页必须有 rotatePoolPhoto');
+  assert.ok(bat.indexOf('orient.rotate') > -1, '批量页旋转必须走 orient.rotate');
+  // 学生行引用池路径：旋转换路径后必须同步替换行内引用，否则分配关系静默丢失
+  const fn = bat.slice(bat.indexOf('rotatePoolPhoto'), bat.indexOf('rotatePoolPhoto') + 2500);
+  assert.ok(/photos:\s*\(r\.photos\s*\|\|\s*\[\]\)\.map/.test(fn), '批量页旋转后必须同步替换学生行里的池路径');
+  // canvas 出图在临时目录，两页都必须重新 persist 才能进草稿
+  assert.ok(rec.slice(rec.indexOf('rotatePhoto')).indexOf('media.persist') > -1, '录入页旋转后必须重新转存');
+  assert.ok(bat.slice(bat.indexOf('rotatePoolPhoto')).indexOf('media.persist') > -1, '批量页旋转后必须重新转存');
+  // 两个 wxml 都要有旋转按钮
+  const recW = fs.readFileSync(path.join(ROOT, 'pages/record/record.wxml'), 'utf8');
+  const batW = fs.readFileSync(path.join(ROOT, 'pkg-low/batch/batch.wxml'), 'utf8');
+  assert.ok(recW.indexOf('rotatePhoto') > -1, '录入页 wxml 必须有旋转按钮');
+  assert.ok(batW.indexOf('rotatePoolPhoto') > -1, '批量页 wxml 必须有旋转按钮');
+});
+
 (async () => {
   let fail = 0;
   for (const [name, fn] of tests) {

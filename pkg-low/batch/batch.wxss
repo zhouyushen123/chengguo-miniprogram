@@ -73,6 +73,13 @@
   border-radius: 50%; background: var(--mask); color: #fff;
   text-align: center; line-height: 40rpx; font-size: 28rpx;
 }
+/* 手动旋转按钮：与删除钮同款式，放左上角；「待分配」角标在底部，不冲突 */
+.rt {
+  position: absolute; left: 10rpx; top: 10rpx; width: 44rpx; height: 44rpx;
+  border-radius: 50%; background: var(--mask); color: #fff;
+  text-align: center; line-height: 40rpx; font-size: 30rpx;
+}
+.rt.busy { opacity: 0.5; }
 .swrow { display: flex; align-items: center; gap: 16rpx; margin-top: 22rpx; }
 .sw {
   flex: none; width: 76rpx; height: 44rpx; border-radius: 999rpx;

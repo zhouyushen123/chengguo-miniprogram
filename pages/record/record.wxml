@@ -83,6 +83,7 @@
     <view class="photogrid" wx:if="{{photos.length}}">
       <view class="ph" wx:for="{{photos}}" wx:key="*this">
         <image src="{{item}}" mode="aspectFill" bindtap="previewPhoto" data-i="{{index}}" />
+        <view class="rt {{rotating===index?'busy':''}}" catchtap="rotatePhoto" data-i="{{index}}">⟳</view>
         <view class="rm" catchtap="rmPhoto" data-i="{{index}}">×</view>
       </view>
     </view>

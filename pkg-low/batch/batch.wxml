@@ -32,6 +32,12 @@
           <view class="bkpick">{{recDate}}</view>
         </picker>
       </view>
+      <view class="bkcell">
+        <view class="bklab">上课时刻</view>
+        <picker mode="time" value="{{recTime}}" bindchange="onTime">
+          <view class="bkpick">{{recTime}}</view>
+        </picker>
+      </view>
     </view>
   </view>
 

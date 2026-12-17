@@ -27,6 +27,8 @@ const MAX_FILE = 50 * 1024 * 1024;
 const uniq = arr => arr.filter((p, i) => p && arr.indexOf(p) === i);
 // 今天（本地时区 YYYY-MM-DD），与 schema.ymd 同格式
 const ymd = () => { const d = new Date(); const p = n => ('0' + n).slice(-2); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+// 当前时刻（HH:mm），补录自定义时刻的默认值
+const hhmm = () => { const d = new Date(); const p = n => ('0' + n).slice(-2); return p(d.getHours()) + ':' + p(d.getMinutes()); };
 
 // 评分五档与代表分，与单人录入页（pages/record）同一套口径
 const TAGS = [
@@ -44,7 +46,7 @@ Page({
     cls: null, sess: 1,
     // 补录：归入课次（默认本次，可选历史课次）+ 上课日期（默认今天）。
     // 数据层早已支持显式 session/date（recordSave 校验 1~当前课次），这里只是把口子露出来。
-    sessOpts: ['第1次课'], sessIdx: 0, recDate: '',
+    sessOpts: ['第1次课'], sessIdx: 0, recDate: '', recTime: '',
     rows: [], topic: '',
     // AI 评语入口显隐（false 时藏按钮，主题/评语的提示语也去掉 AI 字样）
     aiOn: AI_FEATURE_ON,
@@ -69,7 +71,7 @@ Page({
     // 课次选项：1~当前课次（数据层拒绝未来课次，选项不给选到）；默认落在当前课次
     const sessOpts = [];
     for (let i = 1; i <= sess; i++) sessOpts.push('第' + i + '次课' + (i === sess ? '（本次）' : ''));
-    this.setData({ cls: { id: cls.id, name: cls.name }, sess, sessOpts, sessIdx: sess - 1, recDate: ymd() });
+    this.setData({ cls: { id: cls.id, name: cls.name }, sess, sessOpts, sessIdx: sess - 1, recDate: ymd(), recTime: hhmm() });
     this._build(sess, q);
   },
   onShow() { theme.apply(this); this._count(); },
@@ -114,6 +116,7 @@ Page({
             topic: d.topic || '',
             sess: sessBack, sessIdx: sessBack - 1,
             recDate: d.recDate || this.data.recDate,
+            recTime: typeof d.recTime === 'string' ? d.recTime : this.data.recTime,
             photos: Array.isArray(d.photos) ? d.photos.slice(0, MAX_POOL) : [],
             shared: !!d.shared
           }, () => { this._syncPhotos(); this._count(); });
@@ -330,6 +333,7 @@ Page({
     this._saveDraft();
   },
   onDate(e) { this.setData({ recDate: e.detail.value }); this._saveDraft(); },
+  onTime(e) { this.setData({ recTime: e.detail.value }); this._saveDraft(); },
   // 长按学生行 = 标记/取消请假（请假的人本次不落库，结清时不算未录）
   toggleLeave(e) {
     const i = +e.currentTarget.dataset.i;
@@ -342,7 +346,7 @@ Page({
     // 照片池与分配关系一起进草稿：录到一半被打断，回来不用重选图、重分一遍
     draft.set(this.clsId, {
       rows: this.data.rows, topic: this.data.topic,
-      sess: this.data.sess, recDate: this.data.recDate,
+      sess: this.data.sess, recDate: this.data.recDate, recTime: this.data.recTime,
       photos: this.data.photos, shared: this.data.shared
     });
   },
@@ -441,7 +445,7 @@ Page({
     const items = rows.map((r, i) => ({
       cls: this.clsId, sid: r.id, score: r.score, tag: r.tag,
       note: r.note, course: r.course, courseId: r.courseId,
-      session: this.data.sess, date: this.data.recDate,
+      session: this.data.sess, date: this.data.recDate, time: this.data.recTime,
       photos: lists[i].slice(0, MAX_PER_STU)
     }));
     const clipped = lists.filter(a => a.length > MAX_PER_STU).length;
@@ -455,7 +459,7 @@ Page({
     const clipTip = clipped ? '（' + clipped + ' 人超过 ' + MAX_PER_STU + ' 张，只取前 ' + MAX_PER_STU + ' 张）' : '';
     wx.showModal({
       title: '保存第 ' + this.data.sess + ' 次课记录？',
-      content: '将为 ' + items.length + ' 名学生保存第 ' + this.data.sess + ' 次课（日期 ' + (this.data.recDate || ymd()) + '）'
+      content: '将为 ' + items.length + ' 名学生保存第 ' + this.data.sess + ' 次课（时间 ' + (this.data.recDate || ymd()) + (this.data.recTime ? ' ' + this.data.recTime : '') + '）'
         + leaveTip + photoTip + clipTip + '。',
       confirmText: '保存',
       success: res => {

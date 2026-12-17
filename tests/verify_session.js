@@ -4,7 +4,8 @@
 //   1. 节点由老师手动「结清」推进，不由自然日自动切换：
 //      同一节课两个老师分两天录，三状态/统计口径都按课次算，跨天不串课。
 //   2. 结清 = 发布本次未发布记录 + 课次 +1（一个事务）；不要求全员录完（请假/缺席略过）。
-//   3. 补录：录入可显式归入更早的课次；未来课次拒绝；编辑不改课次。
+//   3. 补录：录入可显式归入更早的课次；最多只能「新开」一节（当前+1，选中即推进班级课次）；
+//      跳两格以上拒绝；编辑不改课次。
 // 外加：v6→v7 迁移（老记录按「同班同一天 = 同一课」补算）与家长无权结清。
 const assert = require('assert');
 const fs = require('fs');
@@ -79,12 +80,18 @@ ok('空课次也能结清（这周没上课直接跳过）', () => {
   assert.strictEqual(out.session, 3);
   assert.strictEqual(out.sent, 0);
 });
-ok('补录上一课：结清到第 3 课后归入第 2 课合法、第 4 课拒绝', () => {
+ok('补录上一课合法；「新开」= 当前+1 放行并推进班级课次；跳两格拒绝', () => {
   const r2 = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 88, session: 2 }, false);
   assert.ok(r2.ok, r2.msg);
   assert.strictEqual(r2.record.session, 2);
-  const bad = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 88, session: 4 }, false);
-  assert.strictEqual(bad.ok, false, '未来课次必须拒绝');
+  // 新开：结清到第 3 课后允许归入第 4 课（一天连上两节不用先结清），班级课次随之推进到 4
+  const jump = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 88, session: 4 }, false);
+  assert.ok(jump.ok, jump.msg);
+  assert.strictEqual(jump.record.session, 4);
+  assert.strictEqual(t.db.classes.get(t.cls.id).session, 4, '开新课后班级课次必须推进');
+  // 只允许 +1：再往后跳（第 6 课）必须拒绝，防止统计口径悄悄错位
+  const bad = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 88, session: 6 }, false);
+  assert.strictEqual(bad.ok, false, '跳两格以上的课次必须拒绝');
   assert.ok(/课次/.test(bad.msg));
 });
 

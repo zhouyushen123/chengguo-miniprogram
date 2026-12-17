@@ -51,6 +51,8 @@ Page({
       const g = by[k];
       g.records.sort((a, b) => b.id - a.id);
       g.date = g.records.reduce((m, r) => (r.date > m ? r.date : m), g.records[0].date || '');
+      // 补录自定义时刻：取组内最新一条的时刻展示（老记录空串不显示）
+      g.time = g.records[0].time || '';
       g.clsName = db.classes.name(g.cid);
       return g;
     }).sort((a, b) => (a.date === b.date ? b.session - a.session : (a.date < b.date ? 1 : -1)));
@@ -82,7 +84,7 @@ Page({
     }
     const sessChips = isParent ? [] : groups.map(g => ({
       k: g.key, on: selKeys.indexOf(g.key) > -1,
-      n: g.clsName + ' · 第' + (g.session || 1) + '课' + (g.date ? ' ' + g.date.slice(5) : '') + (g.hasRep ? ' · 已填' : '')
+      n: g.clsName + ' · 第' + (g.session || 1) + '课' + (g.date ? ' ' + g.date.slice(5) : '') + (g.time ? ' ' + g.time : '') + (g.hasRep ? ' · 已填' : '')
     }));
     const sel = groups.filter(g => selKeys.indexOf(g.key) > -1);
 

@@ -30,7 +30,7 @@ const VERSION = 10;
 // 机构号、类型工具、审计字段在 schema-base.js（与 schema 同层，方向 base ← schema）
 const base = require('./schema-base');
 const { DEFAULT_ORG, FACTORY_ORG, ORG_CHARS, newOrgId, isFactoryOrg,
-  str, num, list, numList, txtList, metaObj, ymd, normDate, audit } = base;
+  str, num, list, numList, txtList, metaObj, ymd, normDate, normTime, audit } = base;
 
 // 评分五档（与录入页每档代表分对应，用于筛选与统计口径统一）
 const TAGS = ['待提高', '加油', '良好', '优秀', '最佳'];
@@ -288,6 +288,7 @@ function normalizeRecord(raw, orgId, stamp) {
     courseId: num(r.courseId, 0),
     course: str(r.course).trim(),
     date,
+    time: normTime(r.time),   // 上课时刻 HH:mm，补录自定义；脏值/缺省 = 空，家长端按发布时间展示
     score: num(r.score, 0),
     // 满分口径：默认 100（老记录升级自动补），只接受 1..1000 整数非法回落；没有它 "85/100" 与 "8.5/10" 在平均分里无法区分
     scoreScale: (function () {
@@ -308,8 +309,7 @@ function normalizeRecord(raw, orgId, stamp) {
     lessonId: num(r.lessonId, 0),
     tid: str(r.tid),        // 录入老师，用于"XX老师的课堂语音"
     demo: r.demo === true,
-    // AI 生成标识：评语由 AI 生成时置 true（深度合成合规），家长端挂「AI 生成」标签；只置不清，老数据自动 false
-    aiGen: r.aiGen === true,
+    aiGen: r.aiGen === true,   // 评语由 AI 生成时置 true（深度合成合规）；只置不清，老数据自动 false
     // 成长报告槽位（选填，阶段总结课才填）：诊断项/进步对比/下阶段重点/教师寄语；空值 = 未填，报告页跳过空区块
     diag: txtList(r.diag).slice(0, 3),
     gain: str(r.gain).trim(),
@@ -487,7 +487,7 @@ module.exports = {
   TAGS, LIMITS, RECORD_TYPES, ROLES, MEMBER_STATUS, ORG_STATUS,
   TERM_STATUS, CLASS_MODES, ENROLL_STATUS, LEDGER_TYPES: ledgerBook.LEDGER_TYPES, LESSON_STATUS: lesson.LESSON_STATUS, DEFAULT_TEMPLATES,
   SUBJECT_KINDS, SUBJECT_SEEDS, SUBJECT_KEYWORDS, KP_SOURCES,
-  str, num, list, numList, txtList, ymd, normDate,
+  str, num, list, numList, txtList, ymd, normDate, normTime,
   normalize, validate,
   normalizeOrg, normalizeMember,
   normalizeTerm, normalizeClass, normalizeCourse, normalizeClassCourse, normalizeStudent, normalizeEnrollment,

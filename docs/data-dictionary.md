@@ -373,7 +373,8 @@
 | `cid` | int | 班级 |
 | `courseId` | int | 课程 |
 | `course` | string | 课程名冗余（改名不改历史） |
-| `date` | string | 日期 YYYY-MM-DD（本地日，避免 UTC 偏一天） |
+| `date` | string | 日期 YYYY-MM-DD（本地日，避免 UTC 偏一天）；补录可自定义，不许晚于当天 |
+| `time` | string | 上课时刻 HH:mm（补录自定义；空 = 未填，按发布时间展示） |
 | `score` | int | 分数，口径见 scoreScale |
 | `scoreScale` | int | 满分口径，默认 100（V9 新增） |
 | `tag` | string | 五档：待提高/加油/良好/优秀/最佳 |

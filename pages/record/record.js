@@ -55,8 +55,10 @@ Page({
     hisCourses: [],
     // 未保存状态（C0-3 顶部状态条 + C0-2 退出拦截共用一个开关）
     unsaved: false,
-    // 补录切换：归入哪次课（默认本次）。只有班上已经结清过（sessMax>1）才出现
+    // 补录切换：归入哪次课（默认本次）。选项末尾恒有「新开」项，一天连上多节不用先结清
     sessMax: 1, sessOpts: ['第1次课'], sessIdx: 0,
+    // 上课时间（可自定义）：默认现在；补录改日期/时刻，日期上限今天（picker end + 数据层双拦）
+    recDate: '', recTime: '', todayStr: '',
     // 课程维度的课次（lessons）：选了有课次的课程才出现；0 = 不关联
     lessonOpts: [], lessonIds: [0], lessonIdx: 0, canMakeLesson: false,
     lsnSheet: false, lsnForm: { date: '', title: '', content: '' },
@@ -150,9 +152,18 @@ Page({
     if (pick.sent) wasSent = true;
     const sessOpts = [];
     for (let i = 1; i <= sessMax; i++) sessOpts.push('第' + i + '次课' + (i === sessMax ? '（本次）' : ''));
+    // 「新开」项只在新建态出现：编辑历史记录不许挪课次（数据层也会忽略编辑传的 session）
+    if (!rid) sessOpts.push('第' + (sessMax + 1) + '次课（新开）');
+    // 上课时间：新建默认现在；编辑带回记录原值（老记录没存时刻则留空 = 按发布时间展示）
+    const t0 = new Date();
+    const p2 = n => (n < 10 ? '0' : '') + n;
+    const todayStr = t0.getFullYear() + '-' + p2(t0.getMonth() + 1) + '-' + p2(t0.getDate());
     this.setData({
       clsId, students, courses, courseIdx: ci, hisCourses,
       sessMax, sessOpts, sessIdx: sess - 1,
+      todayStr,
+      recDate: rec ? (rec.date || todayStr) : todayStr,
+      recTime: rec ? (rec.time || '') : (p2(t0.getHours()) + ':' + p2(t0.getMinutes())),
       over45: students.length > 45,
       course: courses[ci] ? courses[ci].name : pick.course || '',
       // 0 分也是合法分数，不能用 || 兜底成 85
@@ -194,6 +205,7 @@ Page({
               photos: (d.photos || []).slice(), videos: (d.videos || []).slice(),
               audio: d.audio || null, course: d.course || self.data.course,
               courseIdx: ci2 > -1 ? ci2 : self.data.courseIdx,
+              recDate: d.date || self.data.recDate, recTime: d.time || self.data.recTime,
               sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx
             }, () => {
               self._loadRep(d.diag, d.gain, d.focus, d.msg);   // 报告槽位随草稿恢复（有值自动展开）
@@ -339,6 +351,9 @@ Page({
   },
   // 归入课次（补录用）：默认本次，可改选更早的课
   onSess(e) { this.setData({ sessIdx: +e.detail.value }); this._saveDraft(); },
+  // 上课日期/时刻（补录自定义）：日期选择器 end 已限今天，数据层再拦一道未来值
+  onRecDate(e) { this.setData({ recDate: e.detail.value || '' }); this._saveDraft(); },
+  onRecTime(e) { this.setData({ recTime: e.detail.value || '' }); this._saveDraft(); },
   onNote(e) { this.setData({ note: e.detail.value }); this.refreshCan(); this._saveDraft(); },
 
   /* ================= 成长报告（选填折叠区） ================= */
@@ -738,6 +753,8 @@ Page({
       audio: c.audio || null, course: c.course || '',
       // 成长报告槽位：随草稿分槽进出（空数组/空串表示没填，恢复时不展开）
       diag: this._diagValues(), gain: c.gain || '', focus: c.focus || '', msg: c.msg || '',
+      // 上课时间随草稿走：恢复补录时不用重选日期时刻
+      date: c.recDate || '', time: c.recTime || '',
       sess: c.sessIdx + 1
     }, 'rec', slot);
     if (this._draftSlot !== null && this._draftSlot !== undefined && this._draftSlot !== slot) {
@@ -796,8 +813,11 @@ Page({
       gain: String(this.data.gain || '').trim(),
       focus: String(this.data.focus || '').trim(),
       msg: String(this.data.msg || '').trim(),
-      // 归入课次：默认本次；补录时是老师改选的那一课（编辑记录时数据层会忽略它，保留原课次）
+      // 归入课次：默认本次；补录时是老师改选的那一课；选「新开」项 = 当前课次+1（数据层同步推进班级课次）
       session: this.data.sessIdx + 1,
+      // 上课时间（可自定义）：日期恒传（数据层拦未来值），时刻恒传（含空串，编辑时才能清掉）
+      date: this.data.recDate || undefined,
+      time: this.data.recTime || '',
       // 关联课次（课程维度）：只在新建时传，编辑保持原关联
       lessonId: this.data.editing ? undefined : (this.data.lessonIds[this.data.lessonIdx] || 0)
     };

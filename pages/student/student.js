@@ -116,6 +116,8 @@ Page({
         clsName: r.clsName || db.classes.name(r.cid),
         orgName: r.orgName || '',
         tcls: tagCls(r.tag), pcnt: (r.photos || []).length, snip, sess: r.session || 0,
+        // 补录自定义的时刻：随记录走（老记录空串不显示）
+        time: r.time || '',
         canEdit: db.auth.can('record.update', { record: r }),
         canDel: db.auth.can('record.delete', { record: r })
       });

@@ -112,15 +112,23 @@ function recordSave(pick, send) {
     return (inCls || all[0] || {}).id || 0;
   })();
 
-  // 课次：新建时默认归入班级当前课次；补录（隔天补上一课）可显式传更早的课次。
-  // 只允许 1 ~ 当前课次：传未来课次/0/负数都拒绝，不静默回落——
-  // 静默归错课次会让「本次录入」的统计悄悄失真，比直接报错难发现得多。
+  // 课次：新建时默认归入班级当前课次；补录（隔天补上一课）可显式传更早的课次；
+  // 也允许「开新一次课」= 当前课次 + 1（一天连上两节、还没来得及结清的场景），
+  // 选中后班级课次同步推进到该值（见下方 pushSaved 后的推进逻辑），不允许跳两格以上——
+  // 跳号太远会让「本次录入」的统计和结清发布范围悄悄错位，比直接报错难发现得多。
   let sess = cls.session;
   if (!rid && p.session !== undefined && p.session !== null && p.session !== '') {
     const s = Number(p.session);
-    if (!(s >= 1 && s <= cls.session)) return { ok: false, msg: '归入课次不合法' };
+    if (!(s >= 1 && s <= cls.session + 1)) return { ok: false, msg: '归入课次不合法' };
     sess = s;
   }
+
+  // 上课日期（补录自定义）：合法才采用；晚于今天的一律拒绝——没上的课不该提前记，
+  // 静默收下会让家长端时间线和课时流水对不上。
+  const pd = schema.normDate(p.date);
+  if (pd && pd > schema.ymd()) return { ok: false, msg: '上课日期不能晚于今天' };
+  // 上课时刻（HH:mm，补录自定义）：页面恒传（含空串），编辑时才能清空；
+  // 非法值 normalizeRecord 白名单回落空串 = 按发布时间展示，不会把脏值写进库。
 
   // 关联课次（lessons）：新建时可选；编辑不改（与 session 同哲学：编辑历史记录不能悄悄挪课）。
   // 0 = 不关联，是合法值（千万别当成"课次不存在"拦掉，否则每条不带课次的记录都存不了）。
@@ -147,6 +155,8 @@ function recordSave(pick, send) {
   };
   // AI 生成标识：页面传 aiGen=true 时落库（normalizeRecord 白名单里的字段，编辑时不传则保留原值）
   if (p.aiGen === true) base.aiGen = true;
+  // 上课时刻：页面每次都传（含空值），编辑时才能清空；非法值由 normalizeRecord 回落空串
+  if (p.time !== undefined) base.time = p.time;
   // 成长报告槽位（diag/gain/focus/msg，选填）：页面每次都传（含空值），编辑时才能清空；
   // 未传的调用方（批量入口/老代码）不覆盖原值。normalizeRecord 白名单负责缺省与清洗。
   if (p.diag !== undefined) base.diag = p.diag;
@@ -157,7 +167,7 @@ function recordSave(pick, send) {
   if (rid) {
     const r = oc('records').find(y => y.id === rid);
     // 没显式传日期时保留原日期：编辑一条上周的记录不能把它改到今天
-    const date = schema.normDate(p.date) || r.date;
+    const date = pd || r.date;
     // 编辑不改课次：base.session 是"新建默认值"，编辑时必须显式压回原记录的课次，
     // 否则老师改一条历史记录的分数，它就从第 1 课跳到当前课次去了
     const next = schema.normalizeRecord(Object.assign({}, r, base, { date, session: r.session }), org(), now());
@@ -185,7 +195,7 @@ function recordSave(pick, send) {
 
   const e = schema.normalizeRecord(Object.assign({}, base, {
     tid: core.meta().me || '',
-    date: schema.normDate(p.date) || schema.ymd(),
+    date: pd || schema.ymd(),
     lessonId
   }), org(), now());
   const ev = schema.validate('record', e);
@@ -193,6 +203,17 @@ function recordSave(pick, send) {
   e.id = core.nextId();
   e.createdAt = now(); e.updatedAt = now();
   if (!pushSaved('records', e)) return { ok: false, msg: core.SAVE_FAIL };
+  // 「开新一次课」：记录归入的课次超过班级当前值时，把班级课次推进到它。
+  // 推进只改号不发布——发布仍走结清/发布按钮；sessionSettle 那边已放宽为
+  // 「发布 ≤ 当前课次的全部未发记录」，跳号不会把前面的课次记录落下。
+  if (sess > cls.session) {
+    const prevSess = cls.session;
+    cls.session = sess; cls.updatedAt = now();
+    if (!core.persist('classes')) {
+      cls.session = prevSess;   // 落盘失败回滚课次号，记录留在库里但课次不前跳
+      return { ok: false, msg: core.SAVE_FAIL };
+    }
+  }
   // 结转制班级：每录一节 = 消 1 课时（编辑不重复消课）
   const hr = enrollments.consumeHours(e);
   if (hr && hr.ok === false) return { ok: true, rid: e.id, record: e, warn: hr.msg };
@@ -212,8 +233,11 @@ function sessionSettle(clsId) {
   const sTerm = cls.termId ? oc('terms').find(x => x.id === cls.termId) : null;
   if (sTerm && sTerm.status === 'archived') return { ok: false, msg: '该学期已归档，班级已封存，课次不能再推进' };
   const cur = Math.max(1, Number(cls.session) || 1);
+  // 发布范围是「≤ 当前课次」的全部未发记录，不只是 === cur：
+  // 开新一次课（跳号）后，前一次课的记录可能还没发——结清时一并带走，
+  // 不然跳过号的课次记录会被永远留在「已录入未发布」里（对账时凭空少一节）。
   const ids = oc('records')
-    .filter(r => r.cid === cid && !r.removed && r.session === cur && !r.sent)
+    .filter(r => r.cid === cid && !r.removed && r.session >= 1 && r.session <= cur && !r.sent)
     .map(r => r.id);
   return core.tx(() => {
     const out = recordMarkSent(ids);

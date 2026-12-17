@@ -192,7 +192,8 @@ records,课堂记录,本机 + 云端,sid,int,学生,是
 records,课堂记录,本机 + 云端,cid,int,班级,是
 records,课堂记录,本机 + 云端,courseId,int,课程,是
 records,课堂记录,本机 + 云端,course,string,课程名冗余（改名不改历史）,是
-records,课堂记录,本机 + 云端,date,string,日期 YYYY-MM-DD（本地日，避免 UTC 偏一天）,是
+records,课堂记录,本机 + 云端,date,string,日期 YYYY-MM-DD（本地日，避免 UTC 偏一天）；补录可自定义，不许晚于当天,是
+records,课堂记录,本机 + 云端,time,string,上课时刻 HH:mm（补录自定义；空 = 未填，按发布时间展示）,是
 records,课堂记录,本机 + 云端,score,int,分数，口径见 scoreScale,是
 records,课堂记录,本机 + 云端,scoreScale,int,满分口径，默认 100（V9 新增）,是
 records,课堂记录,本机 + 云端,tag,string,五档：待提高/加油/良好/优秀/最佳,是

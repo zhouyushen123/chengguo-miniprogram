@@ -54,6 +54,14 @@ function normDate(v) {
   return m ? m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]) : '';
 }
 
+// 统一时刻格式 HH:mm（补录时可自定义到几点几分；脏值一律回落空串 = 按发布时间显示）
+function normTime(v) {
+  const m = str(v).trim().match(/^(\d{1,2})[:：.](\d{1,2})$/);
+  if (!m) return '';
+  const h = +m[1], mi = +m[2];
+  return (h >= 0 && h <= 23 && mi >= 0 && mi <= 59) ? pad2(h) + ':' + pad2(mi) : '';
+}
+
 // 公共审计字段：所有实体强制携带
 //
 // 【orgId 必须听调用方的】领域层新建时都传 org()（当前机构号）。这里以前写死回落
@@ -81,5 +89,5 @@ function audit(raw, orgId, stamp) {
 
 module.exports = {
   DEFAULT_ORG, FACTORY_ORG, ORG_CHARS, newOrgId, isFactoryOrg,
-  str, num, list, numList, txtList, metaObj, pad2, ymd, normDate, audit
+  str, num, list, numList, txtList, metaObj, pad2, ymd, normDate, normTime, audit
 };

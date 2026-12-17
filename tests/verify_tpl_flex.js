@@ -133,6 +133,39 @@ function collsOfMgr(idx) {
   return m[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
 }
 
+/* ---------- 恢复路径重复（2026-12-17 真机实锤的 bug） ---------- */
+t('收编去重：恢复路径（先pull后收编）同 id 骨架行不再变成重复模板', () => {
+  const s = setup();
+  const stamp = Date.now();
+  // 模拟恢复路径：本机还在出厂号 org1（骨架在此），云端机构已拉回同 id 模板（内容较新）
+  const realOrg = 'orgtestabcde';
+  s.db.real().templates.push({
+    id: 1, name: '示例·课堂表现', options: ['云端份'], sort: 0,
+    orgId: realOrg, createdAt: stamp, updatedAt: stamp + 10000, removed: false
+  });
+  s.db.patchMeta({ orgId: realOrg });
+  s.db.adoptFactoryRows(realOrg);   // syncNow 恢复路径 pull 之后的那一步
+  const ones = s.db.templates.list().filter(x => x.id === 1);
+  assert.strictEqual(ones.length, 1, '同 id 只能留一份，实际 ' + ones.length);
+  assert.strictEqual(ones[0].options[0], '云端份', 'updatedAt 新的云端份应留下');
+  assert.ok(s.db.templates.list().every(x => x.id !== 1 || x.orgId === realOrg), '收编后不应残留出厂号行');
+});
+
+t('存量自愈：同机构同 id 重复行被清理，updatedAt 新者留', () => {
+  const s = setup();
+  const orgId = s.db.real().meta.orgId;
+  const stamp = Date.now();
+  s.db.real().templates.push({
+    id: 1, name: '重复副本', options: [], sort: 9,
+    orgId, createdAt: stamp, updatedAt: stamp + 5000, removed: false
+  });
+  const n = s.db.dedupeIds();
+  assert.ok(n.removed >= 1, '至少清掉一条');
+  const ones = s.db.templates.list().filter(x => x.id === 1);
+  assert.strictEqual(ones.length, 1, '去重后只剩一份');
+  assert.strictEqual(ones[0].name, '重复副本', 'updatedAt 新者应留下');
+});
+
 /* ---------- 运行 ---------- */
 (async () => {
   let pass = 0, fail = 0;

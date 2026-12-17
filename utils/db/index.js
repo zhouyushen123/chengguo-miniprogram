@@ -92,7 +92,8 @@ const db = {
   // 半坏档自救：机构在、成员表空 → 到处「请先登录」。遇到写被拦时可先修身份再重试一次
   repairIdentity: factory.repairIdentity,
   integrity: maintenance.integrity, integrityGroups: maintenance.integrityGroups, repairLinks: maintenance.repairLinks,  // 引用完整性
-  adoptFactoryRows: maintenance.adoptFactoryRows,   // 骨架收编：登录前用出厂号建的行跟着换机构号
+  adoptFactoryRows: maintenance.adoptFactoryRows,   // 骨架收编：登录前用出厂号建的行跟着换机构号（收编时同 id 二选一）
+  dedupeIds: maintenance.dedupeIds,                 // 同机构同 id 重复行：updatedAt 新者留（启动自愈 + 恢复路径兜底）
   dedupeBindings: maintenance.dedupeBindings,       // 同一微信多条成员关系：留一条，其余进回收站
   // 原始条数：每张表「总条数 / 当前机构条数」。数据"看着少了"时用它分辨是丢了还是身份不对
   rawCounts: () => {

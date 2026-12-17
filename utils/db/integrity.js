@@ -258,22 +258,79 @@ function integrityGroups() {
 // 出厂那行留着无害；改它的 id 会牵连 ownerId 引用，不值得。
 // 【幂等】收编后行上不再有出厂号，重复调用是空操作。
 function adoptFactoryRows(newOrgId) {
-  const n = { rows: 0, colls: [] };
+  const n = { rows: 0, colls: [], deduped: 0 };
   if (core.isReadOnly()) return n;
   if (!newOrgId || schema.isFactoryOrg(newOrgId)) return n;
   const touched = {};
   entities.ALL_COLLS.forEach(name => {
     if (name === 'orgs') return;
-    (core.coll(name) || []).forEach(d => {
+    const list = core.coll(name) || [];
+    // 【恢复路径去重】换机/清空后重新绑定机构走「先 pull 后收编」：收编前本机骨架行
+    // 还挂在出厂号下，pull 按（机构号,id）合并不掉它们；收编若只改 orgId，就会和
+    // 云端拉回的同 id 行并存——模板页同一维度出现两次（2026-12-17 真机实锤）。
+    // 所以收编前先看目标机构是否已有同 id 行：有则二选一（updatedAt 新者胜），
+    // 败者物理移除——软删墓碑会把云端活行顶掉，等于删光机构配置，绝对不行。
+    const have = {};
+    list.forEach(d => {
+      if (d && String(d.orgId) === String(newOrgId) && d.id !== undefined) have[String(d.id)] = d;
+    });
+    const drop = [];
+    list.forEach(d => {
       if (!d || !schema.isFactoryOrg(d.orgId)) return;
+      const ex = have[String(d.id)];
+      if (ex) {
+        if ((Number(d.updatedAt) || 0) > (Number(ex.updatedAt) || 0)) {
+          // 出厂行更新（离线改过骨架）：内容搬进目标行的槽位，机构号保持目标值
+          const keepOrg = ex.orgId;
+          Object.keys(ex).forEach(k => delete ex[k]);
+          Object.assign(ex, d, { orgId: keepOrg });
+        }
+        drop.push(d);
+        n.deduped++;
+        touched[name] = 1;
+        return;
+      }
       d.orgId = newOrgId;
       d.updatedAt = now();
       n.rows++;
       touched[name] = 1;
     });
+    drop.forEach(d => { const i = list.indexOf(d); if (i > -1) list.splice(i, 1); });
   });
   n.colls = Object.keys(touched);
-  if (n.rows) n.colls.forEach(core.persist);
+  if (n.rows || n.deduped) n.colls.forEach(core.persist);
+  return n;
+}
+
+// 同机构同 id 的重复行清理（存量自愈）：正常数据里 id 唯一，重复只可能是
+// 修复前的「先 pull 后收编」留下的——同一逻辑行的两份副本。updatedAt 新者留，
+// 其余物理移除（软删会顶掉云端活行）。跨机构同 id 是合法的（id 只在机构内唯一）。
+function dedupeIds() {
+  const n = { removed: 0, colls: [] };
+  if (core.isReadOnly()) return n;
+  entities.ALL_COLLS.forEach(name => {
+    if (name === 'orgs') return;   // orgs 的 id 就是机构号，天然唯一
+    const list = core.coll(name) || [];
+    const seen = {};
+    const drop = [];
+    list.forEach(d => {
+      if (!d || d.id === undefined) return;
+      const k = String(d.orgId || '') + '\u0000' + String(d.id);
+      const prev = seen[k];
+      if (!prev) { seen[k] = d; return; }
+      // 留 updatedAt 新的那份；并列时留先见到的（通常是云端/已推上云的那份）
+      const keep = ((Number(d.updatedAt) || 0) > (Number(prev.updatedAt) || 0)) ? d : prev;
+      const lose = keep === d ? prev : d;
+      seen[k] = keep;
+      drop.push(lose);
+    });
+    if (drop.length) {
+      drop.forEach(d => { const i = list.indexOf(d); if (i > -1) list.splice(i, 1); });
+      core.persist(name);
+      n.removed += drop.length;
+      n.colls.push(name);
+    }
+  });
   return n;
 }
 
@@ -349,4 +406,4 @@ function dedupeBindings() {
   return n;
 }
 
-module.exports = { integrity, repairLinks, integrityGroups, adoptFactoryRows, dedupeBindings };
+module.exports = { integrity, repairLinks, integrityGroups, adoptFactoryRows, dedupeIds, dedupeBindings };

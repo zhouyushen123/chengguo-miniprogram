@@ -76,7 +76,8 @@ function init() {
     if (hadDemo || purged) ensureDemo();
     const repaired = repairRefs();
     const linked = integrity.repairLinks();   // 关系表与三处外键的悬空行：启动即修
-    const adopted = integrity.adoptFactoryRows(org());  // 登录前用出厂号建的骨架：收编到当前机构
+    const dedupIds = integrity.dedupeIds();   // 同机构同 id 重复行（旧版"先pull后收编"遗留）：物理去重
+    const adopted = integrity.adoptFactoryRows(org());  // 登录前用出厂号建的骨架：收编到当前机构（收编时同 id 二选一）
     const deduped = integrity.dedupeBindings();  // 同一微信多条成员关系：留一条，其余进回收站
     const mediaFixed = repairMedia();
     // 一次性补标：v9 新加的学科/知识点。"已升级但种子只在本地"的旧设备靠这个戳补推一次，
@@ -88,7 +89,7 @@ function init() {
     const regrew = markRegrown(beforeCount);   // 迁移新增的行为什么必须标脏，见 markRegrown
     resolveMode(purged);                 // 该进演示还是回真实机构
     const linkedFixed = (linked.bindings + linked.dupBind + linked.records + linked.members + linked.students) > 0;
-    if (changed || purged || repaired || mediaFixed || regrew || linkedFixed || adopted.rows || deduped.rows || deduped.renamed) core.flushAll();
+    if (changed || purged || repaired || mediaFixed || regrew || linkedFixed || adopted.rows || adopted.deduped || dedupIds.removed || deduped.rows || deduped.renamed) core.flushAll();
 
     if (snapRestored) {
       // 恢复出来的数据必须立刻落盘，否则磁盘上还是那份缺了片的旧数据，
@@ -495,5 +496,5 @@ module.exports = {
   mediaRefs,
   init, status, normalizeAll, repairRefs, repairMedia, restoreSnapshot,
   integrity: integrity.integrity, repairLinks: integrity.repairLinks, integrityGroups: integrity.integrityGroups,
-  adoptFactoryRows: integrity.adoptFactoryRows, dedupeBindings: integrity.dedupeBindings, buildDemoData, ensureDemo, purgeSeed, resolveMode, demo: demoApi, merge
+  adoptFactoryRows: integrity.adoptFactoryRows, dedupeIds: integrity.dedupeIds, dedupeBindings: integrity.dedupeBindings, buildDemoData, ensureDemo, purgeSeed, resolveMode, demo: demoApi, merge
 };

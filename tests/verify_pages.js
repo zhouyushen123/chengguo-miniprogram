@@ -461,9 +461,9 @@ ok('归档学期的班级不再出现在录入页班级列表', () => {
 
 console.log('\n【模板页：增删改选项】');
 const tpls = loadPage('pkg-low/tpls/tpls.js');
-ok('渲染 5 个维度', () => {
+ok('渲染种子维度（2026-12 起只留 1 条示例）', () => {
   tpls.onLoad({ mode: 'select' });
-  assert.strictEqual(tpls.data.groups.length, 5);
+  assert.strictEqual(tpls.data.groups.length, 1);
   assert.ok(tpls.data.groups[0].id > 0);
   assert.ok(tpls.data.groups[0].opts.length > 0);
 });

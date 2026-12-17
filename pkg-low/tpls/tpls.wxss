@@ -9,6 +9,7 @@
 .mini.del .tico { width: 26rpx; height: 26rpx; }
 .mini.mic { background: var(--brand-soft); color: var(--brand); }
 .mini.add { background: var(--brand-soft); color: var(--brand); }
+.addtplrow { display: flex; align-items: center; justify-content: center; gap: 10rpx; color: var(--brand); font-size: 27rpx; padding: 26rpx 0; }
 .opt { display: flex; align-items: center; gap: 14rpx; margin-bottom: 12rpx; }
 .optmain { flex: 1; font-size: 27rpx; padding: 18rpx 24rpx; border-radius: 20rpx; background: var(--bg); border: 2rpx solid var(--line-2); color: var(--text-2); }
 .optmain.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }

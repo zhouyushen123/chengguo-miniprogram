@@ -116,9 +116,10 @@ ok('T1a 老师登录：身份是老师，不是管理员（R-01）', () => {
 
 ok('T1b 能力清单：该给的给，不该给的一律不给（R-01）', () => {
   const ab = db.auth.abilities();
-  ['student.write', 'record.create', 'record.update', 'record.delete', 'record.send', 'profile.write']
+  ['student.write', 'record.create', 'record.update', 'record.delete', 'record.send', 'profile.write', 'template.write']
     .forEach(k => assert.strictEqual(ab[k], true, '老师应有 ' + k));
-  ['org.manage', 'member.manage', 'term.manage', 'class.write', 'course.write', 'template.write']
+  // template.write 2026-12 放宽给老师：学科差异大，模板维度由老师自己增删（机构共用）
+  ['org.manage', 'member.manage', 'term.manage', 'class.write', 'course.write']
     .forEach(k => assert.strictEqual(ab[k], false, '老师不应有 ' + k));
   // 拒绝文案要能直接给用户看，不能让老师看到「无权操作」这种不知所云的话
   assert.strictEqual(db.auth.denyReason('class.write'), '该操作需要管理员权限');
@@ -296,12 +297,12 @@ ok('T6a 改机构名：拦，文案是「该操作需要管理员权限」（R-0
   assert.strictEqual(r.msg, '该操作需要管理员权限');
 });
 
-ok('T6b 建成员/学期/班级/课程/模板：逐个拦（R-01）', () => {
+ok('T6b 建成员/学期/班级/课程：逐个拦（R-01）', () => {
   assert.ok(!db.members.create({ role: 'teacher', name: '老师自己拉的人' }).ok, '不应能建成员');
   assert.ok(!db.terms.create({ name: '偷偷加的学期', startDate: '2026-01-01', endDate: '2026-06-30' }).ok, '不应能建学期');
   assert.ok(!db.classes.create({ name: '偷偷加的班', termId: ids.termId }).ok, '不应能建班级');
   assert.ok(!db.courses.create({ name: '偷偷加的课', clsId: ids.clsA }).ok, '不应能建课程');
-  assert.ok(!db.templates.create({ title: '偷偷加的模板' }).ok, '不应能建模板');
+  // 模板 2026-12 起放开给老师（学科差异大，维度自己加），不再属于管理级拦截
 });
 
 ok('T6c 改本班班级信息：拦（班级管理属管理级）', () => {

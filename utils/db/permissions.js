@@ -45,7 +45,9 @@ const ACTIONS = {
   'record.update':  { roles: ['owner', 'admin', 'teacher'], scoped: true, own: true },
   'record.delete':  { roles: ['owner', 'admin', 'teacher'], scoped: true, own: true },
   'record.send':    { roles: ['owner', 'admin', 'teacher'], scoped: true },
-  'template.write': { roles: ['owner', 'admin'] },
+  // 模板：机构共用话术，但学科差异大——老师也能加自己学科的维度（2026-12 放宽，
+  // 云端 syncv2 的写白名单已同步放开 templates 给老师，verify_server_guard 双向校验）
+  'template.write': { roles: ['owner', 'admin', 'teacher'] },
   // 课时账务（D1/D3）：开账/调课时/缴费/转班都是钱和账的事，负责人与管理员专属；
   // 老师不碰钱，但能看到自己班的课时账与流水（fee.read 的可见性由 canSeeFee 另行收紧为不见金额）
   'fee.manage':     { roles: ['owner', 'admin'] },

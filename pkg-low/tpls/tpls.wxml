@@ -46,6 +46,8 @@
   <view class="card" wx:for="{{groups}}" wx:key="i">
     <view class="dimhead">
       <view class="dimname">{{item.n}}<text class="mi"> · {{item.opts.length}}项</text></view>
+      <view wx:if="{{canEdit}}" class="mini" bindtap="renameTpl" data-i="{{item.i}}"><image class="tico" src="{{icoEdit}}" mode="aspectFit" /></view>
+      <view wx:if="{{canEdit}}" class="mini del" bindtap="delTpl" data-i="{{item.i}}"><image class="tico" src="{{icoClose}}" mode="aspectFit" /></view>
       <view wx:if="{{canEdit}}" class="mini mic" bindtap="voiceOpt" data-i="{{item.i}}"><image class="tico" src="{{icoMic}}" mode="aspectFit" /></view>
       <view wx:if="{{canEdit}}" class="mini add" bindtap="addOpt" data-i="{{item.i}}"><image class="tico s" src="{{icoPlus}}" mode="aspectFit" />新增</view>
     </view>
@@ -54,6 +56,10 @@
       <view wx:if="{{canEdit}}" class="mini" bindtap="editOpt" data-i="{{item.i}}" data-j="{{o.j}}"><image class="tico" src="{{icoEdit}}" mode="aspectFit" /></view>
       <view wx:if="{{canEdit}}" class="mini del" bindtap="delOpt" data-i="{{item.i}}" data-j="{{o.j}}"><image class="tico" src="{{icoClose}}" mode="aspectFit" /></view>
     </view>
+  </view>
+
+  <view wx:if="{{canEdit && groups.length < 12}}" class="card addtplrow" bindtap="addTpl">
+    <image class="tico s" src="{{icoPlus}}" mode="aspectFit" /><text>新增模板维度（学科自己的话术自己加）</text>
   </view>
 
   <view wx:if="{{mode==='select'}}" class="footbar">

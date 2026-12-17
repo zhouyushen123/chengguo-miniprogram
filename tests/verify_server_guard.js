@@ -40,10 +40,12 @@ ok('两类白名单都存在，且互不重叠（一个集合只能归一类）'
   mgr.forEach(c => assert.ok(tea.indexOf(c) < 0, c + ' 同时出现在两类白名单里'));
 });
 
-ok('COLLS 里除 members 外每个集合都已归档（新增集合默认谁都不能写）', () => {
+ok('COLLS 里除 members/templates 外每个集合都已归档（新增集合默认谁都不能写）', () => {
   const all = collsOf('COLLS');
   const filed = collsOf('COLL_MGR_ONLY').concat(collsOf('COLL_TEACHER'));
-  const missed = all.filter(c => c !== 'members' && filed.indexOf(c) < 0);
+  // members 走自己的身份分支；templates 走机构级专用门（老师可写，见下）
+  const free = ['members', 'templates'];
+  const missed = all.filter(c => free.indexOf(c) < 0 && filed.indexOf(c) < 0);
   assert.deepStrictEqual(missed, [], '这些集合没登记写权限，等于全开：' + missed);
 });
 
@@ -83,13 +85,21 @@ ok('老师可写的集合，与前端 student.write / record.create / lesson.wri
 ok('只有管理角色能写的集合，前端对应动作也没放开给老师/家长', () => {
   const mgr = collsOf('COLL_MGR_ONLY');
   const map = { orgs: 'org.manage', terms: 'term.manage', classes: 'class.write',
-    courses: 'course.write', templates: 'template.write' };
+    courses: 'course.write' };
   Object.keys(map).forEach(c => {
     assert.ok(mgr.indexOf(c) > -1, c + ' 应在管理白名单里');
     const roles = ACTIONS[map[c]].roles;
     assert.ok(roles.indexOf('teacher') < 0, map[c] + ' 前端放开了老师，云端白名单没跟');
   });
-  ['records', 'students', 'lessons'].forEach(c => assert.ok(mgr.indexOf(c) < 0, c + ' 是教学内容，不该锁成管理专用'));
+  ['records', 'students', 'lessons', 'templates'].forEach(c => assert.ok(mgr.indexOf(c) < 0, c + ' 不该锁成管理专用'));
+});
+
+ok('templates 走机构级专用门：老师可写、家长拒绝，前端同口径（2026-12 放宽）', () => {
+  assert.ok(/c === 'templates' && !isMgr && \(!mine \|\| mine\.role !== 'teacher'\)/.test(push),
+    '云端缺 templates 专用门（老师放行/家长拒绝）');
+  const roles = ACTIONS['template.write'].roles;
+  assert.ok(roles.indexOf('teacher') > -1, '前端 template.write 应放开给老师');
+  assert.ok(roles.indexOf('parent') < 0, '家长不能写模板');
 });
 
 console.log('\n【pull：按自家孩子收窄（C-1）】');

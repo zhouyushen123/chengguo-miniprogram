@@ -10,7 +10,7 @@ Page({
     // H-20：预览要像家长端卡片，不再只是「一段通知文本 + 附件列表」
     pvName: '—', pvAva: '', pvCls: '', pvCourse: '', pvScore: 0, pvTag: '',
     pvDate: '', pvNoteLines: [],
-    // 模板是机构统一话术：只有负责人/管理员能改，老师与家长只读
+    // 模板是机构统一话术：负责人/管理员/老师都能改（2026-12 放宽），家长只读
     canEdit: false,
     icoMic: icons.mic(icons.brand()), icoEdit: icons.edit, icoClose: icons.close, icoPlus: icons.plus(icons.brand()), icoAudio: icons.audio },
   onLoad(q) {
@@ -48,6 +48,53 @@ Page({
     wx.navigateBack();
   },
   clearSel() { this.sel = []; this.setData({ sel: [] }); this.render(); },
+  // —— 维度级管理（2026-12：学科差异大，维度也要能加/改名/删，不只选项）——
+  // 新增维度：机构级模板池追加一个空维度，选项进去后再加
+  addTpl() {
+    wx.showModal({
+      title: '新增模板维度', editable: true, placeholderText: '如：色彩感知 / 构图能力',
+      success: r => {
+        if (!r.confirm || !r.content || !r.content.trim()) return;
+        const res = db.templates.create({ name: r.content.trim() });
+        if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
+        this.render(); wx.showToast({ title: '已新增，去加选项' });
+      }
+    });
+  },
+  renameTpl(e) {
+    const i = +e.currentTarget.dataset.i;
+    const g = db.templates.list()[i];
+    if (!g) return;
+    wx.showModal({
+      title: '重命名维度', editable: true, content: g.name,
+      success: r => {
+        if (!r.confirm || !r.content || !r.content.trim()) return;
+        const res = db.templates.update(g.id, { name: r.content.trim() });
+        if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
+        this.render(); wx.showToast({ title: '已改名' });
+      }
+    });
+  },
+  delTpl(e) {
+    const i = +e.currentTarget.dataset.i;
+    const g = db.templates.list()[i];
+    if (!g) return;
+    wx.showModal({
+      title: '删除「' + g.name + '」整个维度？', content: '维度下的 ' + g.options.length + ' 个选项一起删除，不影响已发出的记录',
+      success: r => {
+        if (!r.confirm) return;
+        const res = db.templates.remove(g.id);
+        if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
+        // 整维度删除后，后面的维度整体前移一位，选中键同步平移
+        this.sel = this.sel.filter(k => k.split(':')[0] !== String(i)).map(k => {
+          const p = k.split(':'), d = +p[0], o = +p[1];
+          return d > i ? (d - 1) + ':' + o : k;
+        });
+        this.setData({ sel: this.sel.slice() });
+        this.render(); wx.showToast({ title: '已删除维度' });
+      }
+    });
+  },
   // —— 模板管理 ——
   addOpt(e) {
     const i = +e.currentTarget.dataset.i;

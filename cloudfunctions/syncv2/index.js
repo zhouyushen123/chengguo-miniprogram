@@ -95,7 +95,9 @@ function aliveMember(m) {
  * 新增集合默认「谁都不能写」—— 要放开必须来这里显式登记。
  */
 const COLL_MGR_ONLY = ['orgs', 'terms', 'classes', 'courses', 'class_courses',
-  'subjects', 'knowledge_points', 'templates', 'fees'];   // 机构配置（含缴费记录）：负责人/管理员
+  'subjects', 'knowledge_points', 'fees'];   // 机构配置（含缴费记录）：负责人/管理员
+// templates 例外（2026-12）：学科差异大，老师也要能加自己学科的模板维度。
+// 机构级数据不走班级范围，只要是本机构的 teacher/admin/owner 就放行（家长仍然拒绝）。
 const COLL_TEACHER = ['students', 'enrollments', 'records', 'lessons', 'ledger']; // 教学内容：老师（受班级/课程范围限制）
 
 // 老师的写入范围：目标必须落在自己负责的班级里。
@@ -829,6 +831,7 @@ exports.main = async (event) => {
       // 【写权限白名单】机构配置只有管理角色能写；教学内容老师也要在班级范围内。
       // 家长（及身份无效者）从这里就被挡住，不再等到 members 分支。
       if (COLL_MGR_ONLY.indexOf(c) > -1 && !isMgr) { denied++; continue; }
+      if (c === 'templates' && !isMgr && (!mine || mine.role !== 'teacher')) { denied++; continue; }
       if (COLL_TEACHER.indexOf(c) > -1 && !isMgr) {
         if (!mine || mine.role !== 'teacher') { denied++; continue; }
         if (!(await inTeacherScope(c, d, mine))) { denied++; continue; }

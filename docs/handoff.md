@@ -2242,3 +2242,11 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - ✅ 全量 npm run check 全绿，已提交推送。
 - ⚠️ **未部署**：syncv2 需重新部署 + 体验版需重传（两者被 reg.exe 黑名单阻塞，需用户手动）。
   老的已发未用卡自动获得复用能力；已 claimed 的老卡走原 mine 分支不受影响。
+
+### 2026-12-18 CI 通道打通：syncv2 云函数部署成功（免开发者工具）
+- 起因：开发者工具 CLI 依赖 reg.exe 读注册表，被 WorkBuddy 安全中心程序黑名单拦截，云函数部署卡了三批功能。
+- 方案：改走 miniprogram-ci HTTP API（ci.cloud.uploadFunction），用代码上传密钥 private.key（.gitignore 已排除）+ 关闭 IP 白名单。
+- 新工具 `tools/cf-ci.js`：部署云函数不依赖开发者工具；用法 `node tools/cf-ci.js syncv2`（多个名字空格分隔，不带参数=全部本地函数，--env 指定环境）。
+- 结果：syncv2 已部署成功（状态 Active）——家人可复用卡（上限5位）、pid 修复、cardInfo 直达等云端逻辑已生效。
+- 注意：首次运行曾卡死 14 分钟（代理挂住），重跑即过；以后部署超时可直接重试。
+- 待办：体验版重传（旋转按钮/时间自定义/模板放开/重复修复/家人卡一起带上）。

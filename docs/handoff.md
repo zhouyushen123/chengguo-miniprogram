@@ -2223,3 +2223,22 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   - 守卫 `tests/verify_teacher_card.js` 13 项 + 注册 run.js；全量全绿。
   - ✅ 已重部署 syncv2（cloud:info 全 Active）+ 上传体验版 **1167**。剩 mp 后台设为体验版。
   - 注意：老师卡认领进来 clsIds 为空，负责人需在人员页给新老师分配班级，否则他 pull 不到数据（fail-closed）。
+
+### 2026-12-18 家长卡改「家人可复用」+ pid 覆盖修复（c98b0c4）
+- **背景**：家长问「学生只能一对一绑吗」——排查后底层早就是多家长可绑（成员表各绑各的、通知群发、留言各记各的），
+  真问题是 ①家长卡一次性（妈妈确认后爸爸被 USED 挡住）②第二位家长认领会发新 pid 覆盖学生档案，
+  掐断第一位家长建立的「同孩子跨机构归并」。
+- **改动（syncv2）**：
+  - cardClaim 家长分支不再消耗卡片状态：认领只写 lastClaimBy/lastClaimName/pid；卡停 unused，全家可复用。
+  - 家人名额 FAMILY_MAX=5（防外泄软闸）：认领前 count members(role=parent, studentIds 含 sid)，满 5 回 FAMILY_FULL；
+    本人已在名单里（重复确认）放行走就地更新。
+  - pid 改为「孩子的属性」：target.pid 已有 → 沿用；没有 → 归并确认用 cand.pid；才发新号。
+  - cardInfo：卡 unused 但该微信已绑此孩子（查成员表）→ mine:true 直达，免重填姓名；老卡 claimed/approved+usedBy=本人分支保留。
+  - cardRevoke：复用卡随时可作废（unused 状态），已绑定家人不受影响（绑定在 members 不在卡上）。
+- **文案**：join 认领页 / mgr 发卡弹层 / record+student 直达卡弹层 → 「家人各自确认（最多 5 位）」「请勿转发给家人以外的人」
+  「发家庭群、暂时不要发到班级群」；作废弹窗补「已绑定的家人不受影响」。
+- **守卫**：verify_invite_card.js 27→29 项——一次性断言全部改写（家人可复用、并发双成功、满 5 拒+重复确认放行、
+  pid 不覆盖、cardInfo mine 直达、四端文案）；假库 match 补数组包含语义（studentIds 裸值查询）。
+- ✅ 全量 npm run check 全绿，已提交推送。
+- ⚠️ **未部署**：syncv2 需重新部署 + 体验版需重传（两者被 reg.exe 黑名单阻塞，需用户手动）。
+  老的已发未用卡自动获得复用能力；已 claimed 的老卡走原 mine 分支不受影响。

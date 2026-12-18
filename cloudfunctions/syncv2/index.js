@@ -29,15 +29,18 @@ const INVITE_DAYS = 30;
 const ROLES = ['parent', 'teacher', 'admin'];
 // 去掉容易看错的 0/O/1/I/2/Z，家长照着屏幕或纸质卡片输入不该猜字母
 const ALPHABET = 'ACDEFGHJKLMNPQRSTUVWXY3456789';
-// 家长邀请卡：一人一张，把「机构码 + 孩子」预封成一次性令牌。
-// 家长不用记 6 位码、不用记 4 位学号，点开卡片确认即可。
+// 家长邀请卡：一张卡绑「机构 + 孩子」，家人可复用——爸爸妈妈爷爷奶奶各自点开确认，
+// 都以家长身份绑到这个孩子身上（免记 6 位码、免记 4 位学号）。
 // token 只用无歧义小写字母数字，12 位；分享链接里只有它，不带任何业务数据。
 const CARDS = 'invite_cards';
 const CARD_DAYS = 7;
 const CARD_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const CARD_RE = /^[a-z0-9]{12,20}$/;
+// 家人名额：一个孩子最多 5 位家长微信（防外泄软闸——链接被转发到陌生群里，
+// 最多也就 5 个人能进来）。并发下可能挤进第 6 人，可接受。
+const FAMILY_MAX = 5;
 // 老师邀请卡：可反复使用的一张卡，谁点开都能以 teacher 身份加入（进来后再分班）。
-// 与家长卡（一人一卡、绑学号、一次性）分开，不复用 CARD_DAYS 的 7 天口径。
+// 与家长卡（绑孩子、家人可复用）分开，不复用 CARD_DAYS 的 7 天口径。
 const TEACHER_CARD_DAYS = 30;
 
 // 首次调用时集合还不存在（云数据库不会自动建表）→ 一个一个建，已存在就忽略。
@@ -534,6 +537,13 @@ exports.main = async (event) => {
       }
       return { ok: false, code: 'USED', msg: '这张卡片已被确认过，请让老师重发' };
     }
+    // 家人可复用卡：卡一直停在 unused，但这个微信可能早已绑过这个孩子——
+    // 按成员表认人，重进直达成果页，不用再填一遍姓名。只认家长本人的绑定。
+    const mm = await memberOf(OPENID, String(d.orgId || ''));
+    if (mm && mm.role === 'parent' && (mm.studentIds || []).map(Number).indexOf(Number(d.sid) || 0) > -1) {
+      return { ok: true, mine: true, sid: Number(d.sid) || 0,
+        orgName: String(d.orgName || '该机构'), stuName: String(d.stuName || '孩子') };
+    }
     // 只回卡面需要的三个名字：不回学号、不回手机号、不回邀请码，也不回任何业务数据。
     // 群里谁都能点开卡片，这里多返回一个字段就是多泄露一份全班信息。
     return {
@@ -603,29 +613,41 @@ exports.main = async (event) => {
       return { ok: false, code: 'STALE_MERGE', msg: '确认信息已失效，请重新打开卡片再试一次' };
     }
 
-    // 一次性：条件更新，谁先改成功谁拿到。两个人同时点同一张卡也只会有一个生效，
-    // 先读后写在这种并发下会双双通过 —— 那正是群发场景最怕的冒领。
-    const upd = await db.collection(CARDS).where({ _id: token, status: 'unused' })
-      .update({ data: { status: 'claimed', usedAt: Date.now(), usedBy: OPENID, claimName: name } })
-      .catch(() => ({ stats: { updated: 0 } }));
-    if (!upd || !upd.stats || upd.stats.updated !== 1) {
-      return { ok: false, code: 'USED', msg: '这张卡片已被确认过，请让老师重发' };
+    // 家人可复用：卡片状态不再消耗（一张卡全家各自确认）。绑定关系落在成员表上，
+    // 卡片只是邀请凭据；作废卡片不影响已绑定的家人。
+    // 防外泄软闸：这个孩子名下已有 FAMILY_MAX 位家长就不放新微信进来；
+    // 本人已在名单里（重复确认）则放行，走 finishJoin 就地更新。
+    const me0 = await memberOf(OPENID, d.orgId);
+    const alreadyMine = !!me0 && me0.role === 'parent' &&
+      (me0.studentIds || []).map(Number).indexOf(Number(target.id)) > -1;
+    if (!alreadyMine) {
+      const cnt = await db.collection('members')
+        .where({ orgId: d.orgId, role: 'parent', studentIds: Number(target.id) || 0 })
+        .count().catch(() => ({ total: 0 }));
+      if ((Number(cnt && cnt.total) || 0) >= FAMILY_MAX) {
+        return { ok: false, code: 'FAMILY_FULL',
+          msg: '这个孩子的家人名额已满（最多 ' + FAMILY_MAX + ' 位），请联系老师' };
+      }
     }
-    const rollback = () => db.collection(CARDS).doc(token).update({
-      data: { status: 'unused', usedAt: 0, usedBy: '', claimName: '' }
-    }).catch(() => {});
 
-    // 最终落到这个孩子身上的平台身份
-    const pid = (cand && merge !== 'new' && merge) ? String(cand.pid) : newPid();
+    // 孩子的 pid 是孩子的属性，不随哪位家人认领而变：
+    //   ① 档案上已有 → 沿用（第二位家长认领绝不覆盖，否则第一位家长建立的
+    //      「同孩子跨机构归并」会被掐断，两家成果重新拆成两个孩子）；
+    //   ② 没有 → 家长确认了「是同一个孩子」就用对方那条档案的 pid；
+    //   ③ 再没有 → 发新号。
+    let pid = String(target.pid || '');
+    if (!pid && cand && merge !== 'new' && merge) pid = String(cand.pid);
+    if (!pid) pid = newPid();
 
     // 令牌在服务端换回具体孩子，家长端从头到尾没见过码和学号
     const out = await finishJoin(d.orgId, 'parent', OPENID, name, kidGot.kids, 'active');
-    if (!out.ok) { await rollback(); return out; }
+    if (!out.ok) return out;
     // pid 只落到这张卡上的那个孩子：kidsFor 里多出来的是兄弟姐妹，
     // 他们是同一家长的不同孩子，各自该有各自的平台身份。
     const pidOk = await setStudentsPid(d.orgId, [target.id], pid);
+    // 卡不消耗状态，只记录最近一次确认：老师在后台能看出这张卡被谁用过
     await db.collection(CARDS).doc(token).update({
-      data: { status: 'approved', approvedAt: Date.now(), pid: pidOk ? pid : '' }
+      data: { pid: pidOk ? pid : '', lastClaimAt: Date.now(), lastClaimBy: OPENID, lastClaimName: name }
     }).catch(() => {});
     return Object.assign({}, out, { sid: d.sid, pid: pidOk ? pid : '', merged: !!(cand && merge && merge !== 'new') });
   }

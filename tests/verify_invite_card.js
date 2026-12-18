@@ -1,9 +1,10 @@
-// tests/verify_invite_card.js —— 家长免码加入「一人一卡」阶段 1 回归守卫
+// tests/verify_invite_card.js —— 家长免码加入「家人可复用卡」回归守卫
 //
 // 重点不是"能不能发卡"，而是这四条一旦破了就是真事故：
 //   1. 卡片链接里只有 token，点开只回姓名，绝不回学号 / 机构码 / 手机号 / 业务数据
-//   2. 一次性：两个人同时点同一张卡，只能有一个认领成功（条件更新，不是先读后写）
-//   3. 过期 / 作废 / 已用过的卡必须被拒，且理由是人话
+//   2. 家人可复用：一张卡全家各自确认（上限 5 位防外泄），卡不消耗；
+//      孩子的 pid 是孩子的属性——第二位家人认领绝不覆盖（跨机构归并会被掐断）
+//   3. 过期 / 作废的卡必须被拒，且理由是人话；作废不影响已绑定的家人
 //   4. 家长还没绑定机构也要能点卡；老师发卡/作废则必须过了绑定与权限闸门
 //
 // 云函数本体用内存假库真跑（不是只读源码），前端用假 Page / 假 wx 跑行为断言。
@@ -24,6 +25,10 @@ function match(row, cond) {
     const c = cond[k];
     if (c && typeof c === 'object' && '$gt' in c) return Number(row[k] || 0) > c.$gt;
     if (c && typeof c === 'object' && '$eq' in c) return row[k] === c.$eq;
+    // 云数据库对数组字段用裸值查询 = 「数组包含该值」（家人名额按 studentIds 数成员）
+    if (Array.isArray(row[k]) && !(c && typeof c === 'object')) {
+      return row[k].map(Number).indexOf(Number(c)) > -1;
+    }
     return row[k] === c;
   });
 }
@@ -38,7 +43,7 @@ function query(name, cond) {
       return { data: list.slice(this._skip, this._skip + this._limit).map(r => JSON.parse(JSON.stringify(r))) };
     },
     async count() { return { total: rowsOf(name).filter(r => match(r, cond)).length }; },
-    // cardClaim 的一次性靠 where(...).update() 原子条件写，假库必须真支持
+    // 卡片认领后只记 lastClaim / pid（doc.update），假库必须真支持
     async update({ data }) {
       const hits = rowsOf(name).filter(r => match(r, cond));
       hits.forEach(r => Object.assign(r, data));
@@ -182,8 +187,9 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     const src = read('cloudfunctions/syncv2/index.js');
     const seg = src.slice(src.indexOf("if (action === 'cardInfo')"), src.indexOf("if (action === 'cardClaim')"));
     // sid 允许在「本人领过的卡」分支读（mine:true 时回给本人用于直达，本人本就可见该孩子）；
-    // 未用卡的 functional 断言（上方 forEach 含 sid）保证正常卡面不泄露 sid。
-    assert.ok(!/d\.(stuNo|code|orgId|parentPhone|photo)/.test(seg), 'cardInfo 分支不得读业务字段返回');
+    // orgId 允许在复用认人分支内部读（查成员表用，不回给前端）；
+    // 上方 forEach 的功能断言保证任何响应里都没有这些业务字段。
+    assert.ok(!/d\.(stuNo|code|parentPhone|photo)/.test(seg), 'cardInfo 分支不得读业务字段返回');
   });
 
   await ok('家长没绑定机构也能点卡（cardInfo/cardClaim 在绑定闸门之前）', async () => {
@@ -201,7 +207,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     assert.ok(src.indexOf("if (action === 'cardRevoke')") > gate);
   });
 
-  console.log('\n【B. 云端：一次性、有效期、作废、权限】');
+  console.log('\n【B. 云端：家人可复用、名额、有效期、作废、权限】');
 
   await ok('确认成功后成家长、认领孩子 + 同手机号兄弟姐妹', async () => {
     seed();
@@ -224,27 +230,29 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     assert.deepStrictEqual(r.member.studentIds.slice().sort(), [101, 102]);
   });
 
-  await ok('同一张卡第二次确认被拒（USED）', async () => {
+  await ok('家人可复用：第二位家人点同一张卡也能加入，卡不消耗', async () => {
     seed();
     const c = await createCard(101);
-    const a = await call('cardClaim', { token: c.token, name: '甲' }, 'oid-parent');
-    assert.ok(a.ok);
-    const b = await call('cardClaim', { token: c.token, name: '乙' }, 'oid-parent2');
-    assert.strictEqual(b.ok, false);
-    assert.strictEqual(b.code, 'USED');
+    const a = await call('cardClaim', { token: c.token, name: '妈妈' }, 'oid-parent');
+    assert.ok(a.ok, JSON.stringify(a));
+    const b = await call('cardClaim', { token: c.token, name: '爸爸' }, 'oid-parent2');
+    assert.ok(b.ok, '第二位家人必须能确认：' + JSON.stringify(b));
+    const card = rowsOf('invite_cards').find(x => x._id === c.token);
+    assert.strictEqual(card.status, 'unused', '家人卡认领后仍是 unused，可继续给其他家人');
+    assert.strictEqual(card.lastClaimBy, 'oid-parent2', '最近一次确认要留痕');
+    assert.strictEqual(rowsOf('members').filter(x => x.role === 'parent' && (x.studentIds || []).indexOf(101) > -1).length, 2,
+      '两位家人各自一条成员关系，都绑着这个孩子');
   });
 
-  await ok('两个家长同时点同一张卡，只有一个成功（条件更新）', async () => {
+  await ok('两个家人同时点同一张卡，都加入（复用卡不抢，各自绑定）', async () => {
     seed();
     const c = await createCard(101);
-    const src = read('cloudfunctions/syncv2/index.js');
-    assert.ok(/where\(\{ _id: token, status: 'unused' \}\)\s*\.update\(/.test(src), '必须是原子条件写');
-    assert.ok(/upd\.stats\.updated !== 1/.test(src));
     const rs = await Promise.all([
-      call('cardClaim', { token: c.token, name: '甲' }, 'oid-parent'),
-      call('cardClaim', { token: c.token, name: '乙' }, 'oid-parent2')
+      call('cardClaim', { token: c.token, name: '妈妈' }, 'oid-parent'),
+      call('cardClaim', { token: c.token, name: '爸爸' }, 'oid-parent2')
     ]);
-    assert.strictEqual(rs.filter(x => x.ok).length, 1, '只能一个生效：' + JSON.stringify(rs));
+    assert.strictEqual(rs.filter(x => x.ok).length, 2, '家人卡可复用，两人都该成功：' + JSON.stringify(rs));
+    assert.strictEqual(rowsOf('members').filter(x => x.role === 'parent').length, 2);
   });
 
   await ok('过期卡被拒，且提示是「过 7 天有效期」', async () => {
@@ -268,13 +276,16 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     assert.ok(/作废/.test(info.msg));
   });
 
-  await ok('已确认过的卡不能作废（作废不会移除已加入的家长）', async () => {
+  await ok('作废后链接立即失效，但已绑定的家人不受影响', async () => {
     seed();
     const c = await createCard(101);
-    await call('cardClaim', { token: c.token, name: '甲' }, 'oid-parent');
+    await call('cardClaim', { token: c.token, name: '妈妈' }, 'oid-parent');
     const rv = await call('cardRevoke', { token: c.token, orgId: 'org1' });
-    assert.strictEqual(rv.ok, false);
-    assert.strictEqual(rv.code, 'USED');
+    assert.ok(rv.ok, '复用卡随时可作废：' + JSON.stringify(rv));
+    const info = await call('cardInfo', { token: c.token }, 'oid-stranger');
+    assert.strictEqual(info.code, 'REVOKED', '新的人点开已被作废的卡要被拒');
+    assert.ok(rowsOf('members').some(x => x.openid === 'oid-parent' && (x.studentIds || []).indexOf(101) > -1),
+      '绑定在成员表上，作废卡片不摘已加入的家人');
   });
 
   await ok('家长不能发卡；老师只能给自己班上的学生发', async () => {
@@ -308,16 +319,59 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     // 两张工牌都在，主机构仍然是原来那家（不因为加入了新的就把旧的顶掉）
     assert.deepStrictEqual(u.orgIds, ['org_else', 'org1']);
     assert.strictEqual(u.orgId, 'org_else');
-    assert.strictEqual(rowsOf('invite_cards').find(x => x._id === c.token).status, 'approved');
+    assert.strictEqual(rowsOf('invite_cards').find(x => x._id === c.token).status, 'unused');
+    assert.strictEqual(rowsOf('invite_cards').find(x => x._id === c.token).lastClaimBy, 'oid-other');
   });
 
-  await ok('同一张卡被两个人抢：只有一个成功，另一个被告知已确认', async () => {
+  await ok('家人名额：满 5 位后第 6 位被拒（FAMILY_FULL），已在名单里的重复确认不受限', async () => {
     seed();
     const c = await createCard(101);
-    const a = await call('cardClaim', { token: c.token, name: '甲' }, 'oid-parent-a');
-    const b = await call('cardClaim', { token: c.token, name: '乙' }, 'oid-parent-b');
-    assert.strictEqual(a.ok, true, JSON.stringify(a));
-    assert.strictEqual(b.code, 'USED');
+    for (let i = 1; i <= 5; i++) {
+      const r = await call('cardClaim', { token: c.token, name: '家人' + i }, 'oid-fam' + i);
+      assert.ok(r.ok, '第 ' + i + ' 位应成功：' + JSON.stringify(r));
+    }
+    const full = await call('cardClaim', { token: c.token, name: '第六位' }, 'oid-fam6');
+    assert.strictEqual(full.ok, false, JSON.stringify(full));
+    assert.strictEqual(full.code, 'FAMILY_FULL');
+    assert.ok(/5 位/.test(full.msg), '提示要说清上限是多少');
+    // 已在名单里的家人重复确认（换手机/重进）：就地更新，不占新名额。
+    // 同手机号的兄妹会触发「是同一个孩子吗」询问（既有行为），带 merge 过闸
+    const again = await call('cardClaim', { token: c.token, name: '家人3改名', merge: 'new' }, 'oid-fam3');
+    assert.ok(again.ok, '重复确认不该被名额挡住：' + JSON.stringify(again));
+  });
+
+  await ok('pid 不被覆盖：第二位家人确认后，学生的 pid 仍是第一位发的那个', async () => {
+    seed();
+    const c = await createCard(101);
+    const a = await call('cardClaim', { token: c.token, name: '妈妈' }, 'oid-parent');
+    assert.ok(a.ok, JSON.stringify(a));
+    const p1 = rowsOf('students').find(x => x.id === 101).pid;
+    assert.ok(/^p_/.test(p1), '第一位确认后孩子要有平台身份');
+    const b = await call('cardClaim', { token: c.token, name: '爸爸' }, 'oid-parent2');
+    assert.ok(b.ok, JSON.stringify(b));
+    assert.strictEqual(rowsOf('students').find(x => x.id === 101).pid, p1,
+      'pid 是孩子的属性，第二位家人认领绝不发新号覆盖');
+    assert.strictEqual(b.pid, p1, '认领返回的也是同一个 pid');
+  });
+
+  await ok('cardInfo：已绑定的家人重进免再填姓名（mine 直达），陌生人仍是正常卡面', async () => {
+    seed();
+    const c = await createCard(101);
+    await call('cardClaim', { token: c.token, name: '妈妈' }, 'oid-parent');
+    const mine = await call('cardInfo', { token: c.token }, 'oid-parent');
+    assert.ok(mine.ok && mine.mine === true, JSON.stringify(mine));
+    assert.strictEqual(mine.sid, 101, 'mine 直达要带回 sid 供跳转');
+    const other = await call('cardInfo', { token: c.token }, 'oid-stranger');
+    assert.ok(other.ok && !other.mine, '没绑过的家人仍走正常认领流程');
+  });
+
+  await ok('四端文案：家人各自确认（最多 5 位）+ 防外泄提醒', () => {
+    assert.ok(/最多 5 位/.test(read('pages/join/join.wxml')), '认领页要写清家人可各自确认');
+    assert.ok(/请勿转发给家人以外的人/.test(read('pages/join/join.wxml')), '认领页要有防外泄提醒');
+    assert.ok(/最多 5 位/.test(read('pages/mgr/mgr.wxml')), '发卡弹层要写清家人可各自确认');
+    ['pages/record/record.wxml', 'pages/student/student.wxml'].forEach(f => {
+      assert.ok(/各自确认后自动进入/.test(read(f)), f + ' 直达卡弹层要写清家人各自确认');
+    });
   });
 
   await ok('没填姓名的确认直接拒，且不消耗卡片', async () => {
@@ -343,7 +397,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     assert.ok(/org \+ ' · '/.test(share) && /c\.stuName \+ ' 课堂成果邀请'/.test(share), '标题应拼上机构名');
   });
 
-  await ok('老师端弹层写明「只单独发给这一位家长」，不承诺送达', async () => {
+  await ok('老师端弹层写明「发家庭群、别发班级群」，不承诺送达', async () => {
     assert.ok(/open-type="share"/.test(wxmlMgr));
     assert.ok(/暂时不要发到班级群/.test(wxmlMgr));
     assert.ok(!/发送给家长|已发送|待发送/.test(wxmlMgr));

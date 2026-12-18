@@ -287,7 +287,7 @@
     <view class="invcard">
       <view class="invmeta">家长点开直达这条成果</view>
       <view class="invname">{{shareCard.stuName}}</view>
-      <view class="invmeta">已绑定的家长点开直接看；还没绑定的确认一次后自动进入</view>
+      <view class="invmeta">已绑定的家人点开直接看；其他家人各自确认后自动进入（最多 5 位）</view>
     </view>
     <view class="mi" style="margin-top:20rpx">不用发邀请卡了；{{shareCard.exp}}前有效。之后修改这条记录，家长看到的也是最新版。</view>
     <view class="warnline">建议单独私发给这一位家长：卡片标题会带孩子姓名，发到群里所有成员都看得见。</view>

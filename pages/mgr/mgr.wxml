@@ -441,7 +441,7 @@
   </view>
 </view>
 
-<!-- 一人一卡的家长邀请：卡面写明孩子，链接里只有一次性令牌 -->
+<!-- 家长邀请卡：一张卡绑一个孩子，家人可各自确认（上限 5 位），链接里只有一次性令牌 -->
 <view wx:if="{{cardSheet}}" class="mask" bindtap="closeCard">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">发给【{{cardSheet.stuName}}】家长</view>
@@ -451,8 +451,8 @@
       <view class="invname">{{cardSheet.stuName}}</view>
       <view class="invmeta">点一下确认，看孩子的课堂成果</view>
     </view>
-    <view class="mi" style="margin-top:20rpx">不用记机构码、不用记学号；{{cardSheet.exp}}前有效，只能确认一次。</view>
-    <view class="warnline">请单独发给这一位家长：这张卡还没接「老师审核」，暂时不要发到班级群，避免别人点错孩子。</view>
+    <view class="mi" style="margin-top:20rpx">不用记机构码、不用记学号；{{cardSheet.exp}}前有效。转发到家庭群，爸爸妈妈爷爷奶奶各自点一次确认就行（最多 5 位）；请勿转发给家人以外的人。</view>
+    <view class="warnline">请转发到孩子的家庭群：这张卡还没接「老师审核」，暂时不要发到班级群，免得外人占掉家人名额（最多 5 位）。</view>
     <button class="sharebtn" open-type="share">发给家长</button>
     <view class="row2">
       <view class="btn ghost" hover-class="btn-hover" bindtap="closeCard">关闭</view>

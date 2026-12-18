@@ -29,7 +29,7 @@
           <image class="vmic {{micKey==='name'?'rec':''}}" src="{{micKey==='name'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="name" />
         </view>
         <view wx:if="{{teacherInvite}}" class="mi">30 天内有效，可反复点开；进来后再由负责人分配班级。</view>
-        <view wx:else class="mi">7 天内有效，只能确认一次；同一家长的兄弟姐妹会一起带上。</view>
+        <view wx:else class="mi">7 天内有效；爸爸妈妈爷爷奶奶各自确认即可（最多 5 位），同一家长的兄弟姐妹会一起带上。请勿转发给家人以外的人。</view>
       </view>
       <view wx:if="{{localBad}}" class="err">这台手机已有其他机构的数据，请先到「我的 → 存储空间」清空，再回来点卡片。</view>
       <view wx:if="{{err}}" class="err">{{err}}</view>

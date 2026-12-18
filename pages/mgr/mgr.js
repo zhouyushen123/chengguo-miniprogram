@@ -916,7 +916,7 @@ Page({
     if (!c) return;
     wx.showModal({
       title: '作废这张卡？',
-      content: '作废后这条链接立即失效，家长点开会看到「已被老师作废」。关闭弹层再点一次「发卡」即可重发。',
+      content: '作废后这条链接立即失效，家长点开会看到「已被老师作废」；已绑定的家人不受影响。关闭弹层再点一次「发卡」即可重发。',
       success: r => {
         if (!r.confirm) return;
         const orgId = (db.auth.member() || {}).orgId;

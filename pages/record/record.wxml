@@ -80,12 +80,17 @@
   </view>
 
   <!-- #4/#5 归入课次常显：默认本次；从第 1 次课起就让人看见课次概念，补录时改选；
-       末尾的「新开」项让一天连上多节时不用先结清也能录下一节 -->
+       末尾的「新开」项让一天连上多节时不用先结清也能录下一节；
+       「个人模式」开关：因材施教的学生按各自进度记课次（落在课时账上，下次自动生效） -->
   <view class="card">
     <view class="sec"><view class="label">本次是第几次课<text class="mihint">（默认最新一次；补录改选，或选「新开」）</text></view></view>
-    <picker mode="selector" range="{{sessOpts}}" value="{{sessIdx}}" bindchange="onSess">
-      <view class="pickerbox">{{sessOpts[sessIdx]}}<image class="xico" src="{{icoChevD}}" mode="aspectFit" /></view>
-    </picker>
+    <view class="dtrow">
+      <picker class="dtbox" style="flex:1" mode="selector" range="{{sessOpts}}" value="{{sessIdx}}" bindchange="onSess">
+        <view class="pickerbox">{{sessOpts[sessIdx]}}<image class="xico" src="{{icoChevD}}" mode="aspectFit" /></view>
+      </picker>
+      <view wx:if="{{!editing}}" class="dtbox fmode {{freeMode ? 'fmode-on' : ''}}" catchtap="toggleFreeMode">个人模式</view>
+    </view>
+    <view wx:if="{{progHint}}" class="mi" style="margin-top:12rpx">{{progHint}}</view>
   </view>
 
   <view class="card">

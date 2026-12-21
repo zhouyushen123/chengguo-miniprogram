@@ -270,5 +270,70 @@ ok('wxml 由 hasCurRecs 守卫按钮，按钮消失时给一句说明', () => {
   assert.ok(/if \(!recs\.length\)/.test(js));
 });
 
+/* ================= H. 个人进度模式（freeMode） ================= */
+// 因材施教：同一班里有人跟班、有人按自己进度。标记落在课时账（freeMode）上，
+// 班级批量动作只是批量改标记 + 记默认（defFreeMode），运行时判断永远只看账。
+console.log('\n【H. 个人进度模式】');
+t = setup();
+const enH = t.db.enrollments.create({ clsId: t.cls.id, studentId: t.stu.id, totalHours: 5 });
+assert.ok(enH.ok, enH.msg);
+ok('默认跟班：跳两格以上的课次仍拒绝', () => {
+  const bad = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 80, session: 3 }, false);
+  assert.strictEqual(bad.ok, false);
+});
+ok('切个人进度后：任意跳号放行', () => {
+  const m = t.db.enrollments.setMode(enH.item.id, true);
+  assert.ok(m.ok, m.msg);
+  const r = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 88, session: 7 }, false);
+  assert.ok(r.ok, r.msg);
+  assert.strictEqual(r.record.session, 7);
+});
+ok('个人进度不推进班级课次计数', () => {
+  assert.strictEqual(t.db.classes.get(t.cls.id).session, 1);
+});
+ok('studentProgress：free/last/remain 取数正确', () => {
+  const pr = t.db.records.progress(t.cls.id, t.stu.id);
+  assert.strictEqual(pr.free, true);
+  assert.strictEqual(pr.last, 7);
+  assert.strictEqual(pr.remain, 5);
+  assert.ok(pr.enId > 0);
+});
+ok('恢复跟班后跳号重新被拦', () => {
+  const m = t.db.enrollments.setMode(enH.item.id, false);
+  assert.ok(m.ok, m.msg);
+  const bad = t.db.records.save({ cls: t.cls.id, sid: t.stu.id, score: 80, session: 9 }, false);
+  assert.strictEqual(bad.ok, false);
+});
+ok('班级批量动作：全建制改标记 + 新开账继承默认', () => {
+  const stu2 = t.db.students.create({ name: '乙', clsIds: [t.cls.id] }).item;
+  const out = t.db.enrollments.setClassMode(t.cls.id, true);
+  assert.ok(out.ok, out.msg);
+  assert.strictEqual(out.changed, 1, ' stu1 已有账');
+  const en2 = t.db.enrollments.create({ clsId: t.cls.id, studentId: stu2.id, totalHours: 10 });
+  assert.ok(en2.ok, en2.msg);
+  assert.strictEqual(en2.item.freeMode, 1, '新账继承班级默认（个人进度）');
+  const back = t.db.enrollments.setClassMode(t.cls.id, false);
+  assert.ok(back.ok && back.defFreeMode === 0);
+});
+ok('权限：老师能给自带班学生切个人进度，家长被拒', () => {
+  // 建成员是管理员动作：先以 owner 建好老师/家长，再切换身份验证
+  const tea = t.db.users.create({ name: '老师丙', role: 'teacher', clsIds: [t.cls.id] });
+  assert.ok(tea.ok, tea.msg);
+  const pMem = t.db.users.create({ name: '家长丙', role: 'parent', studentIds: [t.stu.id] });
+  assert.ok(pMem.ok, pMem.msg);
+  t.db.users.switchTo(tea.item.userId);
+  const m = t.db.enrollments.setMode(enH.item.id, true);
+  assert.ok(m.ok, m.msg);
+  t.db.users.switchTo(pMem.item.userId);
+  const m2 = t.db.enrollments.setMode(enH.item.id, false);
+  assert.strictEqual(m2.ok, false, '家长只读，不能改进度模式');
+  t.db.users.switchHome();
+});
+ok('schema：班级 defFreeMode / 账 freeMode 默认 0（老数据无感）', () => {
+  const stamp = Date.now();
+  assert.strictEqual(schema.normalizeClass({ id: 1, name: 'x' }, 'org1', stamp).defFreeMode, 0);
+  assert.strictEqual(schema.normalizeEnrollment({ id: 1, studentId: 1, clsId: 1 }, 'org1', stamp).freeMode, 0);
+});
+
 console.log('\n全部 ' + pass + ' 项课次断言通过');
 if (process.env.EXIT_STRICT) process.exit(0);

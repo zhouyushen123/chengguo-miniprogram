@@ -57,6 +57,9 @@ Page({
     unsaved: false,
     // 补录切换：归入哪次课（默认本次）。选项末尾恒有「新开」项，一天连上多节不用先结清
     sessMax: 1, sessOpts: ['第1次课'], sessIdx: 0,
+    // 个人进度模式：freeMode = 当前学生是否按个人进度（落在课时账 freeMode 上）；
+    // sessNum = 实际要落的课次号（跟班 = sessIdx+1；个人模式 = 上次+1 或自定义），progHint = 「已上X·剩Y」
+    freeMode: false, progEnId: 0, sessNum: 1, progHint: '',
     // 上课时间（可自定义）：默认现在；补录改日期/时刻，日期上限今天（picker end + 数据层双拦）
     recDate: '', recTime: '', todayStr: '',
     // 课程维度的课次（lessons）：选了有课次的课程才出现；0 = 不关联
@@ -185,6 +188,7 @@ Page({
     this._loadRep(pick.diag, pick.gain, pick.focus, pick.msg);
     // 自动草稿恢复（C0-1 分槽后）：只在「当前这个学生自己有草稿」时弹恢复窗，
     // 录 B 不再碰 A 的槽（不再互踩/串学生）。未选学生进入时看 0 号槽。
+    this._applyProgress(pick.sid);   // 个人进度：按学生课时账重建课次下拉/默认值/提示
     if (!rid) {
       const d = draft.get(clsId, 'rec', pick.sid || 0);
       const hasContent = d && (String(d.note || '').trim() || (d.photos || []).length
@@ -206,7 +210,10 @@ Page({
               audio: d.audio || null, course: d.course || self.data.course,
               courseIdx: ci2 > -1 ? ci2 : self.data.courseIdx,
               recDate: d.date || self.data.recDate, recTime: d.time || self.data.recTime,
-              sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx
+              sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx,
+              // 个人模式的自定义号可能超出选项长度（如第8次），freeMode 下直接信任草稿号
+              sessNum: (d.sess >= 1 && (d.sess <= self.data.sessOpts.length || self.data.freeMode))
+                ? d.sess : (self.data.sessIdx + 1)
             }, () => {
               self._loadRep(d.diag, d.gain, d.focus, d.msg);   // 报告槽位随草稿恢复（有值自动展开）
               self._applyStuFilter(); self.refreshCan(); self._draftSlot = pick.sid || 0; self._syncGuard();
@@ -327,6 +334,7 @@ Page({
   },
   pickStu(e) {
     this.setData({ sid: e.currentTarget.dataset.sid });
+    this._applyProgress(e.currentTarget.dataset.sid);   // 换学生：按新学生的进度账重建课次
     this.refreshCan();
     this._saveDraft();
   },
@@ -349,8 +357,85 @@ Page({
     guide.markDone('T4');   // 用过历史课程 chips：T4 完成（数据信号是录满 3 条，二选一）
     this._saveDraft();
   },
-  // 归入课次（补录用）：默认本次，可改选更早的课
-  onSess(e) { this.setData({ sessIdx: +e.detail.value }); this._saveDraft(); },
+  // 归入课次（补录用）：默认本次，可改选更早的课；个人模式下末项「自定义…」弹输入框任意填号
+  onSess(e) {
+    const i = +e.detail.value;
+    const o = this.data.sessOpts[i];
+    if (this.data.freeMode && o === '自定义…') {
+      const self = this;
+      wx.showModal({
+        title: '自定义课次', editable: true, placeholderText: '填数字，例如 8',
+        success: res => {
+          if (!res.confirm) return;
+          const n = Math.round(Number(res.content));
+          if (!(n >= 1 && n <= 999)) { wx.showToast({ title: '请填 1~999 的数字', icon: 'none' }); return; }
+          const opts = self.data.sessOpts.slice();
+          opts[i] = '第' + n + '次课（自定义）';
+          self.setData({ sessOpts: opts, sessIdx: i, sessNum: n });
+          self._saveDraft();
+        }
+      });
+      return;
+    }
+    this.setData({ sessIdx: i, sessNum: i + 1 });
+    this._saveDraft();
+  },
+  /* ===== 个人进度模式（学生级，标记落在课时账 freeMode 上）=====
+   * 因材施教班：同一班里每个学生进度不同，课次不跟班级走——
+   * 录入时默认 = 该生上一条记录 + 1，可自定义任意号；班级课次计数只属于跟班学生。
+   * 开关状态存进该生在这班的课时账（db.enrollments.setMode），下一次录入自动生效。
+   */
+  _progOf(sid) {
+    const s = Number(sid) || 0;
+    return s ? db.records.progress(this.data.clsId, s)
+             : { free: false, enId: 0, last: 0, clsSession: this.data.sessMax || 1, remain: null };
+  },
+  // 按当前学生重建课次下拉/默认值/「已上X·剩Y」提示；forceFree 供切换后立即生效
+  _applyProgress(sid) {
+    const pr = this._progOf(sid);
+    const free = !!pr.free;
+    const clsSess = Math.max(1, pr.clsSession || 1);
+    let sessOpts, sessIdx, sessNum;
+    if (free) {
+      sessNum = pr.last + 1;
+      sessOpts = ['第' + sessNum + '次课（自动 +1）', '自定义…'];
+      sessIdx = 0;
+    } else {
+      sessNum = clsSess;
+      sessOpts = [];
+      for (let i = 1; i <= clsSess; i++) sessOpts.push('第' + i + '次课' + (i === clsSess ? '（本次）' : ''));
+      if (!this.data.rid) sessOpts.push('第' + (clsSess + 1) + '次课（新开）');
+      sessIdx = Math.min(Math.max(1, sessNum), clsSess) - 1;
+    }
+    const hint = (this.data.sid && !this.data.editing)
+      ? ('已上 ' + pr.last + ' 次' + (pr.remain !== null ? ' · 剩 ' + pr.remain + ' 次' : '')
+        + (free ? ' · 个人进度' : ''))
+      : '';
+    this.setData({
+      freeMode: free, progEnId: pr.enId || 0, progHint: hint,
+      sessOpts, sessIdx, sessNum: sessNum || (sessIdx + 1)
+    });
+  },
+  toggleFreeMode() {
+    if (this.data.editing) { wx.showToast({ title: '编辑历史记录不改进度模式', icon: 'none' }); return; }
+    if (!this.data.progEnId) { wx.showToast({ title: '该生还没有课时账，请先在学生详情页开账', icon: 'none' }); return; }
+    const to = !this.data.freeMode;
+    const self = this;
+    wx.showModal({
+      title: to ? '切换为个人进度？' : '恢复跟班同步？',
+      content: to
+        ? '该生此后按个人进度记课次（默认自动 +1，可自定义跳号），不再跟班级同步；随时可在这里切回。'
+        : '该生课次回到班级当前课次，此后跟随班级推进。',
+      success: res => {
+        if (!res.confirm) return;
+        const r = db.enrollments.setMode(self.data.progEnId, to);
+        if (!r.ok) { wx.showToast({ title: r.msg, icon: 'none' }); return; }
+        self._applyProgress(self.data.sid);
+        self._saveDraft();
+        wx.showToast({ title: to ? '已切换为个人进度' : '已恢复跟班同步', icon: 'none' });
+      }
+    });
+  },
   // 上课日期/时刻（补录自定义）：日期选择器 end 已限今天，数据层再拦一道未来值
   onRecDate(e) { this.setData({ recDate: e.detail.value || '' }); this._saveDraft(); },
   onRecTime(e) { this.setData({ recTime: e.detail.value || '' }); this._saveDraft(); },
@@ -494,7 +579,7 @@ Page({
         course: this.data.course || '',
         subjectGid: this._subjectGid(this.data.course),
         tag: this.data.tag || '',
-        session: (this.data.sessIdx || 0) + 1,
+        session: this.data.sessNum || ((this.data.sessIdx || 0) + 1),
         views: views || [],
         say: say || '',
         prev: this._prevNote(this.data.sid, this.data.rid)
@@ -755,7 +840,7 @@ Page({
       diag: this._diagValues(), gain: c.gain || '', focus: c.focus || '', msg: c.msg || '',
       // 上课时间随草稿走：恢复补录时不用重选日期时刻
       date: c.recDate || '', time: c.recTime || '',
-      sess: c.sessIdx + 1
+      sess: c.sessNum || (c.sessIdx + 1)
     }, 'rec', slot);
     if (this._draftSlot !== null && this._draftSlot !== undefined && this._draftSlot !== slot) {
       draft.clear(c.clsId, 'rec', this._draftSlot);   // 换了学生：旧槽内容已跟人走，不留双份
@@ -813,8 +898,9 @@ Page({
       gain: String(this.data.gain || '').trim(),
       focus: String(this.data.focus || '').trim(),
       msg: String(this.data.msg || '').trim(),
-      // 归入课次：默认本次；补录时是老师改选的那一课；选「新开」项 = 当前课次+1（数据层同步推进班级课次）
-      session: this.data.sessIdx + 1,
+      // 归入课次：默认本次；补录时是老师改选的那一课；选「新开」项 = 当前课次+1（数据层同步推进班级课次）；
+      // 个人进度模式 sessNum 是自定义号（数据层放行跳格、不推进班级计数）
+      session: this.data.sessNum || (this.data.sessIdx + 1),
       // 上课时间（可自定义）：日期恒传（数据层拦未来值），时刻恒传（含空串，编辑时才能清掉）
       date: this.data.recDate || undefined,
       time: this.data.recTime || '',

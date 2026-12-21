@@ -61,7 +61,9 @@ function enrollmentCreate(data) {
     studentId: d.studentId, clsId: cls.id,
     termId: d.termId || cls.termId,
     totalHours: d.totalHours, usedHours: d.usedHours,
-    status: d.status, carriedFrom: d.carriedFrom
+    status: d.status, carriedFrom: d.carriedFrom,
+    // 个人进度默认跟班级走（班级批量动作记在 defFreeMode 上），开账时可显式覆盖
+    freeMode: d.freeMode !== undefined ? d.freeMode : cls.defFreeMode
   }, org(), now());
   const ev = schema.validate('enrollment', e);
   if (ev) return { ok: false, msg: ev };
@@ -208,7 +210,53 @@ function unconsumeHours(rec, opts) {
   });
 }
 
+// 个人进度模式（学生级）：1 = 该生此班课次不跟班级走。录入页开关调这里；
+// 权限用 enroll.mode（老师限自己带的班），term.manage 会把录课的老师全拦在外面。
+function setStudentMode(id, free) {
+  const e = enrollmentRaw(Number(id));
+  if (!e || e.removed) return { ok: false, msg: '课时账不存在' };
+  if (e.status !== 'active') return { ok: false, msg: '该账已结转/转班/停用，不能再改' };
+  const err = deny('enroll.mode', { clsId: e.clsId });
+  if (err) return { ok: false, msg: err };
+  const flag = free ? 1 : 0;
+  if ((e.freeMode || 0) === flag) return { ok: true, item: e, changed: false };
+  const next = schema.normalizeEnrollment(Object.assign({}, e, { freeMode: flag }), org(), now());
+  next.id = e.id; next.updatedAt = now();
+  if (!applyEdit('enrollments', e, next)) return { ok: false, msg: core.SAVE_FAIL };
+  return { ok: true, item: e, changed: true };
+}
+
+// 班级批量动作：「全班设为个人进度 / 全班恢复跟班」。只是批量改每张账的 freeMode 标记 +
+// 记下班级默认（defFreeMode，之后开账自动继承）；运行时判断永远只看账上的标记，两层不打架。
+function setClassProgressMode(clsId, free) {
+  const err = deny('enroll.mode');
+  if (err) return { ok: false, msg: err };
+  const cls = classes.classRaw(Number(clsId));
+  if (!cls) return { ok: false, msg: '班级不存在' };
+  // 空目标的 scoped 预判放行了老师，这里必须按具体班再拦一次——老师只能批量改自己带的班
+  if (!perms.canSeeClass(actor(), cls.id)) return { ok: false, msg: '班级不在你的管理范围内' };
+  const flag = free ? 1 : 0;
+  return core.tx(() => {
+    const touched = [];
+    oc('enrollments').forEach(e => {
+      if (e.clsId === cls.id && e.status === 'active' && !e.removed) {
+        touched.push({ e, prev: e.freeMode });
+        e.freeMode = flag; e.updatedAt = now();
+      }
+    });
+    const prevDef = cls.defFreeMode, prevUpd = cls.updatedAt;
+    cls.defFreeMode = flag; cls.updatedAt = now();
+    if (!core.persist('enrollments') || !core.persist('classes')) {
+      touched.forEach(x => { x.e.freeMode = x.prev; x.e.updatedAt = now(); });
+      cls.defFreeMode = prevDef; cls.updatedAt = prevUpd;
+      return { ok: false, msg: core.SAVE_FAIL };
+    }
+    return { ok: true, changed: touched.length, defFreeMode: flag };
+  });
+}
+
 module.exports = {
   enrollmentList, enrollmentGet, enrollmentRaw, enrollmentRawOf, enrollmentsOfStudent, enrollmentsOfClass, enrollmentOf,
-  enrollmentCreate, enrollmentUpdate, enrollmentRemove, enrollmentAdjust, consumeHours, unconsumeHours
+  enrollmentCreate, enrollmentUpdate, enrollmentRemove, enrollmentAdjust, consumeHours, unconsumeHours,
+  setStudentMode, setClassProgressMode
 };

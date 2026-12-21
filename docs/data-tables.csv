@@ -46,6 +46,7 @@ classes,班级,本机 + 云端,termId,int,归属学期,是
 classes,班级,本机 + 云端,mode,string,term 学期制 / carry 课时包结转,是
 classes,班级,本机 + 云端,teacherId,int,主讲老师 member.id，0 = 未指派,是
 classes,班级,本机 + 云端,session,int,当前课次号，从 1 起，结清时 +1,是
+classes,班级,本机 + 云端,defFreeMode,int,新开账默认进度模式：0 跟班 / 1 个人进度（批量动作改，运行时看账）,是
 classes,班级,本机 + 云端,detached,object,"删除班级时摘掉的关联 {students[], members[]}，还原用",是
 classes,班级,本机 + 云端,orgId,string,归属机构。orgs 集合里等于 id,是
 classes,班级,本机 + 云端,createdAt,int(ms),创建时间,是
@@ -151,6 +152,7 @@ enrollments,报名（课时账本）,本机 + 云端,totalHours,int,购买课时
 enrollments,报名（课时账本）,本机 + 云端,usedHours,int,已用课时,是
 enrollments,报名（课时账本）,本机 + 云端,status,string,active / carried / churned / refunded,是
 enrollments,报名（课时账本）,本机 + 云端,carriedFrom,int,上一期报名 id，续报溯源,是
+enrollments,报名（课时账本）,本机 + 云端,freeMode,int,个人进度模式：1 = 该生此班课次不跟班级走（录入页开关/班级批量动作）,是
 enrollments,报名（课时账本）,本机 + 云端,orgId,string,归属机构。orgs 集合里等于 id,是
 enrollments,报名（课时账本）,本机 + 云端,createdAt,int(ms),创建时间,是
 enrollments,报名（课时账本）,本机 + 云端,updatedAt,int(ms),更新时间，同步 LWW 的依据,是

@@ -127,6 +127,7 @@
 | `mode` | string | term 学期制 / carry 课时包结转 |
 | `teacherId` | int | 主讲老师 member.id，0 = 未指派 |
 | `session` | int | 当前课次号，从 1 起，结清时 +1 |
+| `defFreeMode` | int | 新开账默认进度模式：0 跟班 / 1 个人进度（批量动作改，运行时看账） |
 | `detached` | object | 删除班级时摘掉的关联 {students[], members[]}，还原用 |
 | `orgId` | string | 归属机构。orgs 集合里等于 id |
 | `createdAt` | int(ms) | 创建时间 |
@@ -302,6 +303,7 @@
 | `usedHours` | int | 已用课时 |
 | `status` | string | active / carried / churned / refunded |
 | `carriedFrom` | int | 上一期报名 id，续报溯源 |
+| `freeMode` | int | 个人进度模式：1 = 该生此班课次不跟班级走（录入页开关/班级批量动作） |
 | `orgId` | string | 归属机构。orgs 集合里等于 id |
 | `createdAt` | int(ms) | 创建时间 |
 | `updatedAt` | int(ms) | 更新时间，同步 LWW 的依据 |

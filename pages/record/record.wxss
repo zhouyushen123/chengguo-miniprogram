@@ -38,6 +38,13 @@
 /* 上课时间双选框：日期 + 时刻并排 */
 .dtrow { display: flex; gap: 16rpx; }
 .dtbox { flex: 1; }
+/* 个人模式开关：与 pickerbox 同款盒子（背景/边框/圆角/内距），选中态走品牌色 */
+.fmode {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+  padding: 22rpx 26rpx; border-radius: 20rpx; font-size: 28rpx; margin-bottom: 20rpx;
+  background: var(--bg); border: 2rpx solid var(--line-2); color: var(--muted);
+}
+.fmode-on { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); font-weight: 600; }
 .ph { position: relative; aspect-ratio: 1; }
 .ph image { width: 100%; height: 100%; border-radius: 18rpx; }
 .rm {

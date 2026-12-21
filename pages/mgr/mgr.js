@@ -398,6 +398,29 @@ Page({
       }
     });
   },
+  // 班级进度模式批量动作：「全班设为个人进度 / 全班恢复跟班」。
+  // 只是批量改每张课时账的 freeMode 标记 + 记班级默认，之后仍可按学生单独切回（录入页开关）。
+  // 用确认弹窗而不是 ActionSheet（本页守卫禁用：一次只能选一项的选择器体验差）。
+  toggleClsMode(e) {
+    const id = +e.currentTarget.dataset.id;
+    const cls = db.classes.get(id);
+    if (!cls) { wx.showToast({ title: '班级不在你的管理范围', icon: 'none' }); return; }
+    const toFree = !(cls.defFreeMode === 1);
+    wx.showModal({
+      title: toFree ? '全班设为个人进度？' : '全班恢复跟班同步？',
+      content: toFree
+        ? '班上所有在读学生的课次将改为按各自进度记录（录入时默认自动 +1，可自定义跳号），不再跟班级同步；之后可在录入页按学生单独切回。'
+        : '班上所有在读学生的课次将回到班级当前课次，此后跟随班级推进。',
+      confirmText: toFree ? '切个人进度' : '恢复跟班',
+      success: r => {
+        if (!r.confirm) return;
+        const out = db.enrollments.setClassMode(id, toFree);
+        if (!out.ok) { wx.showToast({ title: out.msg, icon: 'none' }); return; }
+        this.refresh();
+        wx.showToast({ title: '已切为' + (toFree ? '个人进度' : '跟班同步') + '（' + out.changed + ' 人）', icon: 'none' });
+      }
+    });
+  },
   delClass(e) {
     const id = +e.currentTarget.dataset.id;
     wx.showModal({

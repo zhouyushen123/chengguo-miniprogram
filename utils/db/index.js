@@ -171,7 +171,8 @@ const db = {
     ofStudent: enrollments.enrollmentsOfStudent,
     ofClass: enrollments.enrollmentsOfClass, of: enrollments.enrollmentOf,
     create: enrollments.enrollmentCreate, update: enrollments.enrollmentUpdate,
-    remove: enrollments.enrollmentRemove, adjust: enrollments.enrollmentAdjust
+    remove: enrollments.enrollmentRemove, adjust: enrollments.enrollmentAdjust,
+    setMode: enrollments.setStudentMode, setClassMode: enrollments.setClassProgressMode
   },
   // fees 缴费记录（D3，交费依据，老师不可见金额）+ ledger 课时流水（D2，审计凭证）
   fees: { list: fees.feeList, ofStudent: fees.feesOfStudent, get: fees.feeGet,
@@ -226,7 +227,7 @@ const db = {
     // 批量保存（成绩单模式）：一个事务逐条过权限/校验/消课，一次落盘
     batch: records.recordBatchSave,
     // 结清本次课：发布当前课次未发布记录 + 课次 +1（一个事务，失败整体回滚）
-    settle: records.sessionSettle
+    settle: records.sessionSettle, progress: records.studentProgress   // progress = 个人进度取数点
   },
   users: {
     list: identity.userList, get: identity.userGet, name: identity.userName,

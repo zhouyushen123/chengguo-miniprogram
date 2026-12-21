@@ -84,6 +84,7 @@ function normalizeClass(raw, orgId, stamp) {
     // 课次号：当前正录的是第几次课，从 1 起。结清（sessionSettle）时 +1。
     // 老数据升级时由 assignRecordSessions 按历史日期分组补算，不小于 1。
     session: Math.max(1, num(r.session, 1)),
+    defFreeMode: r.defFreeMode === 1 ? 1 : 0,   // 新开账默认进度模式：运行时判断只看账上的 freeMode
     // 删除班级时被一起摘掉的关联（学生 / 负责该班的成员）。
     // 不记下来的话，从回收站恢复的班级会是个"空班"——学生还在，但不在班里了，
     // 而且没有任何界面提示这件事，等于一次静默的半个还原。
@@ -120,7 +121,8 @@ function normalizeEnrollment(raw, orgId, stamp) {
     totalHours: num(r.totalHours, 0),
     usedHours: num(r.usedHours, 0),
     status: ENROLL_STATUS.indexOf(r.status) > -1 ? r.status : 'active',
-    carriedFrom: num(r.carriedFrom, 0)
+    carriedFrom: num(r.carriedFrom, 0),
+    freeMode: r.freeMode === 1 ? 1 : 0   // 个人进度：1 = 该生此班课次不跟班级走
   }, audit(r, orgId, stamp));
 }
 

@@ -84,6 +84,8 @@ Page({
     recs.forEach(r => { if (r.session === sess - 1 && !lastBySid[r.sid]) lastBySid[r.sid] = r; });
     const rows = students.map(s => {
       const last = lastBySid[s.id] || recs.find(r => r.sid === s.id) || null;
+      // 个人进度学生：行内单独算默认课次（该生已有记录最大值 + 1），保存时不随全班号
+      const pr = db.records.progress(this.clsId, s.id);
       return {
         id: s.id, name: s.name, photo: s.photo || '',
         score: last ? last.score : 85,
@@ -94,7 +96,9 @@ Page({
         photos: [],                                   // 分给这位学生的照片（引用 photos 池里的路径）
         carried: !!(last && last.tag),                // 「沿用上次」小标：点过 chips 后消失
         course: (last && last.course) || '',
-        courseId: (last && last.courseId) || 0
+        courseId: (last && last.courseId) || 0,
+        freeMode: !!pr.free,
+        freeSess: pr.free ? (pr.last + 1) : 0
       };
     });
     this.setData({ rows, total: rows.length });
@@ -445,9 +449,13 @@ Page({
     const items = rows.map((r, i) => ({
       cls: this.clsId, sid: r.id, score: r.score, tag: r.tag,
       note: r.note, course: r.course, courseId: r.courseId,
-      session: this.data.sess, date: this.data.recDate, time: this.data.recTime,
+      // 个人进度学生落自己的课次号（freeSess），其余随全班号（数据层按账上的 freeMode 分流）
+      session: (r.freeMode && r.freeSess) ? r.freeSess : this.data.sess,
+      date: this.data.recDate, time: this.data.recTime,
       photos: lists[i].slice(0, MAX_PER_STU)
     }));
+    const freeN = rows.filter(r => r.freeMode && !r.leave).length;
+    const freeTip = freeN ? ('，' + freeN + ' 人按个人进度课次记录') : '';
     const clipped = lists.filter(a => a.length > MAX_PER_STU).length;
     const leaveTip = this.data.leaveCount ? ('，' + this.data.leaveCount + ' 人请假已跳过') : '';
     let photoTip = '';
@@ -460,7 +468,7 @@ Page({
     wx.showModal({
       title: '保存第 ' + this.data.sess + ' 次课记录？',
       content: '将为 ' + items.length + ' 名学生保存第 ' + this.data.sess + ' 次课（时间 ' + (this.data.recDate || ymd()) + (this.data.recTime ? ' ' + this.data.recTime : '') + '）'
-        + leaveTip + photoTip + clipTip + '。',
+        + freeTip + leaveTip + photoTip + clipTip + '。',
       confirmText: '保存',
       success: res => {
         if (!res.confirm) return;

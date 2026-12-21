@@ -116,10 +116,17 @@ function recordSave(pick, send) {
   // 也允许「开新一次课」= 当前课次 + 1（一天连上两节、还没来得及结清的场景），
   // 选中后班级课次同步推进到该值（见下方 pushSaved 后的推进逻辑），不允许跳两格以上——
   // 跳号太远会让「本次录入」的统计和结清发布范围悄悄错位，比直接报错难发现得多。
+  //
+  // 【个人进度模式】该生课时账 freeMode=1 时课次按学生各自算：只要求正整数（可跳号可回录），
+  // 且不推进班级课次计数——计数只属于跟班的学生，两种模式互不干扰。
+  const en = enrollments.enrollmentRawOf(cid, stu.id);
+  const freeMode = !!(en && en.freeMode === 1);
   let sess = cls.session;
   if (!rid && p.session !== undefined && p.session !== null && p.session !== '') {
     const s = Number(p.session);
-    if (!(s >= 1 && s <= cls.session + 1)) return { ok: false, msg: '归入课次不合法' };
+    if (freeMode) {
+      if (!(s >= 1 && s <= 999)) return { ok: false, msg: '课次需为正整数' };
+    } else if (!(s >= 1 && s <= cls.session + 1)) return { ok: false, msg: '归入课次不合法' };
     sess = s;
   }
 
@@ -206,7 +213,8 @@ function recordSave(pick, send) {
   // 「开新一次课」：记录归入的课次超过班级当前值时，把班级课次推进到它。
   // 推进只改号不发布——发布仍走结清/发布按钮；sessionSettle 那边已放宽为
   // 「发布 ≤ 当前课次的全部未发记录」，跳号不会把前面的课次记录落下。
-  if (sess > cls.session) {
+  // 个人进度模式不推进：该生的课次号只属于他自己。
+  if (!freeMode && sess > cls.session) {
     const prevSess = cls.session;
     cls.session = sess; cls.updatedAt = now();
     if (!core.persist('classes')) {
@@ -374,7 +382,28 @@ function recordSetMedia(rid, patch) {
   });
 }
 
+// 个人进度模式的页面取数点：free = 该生此班是否个人进度（看课时账标记）；
+// last = 该生在本班已有记录的最大课次（个人模式下默认录 last+1）；
+// remain = 课时账剩余次数（无账为 null，页面不显示）。录入页「已上X·剩Y」也从这里取。
+function studentProgress(clsId, sid) {
+  const c = Number(clsId), s = Number(sid);
+  const cls = oc('classes').find(x => x.id === c && !x.removed);
+  const en = enrollments.enrollmentRawOf(c, s);
+  let last = 0;
+  oc('records').forEach(r => {
+    if (r.cid === c && r.sid === s && !r.removed && r.session > last) last = r.session;
+  });
+  return {
+    free: !!(en && en.freeMode === 1),
+    enId: en ? en.id : 0,
+    last: last,
+    clsSession: cls ? Math.max(1, cls.session || 1) : 1,
+    remain: en ? Math.max(0, (en.totalHours || 0) - (en.usedHours || 0)) : null
+  };
+}
+
 module.exports = {
   recordList, recordOfStudent, recordOfClass, recordGet, recordLatest,
-  canSend, recordSave, recordBatchSave, recordMarkSent, recordAttachCloud, recordSetMedia, recordRemove, recordRestore, sessionSettle
+  canSend, recordSave, recordBatchSave, recordMarkSent, recordAttachCloud, recordSetMedia, recordRemove, recordRestore, sessionSettle,
+  studentProgress
 };

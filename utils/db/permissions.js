@@ -41,6 +41,9 @@ const ACTIONS = {
   'lesson.write':   { roles: ['owner', 'admin', 'teacher'], courseScoped: true },
   'lesson.confirm': { roles: ['owner', 'admin', 'teacher'], courseScoped: true },   // 确认是软标记，非强制
   'student.write':  { roles: ['owner', 'admin', 'teacher'], scoped: true },
+  // 个人进度模式开关：教学动作不是账务——录课的老师就能给自带班的学生切换；家长拒绝。
+  // scoped：学生账必须落在自己可见班级内（{ clsId } 判定）。
+  'enroll.mode':    { roles: ['owner', 'admin', 'teacher'], scoped: true },
   'record.create':  { roles: ['owner', 'admin', 'teacher'], scoped: true },
   'record.update':  { roles: ['owner', 'admin', 'teacher'], scoped: true, own: true },
   'record.delete':  { roles: ['owner', 'admin', 'teacher'], scoped: true, own: true },
@@ -185,7 +188,7 @@ function can(actor, action, target) {
     if (t.record) return canSeeRecord(actor, t.record);
     if (t.student) return canSeeStudent(actor, t.student);
     if (t.clsId !== undefined && t.clsId !== null) return canSeeClass(actor, t.clsId);
-    if (action === 'record.create' || action === 'student.write' || action === 'profile.write') {
+    if (action === 'record.create' || action === 'student.write' || action === 'profile.write' || action === 'enroll.mode') {
       // 新建时还没目标，允许进入（具体落库时再按学生/班级校验）
       return actor.role !== 'parent' || action === 'profile.write';
     }

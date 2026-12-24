@@ -139,9 +139,11 @@
     <block wx:if="{{repOpen}}">
       <view class="replab">诊断项<text class="mihint">（最多 3 条：这次要集中突破什么）</text></view>
       <view class="repdiag" wx:for="{{diagRows}}" wx:key="k">
-        <view class="vin repvin">
-          <input class="repin vin-in" placeholder="例：去括号时容易漏变号" placeholder-class="ph" value="{{item.v}}" bindinput="onDiagRow" data-i="{{index}}" maxlength="100" />
-          <image class="vmic {{micKey===('diagRows['+index+'].v')?'rec':''}}" src="{{micKey===('diagRows['+index+'].v')?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="diagRows[{{index}}].v" />
+        <view class="notearea repvin" style="margin-top:0">
+          <view class="vin">
+            <input class="noteta vin-in" style="height:96rpx" placeholder="例：去括号时容易漏变号" placeholder-class="ph" value="{{item.v}}" bindinput="onDiagRow" data-i="{{index}}" maxlength="100" />
+            <image class="vmic {{micKey===('diagRows['+index+'].v')?'rec':''}}" src="{{micKey===('diagRows['+index+'].v')?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="diagRows[{{index}}].v" />
+          </view>
         </view>
         <view class="reprm" hover-class="btn-hover" catchtap="rmDiagRow" data-i="{{index}}">×</view>
       </view>

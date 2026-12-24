@@ -2305,3 +2305,9 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - record.wxml 合并成一条 .footnote 小字，按状态切换文案（不能发/可发/已发布编辑）；
   record.wxss 新增 .footnote 覆盖 .note/.sentnote 的底色/边框，22rpx --faint 居中。
 - 「不推微信通知」事实保留；verify_manual 断言同步；全量 check 全绿。
+
+### 2026-12-25 班级页双按钮平权同行（随 1171）
+- 用户反馈：批量录入与发布结清权重相同，不该一深一浅、上下两行占地方。
+- cls.wxml 包 .actrow 同行等宽；cls.wxss 合并 .batchbtn/.sendbtn 同样式（品牌底白字、25rpx、圆角 24rpx 允许两行换行），
+  禁用态 .off 保留；无本次课记录时批量按钮 .solo 占整行、提示另起一行。
+- 全量 check 全绿。

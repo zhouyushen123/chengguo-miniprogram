@@ -2327,3 +2327,13 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 用户反馈：小圆点看着烦，保留文字颜色即可。
 - index.wxml 删 .ctwarn 内 <text class="dot">；index.wxss 删唯一使用的 .dot 样式；橙色文字保留。
 - 全量 check 全绿。
+
+### 2026-12-25 首页引导卡浅色渐变 + 可关闭可左滑（随 1171）
+- 用户反馈：实色橙/蓝块太重、无渐变、像牛皮膏药定死在首页；要求浅色背景、可滑动、可关闭。
+- index.wxss：.guidecard / .crit 改浅色渐变（--brand-soft-2 → --brand-tint，浅边框），深色文字，
+  仅主按钮保留品牌色；加 .gclose 关闭钮与 .gcprog 让位。
+- index.wxml + index.js：右上角 ×（catchtap=closeGuide）+ 左滑手势（touchstart/move/end，跟手位移 guideShift，
+  ≤-60px 关闭；_gSwipeAt 防滑动后误触 goGuide）。
+- guide.js 新增 dismissCard()：记 aux.cardHidden=1，card() 直接返回 null（收起整卡、不推进到下一步）；
+  setMasterOff(false) 时清标记，设置页「新手引导」关开一次即可恢复。
+- verify_guide +1 项（关闭/恢复/模板与样式断言）；全量 check 全绿。

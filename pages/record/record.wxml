@@ -183,9 +183,10 @@
     </view>
     <!-- 已发布记录即使缺照片/语音也能只改一句话，保存修改不受 canSend 限制 -->
     <view wx:if="{{canSend || wasSent}}" class="btn {{saving ? 'busy' : ''}}" hover-class="btn-hover" bindtap="save" data-send="1">{{saving ? '保存中…' : (wasSent ? '保存修改' : '发布到家长端')}}</view>
-    <view wx:else class="hint">补齐 照片/语音 与 课堂评价 后，即可发布到家长端</view>
-    <view wx:if="{{wasSent}}" class="note sentnote">这条已发布给家长，改完点「保存修改」即可同步更新。</view>
-    <view wx:else class="note">发布后家长打开小程序即可看到；不推微信通知。</view>
+    <!-- 底部说明合并成一行浅灰小字：不推微信通知的事实要留，但不再占两条带底色的说明条 -->
+    <view wx:if="{{wasSent}}" class="note footnote sentnote">这条已发布给家长，改完点「保存修改」即可同步更新。</view>
+    <view wx:elif="{{!canSend}}" class="note footnote">补齐照片/语音与课堂评价即可发布；家长打开小程序可见，不推微信通知</view>
+    <view wx:else class="note footnote">发布后家长打开小程序可见，不推微信通知</view>
   </view>
 </view>
 

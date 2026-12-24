@@ -276,7 +276,8 @@ ok('手册写的发布条件（学生 + 任一内容）与 db.canSend 实现一�
   assert.ok(/p\.note && String\(p\.note\)\.trim\(\)/.test(src), 'canSend 应把文字评价也算内容');
   assert.ok(/return !!\(p\.sid && hasContent\)/.test(src), 'canSend 应要求先选学生');
   const w = wxml('record');
-  assert.ok(w.indexOf('补齐 照片/语音 与 课堂评价 后，即可发布到家长端') > -1, '界面缺少发布前置文案');
+  assert.ok(w.indexOf('补齐照片/语音与课堂评价即可发布；家长打开小程序可见，不推微信通知') > -1, '界面缺少发布前置与不推通知文案（已合并成一行）');
+  assert.ok(w.indexOf('class="note footnote"') > -1, '底部说明应合并为一条弱化 footnote');
 });
 
 /* ---------------- 4. 评分档位与手册表格一致 ---------------- */

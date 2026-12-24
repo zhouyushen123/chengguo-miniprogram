@@ -71,6 +71,12 @@
 .hint { text-align: center; font-size: 25rpx; color: var(--muted); background: var(--line); border-radius: 18rpx; padding: 20rpx; }
 /* H-23：编辑已发布记录时，把「这是修改、不是再发布一次」说清楚 */
 .sentnote { color: var(--brand); background: var(--brand-soft); border-radius: 16rpx; padding: 16rpx 20rpx; }
+/* 底部发布说明：合并成一行浅灰小字，去掉 .note 的底色/边框，不抢眼也不占地方（放在 .sentnote 后以覆盖它） */
+.footnote {
+  margin-top: 12rpx; padding: 0 8rpx;
+  font-size: 22rpx; line-height: 1.5; color: var(--faint); text-align: center;
+  background: transparent; border: none; border-radius: 0;
+}
 /* ---------- 卡内课堂评价：多行文本域 + 模板/语音工具行 ---------- */
 /* 输入从单行 input 换成 textarea：评价内容较长，需要大面积书写与换行阅读 */
 .notearea {

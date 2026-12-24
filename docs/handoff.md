@@ -2322,3 +2322,8 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 根因：诊断项用独立 .repin（16rpx 内边距、单行高约 76rpx、14rpx 圆角），下面用 .notearea（22rpx 内边距 + 96rpx 内容高，总高约 144rpx）。
 - 改为复用 .notearea + .noteta vin-in（height:96rpx），两层 .vin 结构保留麦克风定位；删除 .repin 样式。
 - 全量 check 全绿。
+
+### 2026-12-25 首页班级卡「本次未录」去小圆点（随 1171）
+- 用户反馈：小圆点看着烦，保留文字颜色即可。
+- index.wxml 删 .ctwarn 内 <text class="dot">；index.wxss 删唯一使用的 .dot 样式；橙色文字保留。
+- 全量 check 全绿。

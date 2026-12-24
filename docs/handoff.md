@@ -2316,3 +2316,9 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 用户反馈：三色小圆点+小字图例花碎、占地方，筛选条已含「未录入/已录入/已发布」语义，老师也用熟了。
 - 删 cls.wxml .legend 块与 cls.wxss 对应 .legend/.lg/.dot 样式；点击提示一并去掉。
 - 全量 check 全绿。
+
+### 2026-12-25 诊断项输入框高度统一（随 1171）
+- 用户反馈：成长报告「诊断项」输入框比下面「进步对比/下阶段重点」矮，样式不统一。
+- 根因：诊断项用独立 .repin（16rpx 内边距、单行高约 76rpx、14rpx 圆角），下面用 .notearea（22rpx 内边距 + 96rpx 内容高，总高约 144rpx）。
+- 改为复用 .notearea + .noteta vin-in（height:96rpx），两层 .vin 结构保留麦克风定位；删除 .repin 样式。
+- 全量 check 全绿。

@@ -188,10 +188,6 @@
 /* ---------- 班级 / 成果卡片 ---------- */
 .clsitem .sturow, .card .sturow { cursor: pointer; }
 .stuinfo { flex: 1; min-width: 0; }
-.dot {
-  display: inline-block; width: 12rpx; height: 12rpx; border-radius: 50%;
-  background: var(--brand); margin-left: 10rpx; vertical-align: middle;
-}
 .oneline {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }

@@ -166,6 +166,50 @@ t('存量自愈：同机构同 id 重复行被清理，updatedAt 新者留', () 
   assert.strictEqual(ones[0].name, '重复副本', 'updatedAt 新者应留下');
 });
 
+/* ---------- 升级清理：旧出厂模板组（2026-12-24 拍板「只保留一个」） ---------- */
+t('升级清理：旧种子组（反馈交流/课堂记录等）被移除，老师自建组保留', () => {
+  const mig = require('../utils/db/migrate');
+  const stamp = Date.now();
+  const loaded = {
+    meta: { version: 1, orgId: 'org1' },
+    templates: [
+      { id: 1, name: '上课态度', options: ['旧选项'], sort: 0 },
+      { id: 2, name: '反馈交流', options: ['旧选项'], sort: 1 },
+      { id: 3, name: '课堂记录', options: ['旧选项'], sort: 2 },
+      { id: 4, name: '色彩感知', options: ['老师自建的'], sort: 3 }
+    ]
+  };
+  const out = mig.upgrade(loaded, stamp);
+  const names = out.templates.map(x => x.name);
+  assert.ok(names.indexOf('上课态度') < 0 && names.indexOf('反馈交流') < 0 && names.indexOf('课堂记录') < 0,
+    '旧种子组应被清掉：' + names.join(','));
+  assert.ok(names.indexOf('色彩感知') > -1, '老师自建组必须保留');
+  assert.ok(!out.templates.some(x => x.removed), '清掉的是物理移除，不留软删墓碑');
+});
+
+t('升级清理：历史名（知识点掌握/下次课程注意）一并清掉', () => {
+  const mig = require('../utils/db/migrate');
+  const out = mig.upgrade({
+    meta: { version: 1, orgId: 'org1' },
+    templates: [
+      { id: 1, name: '知识点掌握', options: [], sort: 0 },
+      { id: 2, name: '下次课程注意', options: [], sort: 1 }
+    ]
+  }, Date.now());
+  assert.strictEqual(out.templates.length, 1, '清完应只剩兜底示例，实际 ' + out.templates.length);
+  assert.ok(/示例/.test(out.templates[0].name), '兜底应是示例组：' + out.templates[0].name);
+});
+
+t('升级清理：老师把全部模板删光后升级，补一条示例保证选择器有内容', () => {
+  const mig = require('../utils/db/migrate');
+  const out = mig.upgrade({
+    meta: { version: 1, orgId: 'org1' },
+    templates: [{ id: 7, name: '反馈交流', options: [], sort: 0 }]
+  }, Date.now());
+  assert.strictEqual(out.templates.length, 1);
+  assert.ok(out.templates[0].id > 0 && out.templates[0].options.length > 0, '兜底示例要带 id 和示范选项');
+});
+
 /* ---------- 运行 ---------- */
 (async () => {
   let pass = 0, fail = 0;

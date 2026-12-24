@@ -296,7 +296,7 @@ function upgrade(loaded, stamp) {
     enrollments: (loaded.enrollments || []).map(e => schema.normalizeEnrollment(e, orgId, stamp)),
     records,
     users,
-    templates: (loaded.templates || []).map(t => schema.normalizeTemplate(t, orgId, stamp))
+    templates: cleanLegacyTemplates((loaded.templates || []).map(t => schema.normalizeTemplate(t, orgId, stamp)), orgId, stamp)
   };
 }
 
@@ -306,13 +306,28 @@ function buildTemplates(legacyTpls, stamp) {
     return schema.DEFAULT_TEMPLATES.map((t, i) =>
       schema.normalizeTemplate({ id: i + 1, name: t.name, options: t.options, sort: i }, ORG, stamp));
   }
-  return legacyTpls.map((t, i) => schema.normalizeTemplate({
+  return cleanLegacyTemplates(legacyTpls.map((t, i) => schema.normalizeTemplate({
     id: i + 1,
     // 历史改名：知识点掌握→知识掌握，下次课程注意→课程注意
     name: (t.n === '知识点掌握' ? '知识掌握' : t.n === '下次课程注意' ? '课程注意' : t.n),
     options: t.opts || t.options || [],
     sort: i
-  }, ORG, stamp));
+  }, ORG, stamp)), ORG, stamp);
+}
+
+// 旧版出厂模板组名单（含历史名）：升级时整体清掉，只留老师自建的组（2026-12-24 拍板「只保留一个」）。
+// 存量机构升级后选择器不再挂着没人用的旧组；老师后来自己建的组名字任取，不受影响。
+// 清完一个不剩 → 补一条示例，保证选择器永远有内容。已发出的记录存的是当时选的文字，不受影响。
+const LEGACY_TPL_NAMES = ['上课态度', '反馈交流', '课堂记录', '知识掌握', '课程注意', '知识点掌握', '下次课程注意'];
+
+function cleanLegacyTemplates(list, orgId, stamp) {
+  const kept = (Array.isArray(list) ? list : []).filter(t => LEGACY_TPL_NAMES.indexOf(t && t.name) < 0);
+  if (kept.length) return kept;
+  const seed = schema.DEFAULT_TEMPLATES[0];
+  return [schema.normalizeTemplate({
+    id: kept.reduce((m, t) => Math.max(m, Number(t.id) || 0), 0) + 1,
+    name: seed.name, options: seed.options, sort: 0
+  }, orgId, stamp)];
 }
 
 function build(loaded) {
@@ -432,4 +447,4 @@ function build(loaded) {
   };
 }
 
-module.exports = { build, buildFresh, upgrade, buildTemplates, ensureBuiltinTerm, ensureSubjects, ensureCourseSubjects, mergeSameNameCourses };
+module.exports = { build, buildFresh, upgrade, buildTemplates, cleanLegacyTemplates, ensureBuiltinTerm, ensureSubjects, ensureCourseSubjects, mergeSameNameCourses };

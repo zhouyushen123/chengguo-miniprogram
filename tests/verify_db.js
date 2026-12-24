@@ -34,9 +34,8 @@ mem['chengguo_v2'] = {
   demoVersion: demo.DEMO_VERSION        // 与当前版本一致 → 不重复灌演示数据
 };
 mem['chengguo_tpls'] = [
-  { n: '上课态度', opts: ['认真专注', '偶有走神'] },
-  { n: '知识点掌握', opts: ['掌握扎实'] },   // 历史维度名，应迁移为「知识掌握」
-  { n: '课程注意', opts: ['课后复习'] }
+  { n: '上课态度', opts: ['认真专注', '偶有走神'] },   // 旧出厂种子名：升级时应被清理（2026-12-24 只保留一个）
+  { n: '色彩感知', opts: ['配色大胆'] }               // 老师自建组：{n,opts} → 实体映射后必须保留
 ];
 
 /* ---------- 2. 启动数据层 ---------- */
@@ -83,11 +82,11 @@ ok('所有实体都补齐审计字段', () => {
     assert.strictEqual(e.removed, false);
   });
 });
-ok('模板迁成实体，历史维度名同步改名', () => {
+ok('模板迁成实体：旧种子组被清理，自建组连选项保留', () => {
   const t = db.templates.list();
-  assert.strictEqual(t.length, 3);
-  assert.strictEqual(t[1].name, '知识掌握');
-  assert.deepStrictEqual(t[0].options, ['认真专注', '偶有走神']);
+  assert.strictEqual(t.length, 1, '旧种子组应被清掉只剩自建组，实际 ' + t.length);
+  assert.strictEqual(t[0].name, '色彩感知');
+  assert.deepStrictEqual(t[0].options, ['配色大胆']);
   t.forEach(x => assert.ok(x.id > 0));
 });
 ok('脏数据自愈：缺班级回填 + 日期补零', () => {

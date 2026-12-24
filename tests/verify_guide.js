@@ -97,7 +97,7 @@ ok('数据信号推进：录记录→O5 完成；发布→O6 完成；加家长/
   assert.strictEqual(c7.step.key, 'O7');
   assert.strictEqual(c7.step.title, '让家长加入');
   assert.ok(/邀请卡/.test(c7.step.text), '说明要讲清是发邀请卡');
-  assert.ok(/add=parent/.test(c7.step.url), '点「去处理」要直达添加家长，不是只打开成员列表');
+  assert.ok(/tabK=stu&card=1/.test(c7.step.url), '「去处理」直达学生页签发卡，不落「新增成员」表单（家长确认时自己填姓名，老师零填写）');
 
   // 发过卡就算老师做完，家长没确认也不该一直催
   guide.markCardSent();

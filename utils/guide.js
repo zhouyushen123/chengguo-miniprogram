@@ -45,8 +45,9 @@ const DEF = {
         trig: () => db.records.list().some(r => !r.sent),
         done: () => db.records.list().some(r => r.sent) },
   // 这一步做的是「把家长请进来」，不是「发成果」——文案写错会让人以为要先录完课才能做。
-  // 落点也必须直达动作：mgr 带 add=parent 自动弹「添加家长」，不再让人在成员列表里自己找。
-  O7: { role: 'owner', t: '让家长加入', text: '生成一张邀请卡发给家长，家长点开确认后，就能看到孩子的成果', url: '/pages/mgr/mgr?tabK=member&add=parent', perm: 'member.manage', scene: 'cls', critical: true,
+  // 落点直达发卡：mgr 学生页签带 card=1，只有一个学生时自动弹卡；不落「新增成员」表单——
+  // 手工填姓名/手机/关联孩子是管理员建档的边缘路径，家长确认时自己填，老师零填写。
+  O7: { role: 'owner', t: '让家长加入', text: '选一个孩子生成邀请卡，转发到家长的家庭群，家人各自点开确认就能看到成果', url: '/pages/mgr/mgr?tabK=stu&card=1', perm: 'member.manage', scene: 'cls', critical: true,
         trig: () => db.members.list().every(m => m.role !== 'parent') && !_aux().cardSentAt,
         // 发过邀请卡也算做完：老师该做的动作已经做了，剩下的等家长点确认，不该一直催他
         done: () => db.members.list().some(m => m.role === 'parent') || !!_aux().cardSentAt },

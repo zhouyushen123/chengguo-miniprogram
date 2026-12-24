@@ -65,8 +65,9 @@ Page({
     // 从别的页面带页签跳转过来（q.tab 传的是页签序号，按负责人全量页签 0-4）
     if (q && q.tab !== undefined) { this._tabReady = true; this.setData({ tab: Math.max(0, Math.min(+q.tab || 0, 4)) }); }
     if (q && q.tabK) this._tabKWant = String(q.tabK);
-    // 首页「下一步：让家长加入」直达：刷新完直接弹「添加家长」，别让人在成员列表里自己找按钮
+    // 首页「下一步：让家长加入」直达发卡（card=1）：学生页签，刷新完按学生数分流
     if (q && q.add) this._addWant = String(q.add);
+    if (q && q.card) this._cardWant = true;
   },
   onShow() { theme.apply(this); this.refresh(); },
   // 阻止弹窗内点击冒泡到遮罩层（关闭弹窗）的空处理
@@ -203,6 +204,14 @@ Page({
     if (this._addWant === 'parent') {
       this._addWant = '';
       this.addUserParent();
+    }
+    // 引导直达发卡：只有一个学生就直接弹卡（家长确认时自己填姓名，老师零填写）；
+    // 多个学生落在本页让学生行「发卡」自己点；没有学生不打扰（O3 未完成轮不到 O7）
+    if (this._cardWant) {
+      this._cardWant = '';
+      const stus = db.students.list();
+      if (stus.length === 1) this.openCard({ currentTarget: { dataset: { id: stus[0].id } } });
+      else if (stus.length > 1) wx.showToast({ title: '点学生右侧的「发卡」，生成邀请卡发给家长', icon: 'none', duration: 3000 });
     }
   },
   /* ================= 班级：展开看本班学生 ================= */

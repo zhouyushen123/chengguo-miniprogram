@@ -36,20 +36,17 @@
 .lg.tip { margin-left: auto; }
 
 /* 一键发送按钮 */
-.sendbtn {
-  margin-top: 20rpx; text-align: center;
-  background: var(--brand); color: #fff; font-size: 28rpx; font-weight: 600;
-  border-radius: 999rpx; padding: 20rpx 0;
+/* 批量录入与发布结清平权：同行等宽、同样式（原批量为浅色次级按钮，现两者等权） */
+.actrow { display: flex; gap: 16rpx; margin-top: 18rpx; align-items: stretch; }
+.batchbtn, .sendbtn {
+  flex: 1; min-width: 0; text-align: center;
+  background: var(--brand); color: #fff; font-size: 25rpx; font-weight: 600; line-height: 1.35;
+  border-radius: 24rpx; padding: 20rpx 14rpx; border: none;
 }
 .sendbtn.off { background: var(--line); color: var(--faint); font-weight: 400; }
-/* 本次课没记录时替代结清按钮的淡提示：说明按钮去哪了，不占主操作位 */
-.settlehint { margin-top: 22rpx; }
-/* 批量录入入口：次级按钮，与发布结清按钮隔开 */
-.batchbtn {
-  margin-top: 16rpx; text-align: center;
-  background: var(--chip); color: var(--sub); font-size: 27rpx;
-  border-radius: 999rpx; padding: 18rpx 0; border: 2rpx solid var(--line-2);
-}
+/* 没有结清按钮时批量录入占满整行；提示另起一行 */
+.batchbtn.solo { flex: none; width: 100%; }
+.settlehint { flex-basis: 100%; text-align: center; margin-top: 0; }
 
 /* 班级记录筛选 */
 .rechead { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; flex-wrap: wrap; }

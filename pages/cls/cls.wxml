@@ -24,12 +24,6 @@
       <view wx:for="{{shown}}" wx:key="id" class="stile s-{{item.st}}" hover-class="btn-hover" bindtap="goRecord" data-sid="{{item.id}}">{{item.name}}<text wx:if="{{item.draft}}" class="dmark">草稿</text></view>
     </view>
     <view wx:if="{{!shown.length}}" class="hint">该状态下暂无学生</view>
-    <view class="legend">
-      <view class="lg"><view class="dot dg"></view>已录入</view>
-      <view class="lg"><view class="dot db"></view>已发布</view>
-      <view class="lg"><view class="dot dn"></view>未录入</view>
-      <view class="lg tip">点击学生即可录入本次成果</view>
-    </view>
     <!-- 批量录入与发布结清平权：同行等宽同样式，不再一深一浅 -->
     <view class="actrow">
       <view class="batchbtn {{hasCurRecs ? '' : 'solo'}}" hover-class="btn-hover" bindtap="goBatch">成绩单批量录入本次课</view>

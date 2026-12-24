@@ -27,14 +27,6 @@
 
 .hint { margin-top: 16rpx; font-size: 24rpx; color: var(--faint); text-align: center; }
 
-.legend { display: flex; align-items: center; gap: 24rpx; margin-top: 20rpx; }
-.lg { display: flex; align-items: center; gap: 8rpx; font-size: 22rpx; color: var(--muted); }
-.dot { width: 20rpx; height: 20rpx; border-radius: 6rpx; }
-.dot.dg { background: var(--sent); }
-.dot.db { background: #4a7ddc; }
-.dot.dn { background: var(--line); border: 2rpx solid var(--line-2); }
-.lg.tip { margin-left: auto; }
-
 /* 一键发送按钮 */
 /* 批量录入与发布结清平权：同行等宽、同样式（原批量为浅色次级按钮，现两者等权） */
 .actrow { display: flex; gap: 16rpx; margin-top: 18rpx; align-items: stretch; }

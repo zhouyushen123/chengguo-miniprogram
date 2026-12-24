@@ -323,16 +323,24 @@
 
 /* 引导流水线「下一步」卡（1A）：常驻当前步，全部做完变鼓励文案 7 天淡出 */
 /* 左右 24rpx 与 .card 对齐：原来是 0，整块贴到屏幕边，看着像页面的裂口 */
-.guidecard { background: var(--brand-soft); border-radius: 16rpx; padding: 20rpx 24rpx; margin: 0 24rpx 24rpx; }
-.guidecard.crit { background: var(--brand); color: #fff; }
-.guidecard.crit .gcs { color: rgba(255,255,255,0.85); }
-.guidecard.crit .gcprog { color: rgba(255,255,255,0.85); }
-.guidecard.crit .gcbtn { background: rgba(255,255,255,0.2); color: #fff; }
-.guidecard.crit .gcbtn.ghost { background: rgba(255,255,255,0.12); }
+.guidecard {
+  position: relative; background: linear-gradient(135deg, var(--brand-tint), var(--brand-soft));
+  border: 2rpx solid var(--brand-border); border-radius: 16rpx;
+  padding: 20rpx 24rpx; margin: 0 24rpx 24rpx;
+}
+/* 关键步也用浅色渐变，不铺重色块压住首页；主按钮保留品牌色作为唯一行动点 */
+.guidecard.crit { background: linear-gradient(135deg, var(--brand-soft-2), var(--brand-tint)); color: var(--text); }
+.guidecard.crit .gcs, .guidecard.crit .gcprog { color: var(--muted); }
+.guidecard.crit .gcbtn { background: var(--brand); color: #fff; }
+.guidecard.crit .gcbtn.ghost { background: rgba(0,0,0,0.05); color: var(--muted); }
+.gclose {
+  position: absolute; right: 10rpx; top: 6rpx; width: 48rpx; height: 48rpx;
+  text-align: center; line-height: 44rpx; font-size: 34rpx; color: var(--faint);
+}
 .gc-top { display: flex; align-items: baseline; justify-content: space-between; }
 .gct { font-size: 28rpx; font-weight: 600; color: var(--text); }
-.guidecard.crit .gct { color: #fff; }
-.gcprog { font-size: 22rpx; color: var(--faint); }
+.guidecard.crit .gct { color: var(--text); }
+.gcprog { font-size: 22rpx; color: var(--faint); margin-right: 32rpx; }
 .gcs { font-size: 24rpx; line-height: 1.5; color: var(--muted); margin-top: 6rpx; }
 .gcrow { display: flex; gap: 16rpx; margin-top: 14rpx; }
 .gcbtn { font-size: 24rpx; padding: 8rpx 20rpx; border-radius: 999rpx; background: var(--brand); color: #fff; }

@@ -43,7 +43,9 @@ Page({
     orgs: [], curOrg: '', orgPickShow: false, orgSwitching: false,
     // 待上传：条数 > 0 才出提示条。自动重试在跑，这条只是"给个实话"，
     // 不是让用户来点（点了也只是催一下，不点它也会自己传）。
-    pendingN: 0, flushBusy: false, rejectN: 0
+    pendingN: 0, flushBusy: false, rejectN: 0,
+    // 引导卡左滑跟随位移（px），松手归零
+    guideShift: 0
   },
   onLoad() {
     // 自定义导航要自己腾出状态栏的空间；取不到时用常见默认值兜底
@@ -181,8 +183,30 @@ Page({
     });
   },
   goGuide() {
+    if (Date.now() - (this._gSwipeAt || 0) < 300) return;   // 刚左滑过，别误触进引导
     const s = this.data.guideStep;
     if (s && s.url) wx.navigateTo({ url: s.url, fail: () => { /* tab 页等跳不进去时静默 */ } });
+  },
+  /* 引导卡：左滑可关 + 右上角 × 可关。关闭只收起这张卡，不推进/不改动流水线 */
+  onGuideTouchStart(e) {
+    const t = e.touches && e.touches[0];
+    this._gx = t ? t.clientX : 0;
+  },
+  onGuideTouchMove(e) {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const dx = Math.min(0, t.clientX - (this._gx || 0));
+    if (dx < -8) this.setData({ guideShift: dx });
+  },
+  onGuideTouchEnd() {
+    const dx = this.data.guideShift || 0;
+    if (dx <= -60) { this._gSwipeAt = Date.now(); this.closeGuide(); }
+    else if (dx) this.setData({ guideShift: 0 });
+  },
+  closeGuide() {
+    this._gSwipeAt = Date.now();
+    guide.dismissCard();
+    this.setData({ guideStep: null, guideCal: null, guideEnc: null, guideShift: 0 });
   },
   guideOptOut() {
     const s = this.data.guideStep;

@@ -151,7 +151,17 @@ function _flushPendingLegacy(all) {
 
 /* ---------------- 主开关（尊重老手：设置页一键关） ---------------- */
 function masterOff() { try { return !!wx.getStorageSync(OFF_KEY); } catch (e) { return false; } }
-function setMasterOff(off) { try { off ? wx.setStorageSync(OFF_KEY, 1) : wx.removeStorageSync(OFF_KEY); } catch (e) { /* 同上 */ } }
+function setMasterOff(off) {
+  try {
+    off ? wx.setStorageSync(OFF_KEY, 1) : wx.removeStorageSync(OFF_KEY);
+    // 设置页重新打开新手引导时，一并收回「关闭首页卡」的标记，让引导卡能回来
+    if (!off) { const a = _aux(); delete a.cardHidden; _save(); }
+  } catch (e) { /* 同上 */ }
+}
+/* 首页引导卡「× / 左滑」关闭：只收起这张卡，不动流水线进度，
+ * 也不立刻弹出下一步（否则关一张又来一张，跟牛皮膏药一样）。
+ * 想再看：设置 → 新手引导，关一次再开即可恢复。 */
+function dismissCard() { _aux().cardHidden = 1; _save(); }
 
 /* ---------------- V2+V3：统一信号扫描（含首启补判定 + V7 复活） ---------------- */
 function refresh() {
@@ -204,7 +214,7 @@ function _maybeDoneAll(b) {
 
 /* ---------------- 首页「下一步」卡（1A） ---------------- */
 function card() {
-  if (db.auth.isParent() || masterOff()) return null;
+  if (db.auth.isParent() || masterOff() || _aux().cardHidden) return null;
   // 全新机构交给首页的开通卡（onboard），流水线不重复铺路
   if (db.classes.list().length === 0 && db.students.list().length === 0) return null;
   const b = _bucket();
@@ -347,6 +357,6 @@ function _calendar() {
 
 module.exports = {
   KEY, OFF_KEY,
-  refresh, card, scene, markDone, mute, optOut, reset, list, markCardSent,
+  refresh, card, scene, markDone, mute, optOut, reset, list, markCardSent, dismissCard,
   masterOff, setMasterOff
 };

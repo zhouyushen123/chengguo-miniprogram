@@ -143,6 +143,23 @@ ok('总开关：一键关后 card/scene 全静（V 尊重老手）', () => {
   guide.setMasterOff(false);
   assert.ok(guide.card());
 });
+ok('首页引导卡可关闭：× / 左滑收起整卡，不弹下一步；设置页重开后恢复', () => {
+  const before = guide.card();
+  assert.ok(before && before.step, '前置：当前有引导卡');
+  guide.dismissCard();
+  assert.strictEqual(guide.card(), null, '关闭后整卡收起，不立刻冒下一张');
+  guide.setMasterOff(false);
+  assert.ok(guide.card(), '重开新手引导后恢复');
+  const fs = require('fs');
+  const wxml = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
+  const wxss = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxss'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../pages/index/index.js'), 'utf8');
+  assert.ok(/class="gclose"[^>]*catchtap="closeGuide"/.test(wxml), '卡片要有 × 关闭按钮');
+  assert.ok(/bindtouchstart="onGuideTouchStart"/.test(wxml) && /bindtouchend="onGuideTouchEnd"/.test(wxml), '卡片要支持左滑');
+  assert.ok(/closeGuide\(\)/.test(js) && /guide\.dismissCard\(\)/.test(js), '关闭要落盘');
+  assert.ok(!/\.guidecard\.crit\s*\{\s*background:\s*var\(--brand\)/.test(wxss), '关键步不得再用重实色块');
+  assert.ok(/linear-gradient\(135deg,\s*var\(--brand-soft-2\)/.test(wxss), '浅色渐变');
+});
 
 ok('V7 复活：O4 muted 后新建班级，提醒机会重新给 3 次（只对未完成步骤生效）', () => {
   guide.reset('O4');

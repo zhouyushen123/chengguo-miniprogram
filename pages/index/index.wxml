@@ -62,11 +62,16 @@
   </view>
 
   <!-- 引导流水线「下一步」卡（1A）：一次只亮一步，做完自动推进；全部完成变鼓励文案 7 天后淡出 -->
-  <view wx:if="{{guideEnc}}" class="guidecard enc">
+  <view wx:if="{{guideEnc}}" class="guidecard enc" style="transform:translateX({{guideShift}}px)"
+        bindtouchstart="onGuideTouchStart" bindtouchmove="onGuideTouchMove" bindtouchend="onGuideTouchEnd">
+    <view class="gclose" catchtap="closeGuide">×</view>
     <view class="gct">{{guideEnc.text}}</view>
     <view class="gcs">{{guideEnc.sub}}</view>
   </view>
-  <view wx:elif="{{guideStep}}" class="guidecard {{guideStep.critical ? 'crit' : ''}}" hover-class="btn-hover" bindtap="goGuide">
+  <view wx:elif="{{guideStep}}" class="guidecard {{guideStep.critical ? 'crit' : ''}}" hover-class="btn-hover" bindtap="goGuide"
+        style="transform:translateX({{guideShift}}px)"
+        bindtouchstart="onGuideTouchStart" bindtouchmove="onGuideTouchMove" bindtouchend="onGuideTouchEnd">
+    <view class="gclose" catchtap="closeGuide">×</view>
     <view class="gc-top">
       <view class="gct">下一步：{{guideStep.title}}</view>
       <view class="gcprog">{{guideStep.prog.cur}}/{{guideStep.prog.total}}</view>

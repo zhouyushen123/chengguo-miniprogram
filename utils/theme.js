@@ -44,10 +44,10 @@ const CHROME = {
 const TAB_ITEMS = ['home', 'records', 'mine'];
 
 function safe(fn) { try { fn(); } catch (e) { /* 测试环境/低版本基础库无这些 API，静默跳过 */ } }
-const norm = k => (KINDS.indexOf(k) > -1 ? k : 'warm');
+const norm = k => (KINDS.indexOf(k) > -1 ? k : 'blue');
 
 function current() {
-  try { return norm(wx.getStorageSync(KEY)); } catch (e) { return 'warm'; }
+  try { return norm(wx.getStorageSync(KEY)); } catch (e) { return 'blue'; }
 }
 function cls() { return CLS[current()] || ''; }
 // JS 里要用色值的地方统一从这里取：页面里再写死 #E8590C，换肤后原生弹窗/图标就不跟着变了

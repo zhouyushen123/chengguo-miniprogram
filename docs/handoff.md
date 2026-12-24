@@ -2311,3 +2311,8 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - cls.wxml 包 .actrow 同行等宽；cls.wxss 合并 .batchbtn/.sendbtn 同样式（品牌底白字、25rpx、圆角 24rpx 允许两行换行），
   禁用态 .off 保留；无本次课记录时批量按钮 .solo 占整行、提示另起一行。
 - 全量 check 全绿。
+
+### 2026-12-25 班级页移除彩色状态图例（随 1171）
+- 用户反馈：三色小圆点+小字图例花碎、占地方，筛选条已含「未录入/已录入/已发布」语义，老师也用熟了。
+- 删 cls.wxml .legend 块与 cls.wxss 对应 .legend/.lg/.dot 样式；点击提示一并去掉。
+- 全量 check 全绿。

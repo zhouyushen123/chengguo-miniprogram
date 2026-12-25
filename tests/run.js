@@ -38,6 +38,7 @@ const SUITES = [
   ['verify_teacher_card.js', '老师邀请卡（可反复用）'],
   ['verify_multi_org.js', '多机构与跨机构看孩子'],
   ['verify_mine_simple.js', '我的页简化（首屏 5 块）'],
+  ['verify_home_nav.js', '首页任务导航（教学/管理双块 + 主次偏重）'],
   ['verify_owner_naming.js', '负责人命名链路'],
   ['verify_server_guard.js', '服务端权限闸门（push 白名单 / pull 家长收窄 / 前后端规则一致）'],
   ['verify_tpl_flex.js', '评价模板灵活性（维度增删改 / 老师可改 / 种子只留示例）'],

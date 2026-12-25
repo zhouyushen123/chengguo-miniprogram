@@ -360,3 +360,33 @@
 .quotabar .qdot { font-size: 18rpx; color: var(--warn); }
 .quotabar.danger .qdot { color: var(--danger); }
 .quotabar .qt { flex: 1; font-size: 24rpx; color: var(--muted); }
+
+/* ---------- 任务导航双块（教学 / 管理）+ 轻量主次偏重 ---------- */
+/* 偏重行：浅灰一行小胶囊，不做成大 tab，避免「必须先选身份」的暗示 */
+.biasrow { display: flex; align-items: center; gap: 12rpx; margin: 0 24rpx 20rpx; font-size: 21rpx; color: var(--faint); }
+.biaslab { flex: none; }
+.biasopts { display: inline-flex; gap: 2rpx; background: #F2F3F5; border-radius: 999rpx; padding: 4rpx; }
+.biasopt { padding: 6rpx 20rpx; border-radius: 999rpx; color: var(--muted); }
+.biasopt.on { background: #fff; color: var(--text); font-weight: 700; box-shadow: 0 2rpx 8rpx var(--shadow); }
+.biasauto, .biasreset { margin-left: auto; font-size: 20rpx; color: var(--faint); }
+/* 主角块：浅描边 + 轻阴影突出，但不用重实色块 */
+.taskblock.main { border: 2rpx solid var(--brand-border); box-shadow: 0 6rpx 24rpx var(--brand-shadow); }
+.taskblock .herog .hgc.big { min-height: 224rpx; }
+.tbadge { font-size: 21rpx; color: var(--brand); background: var(--brand-soft); border-radius: 999rpx; padding: 4rpx 16rpx; font-weight: 700; }
+.tbadge.grey { color: var(--muted); background: #F2F3F5; font-weight: 500; }
+/* 主角块内的统计角标：从原来的一排独立功能卡，收进管理任务块当角标 */
+.statrow { display: flex; gap: 16rpx; margin-top: 20rpx; }
+.statrow .stat { flex: 1; padding: 18rpx 0 14rpx; border-radius: 18rpx; box-shadow: none; background: var(--bg); border: 1rpx solid var(--line); }
+.statrow .num { font-size: 36rpx; }
+.statrow .sl { font-size: 21rpx; }
+/* 任务行 */
+.taskrows { margin-top: 8rpx; }
+.taskrow { display: flex; align-items: center; justify-content: space-between; padding: 20rpx 4rpx; border-top: 2rpx solid var(--line); font-size: 27rpx; color: var(--text); }
+.taskrow .r { font-size: 22rpx; color: var(--faint); }
+/* 配角块紧凑两列清单：一条不少、照样可点，只是不抢视觉 */
+.compact { display: grid; grid-template-columns: 1fr 1fr; gap: 12rpx; }
+.citem { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1rpx solid var(--line); border-radius: 16rpx; padding: 18rpx 20rpx; font-size: 25rpx; color: var(--text); }
+.citem .arr { color: var(--faint); font-size: 22rpx; }
+.citem.hot { background: var(--warn-soft); border-color: #F8D8BE; color: #B9460A; }
+.citem.hot .arr { color: #B9460A; }
+.dotnum { position: absolute; right: 16rpx; top: 16rpx; min-width: 34rpx; height: 34rpx; line-height: 34rpx; text-align: center; border-radius: 999rpx; background: var(--danger); color: #fff; font-size: 20rpx; font-weight: 700; }

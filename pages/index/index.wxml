@@ -95,27 +95,13 @@
   </view>
   <view wx:else class="quotaquiet">{{quotaText}}</view>
 
-  <!-- 主操作区：左大卡 + 右侧两叠卡（记录入口 / 搜索学生） -->
+  <!-- 公共区：搜索学生（任务块之上） -->
   <view class="herog-wrap">
-    <view class="herog">
-      <view class="hgc big" hover-class="btn-hover" bindtap="goRecord">
-        <image class="hgc-ico" src="{{icoPlusW}}" mode="aspectFit" />
-        <view class="hgc-t">开始录入</view>
-        <view class="hgc-s">选学生 · 打分 · 发家长</view>
-      </view>
-      <view class="hgc-col">
-        <view class="hgc a" hover-class="btn-hover" bindtap="goRecords">
-          <image class="hgc-ico sm" src="{{icoDoc}}" mode="aspectFit" />
-          <view class="hgc-t sm">全部记录</view>
-          <view class="hgc-s">按学生查看</view>
-        </view>
-        <view class="hgc searchcell">
-          <image class="scico" src="{{icoSearch}}" mode="aspectFit" />
-          <input class="scinput" placeholder="搜索学生姓名" placeholder-class="ph" value="{{q}}" bindinput="onSearch" confirm-type="search" />
-          <image class="smic {{micKey==='q'?'rec':''}}" src="{{micKey==='q'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="q" />
-          <image wx:if="{{q}}" class="sclear" src="{{icoClose}}" mode="aspectFit" bindtap="clearSearch" />
-        </view>
-      </view>
+    <view class="hgc searchcell">
+      <image class="scico" src="{{icoSearch}}" mode="aspectFit" />
+      <input class="scinput" placeholder="搜索学生姓名" placeholder-class="ph" value="{{q}}" bindinput="onSearch" confirm-type="search" />
+      <image class="smic {{micKey==='q'?'rec':''}}" src="{{micKey==='q'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="q" />
+      <image wx:if="{{q}}" class="sclear" src="{{icoClose}}" mode="aspectFit" bindtap="clearSearch" />
     </view>
     <view wx:if="{{q}}" class="sresults">
       <view wx:for="{{results}}" wx:key="id" class="sresult" hover-class="btn-hover" bindtap="goStudent" data-sid="{{item.id}}">
@@ -128,61 +114,116 @@
     </view>
   </view>
 
-  <!-- 统计 -->
-  <view class="stats">
-    <view class="stat" hover-class="btn-hover" bindtap="goTab" data-k="cls">
-      <view class="num">{{clsCount}}</view>
-      <view class="sl">班级 ›</view>
+  <!-- 主次偏重：默认按身份自动（负责人管理在前、老师教学在前），可手动覆盖并记住。
+       做成一行浅灰小字，不做成大 tab——不制造「必须先选身份」的感觉 -->
+  <view class="biasrow">
+    <text class="biaslab">主次偏重</text>
+    <view class="biasopts">
+      <view class="biasopt {{bias==='teach'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="teach">教学优先</view>
+      <view class="biasopt {{bias==='mgr'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="mgr">管理优先</view>
     </view>
-    <view class="stat" hover-class="btn-hover" bindtap="goTab" data-k="stu">
-      <view class="num">{{stuCount}}</view>
-      <view class="sl">学生 ›</view>
-    </view>
-    <view class="stat" hover-class="btn-hover" bindtap="goRecords">
-      <view class="num {{pending?'warn':''}}">{{pending}}</view>
-      <view class="sl">本次未录入 ›</view>
-    </view>
+    <text wx:if="{{biasOverride}}" class="biasreset" bindtap="resetBias">恢复默认</text>
+    <text wx:else class="biasauto">按身份自动</text>
   </view>
 
-  <!-- 家长反馈：家长打开成果会计入「已看」，留言在这里处理；有待处理时才亮红点 -->
-  <view wx:if="{{fbReady}}" class="card fbcall" hover-class="btn-hover" bindtap="goFeedback">
-    <view class="fbcall-txt">
-      <view class="fbcall-t">家长反馈</view>
-      <view class="mi">{{fbNote}}</view>
-    </view>
-    <view wx:if="{{fbUnread}}" class="fbnum">{{fbUnread}}</view>
-    <image class="chev fic" src="{{icoChev}}" mode="aspectFit" />
-  </view>
-
-  <!-- 我的班级：标题集成在卡内，整块一张卡 -->
-  <view class="card panel">
-    <view class="sechead">
-      <text class="sectitle">我的班级</text>
-      <text class="seclink" bindtap="goMgr">管理</text>
-    </view>
-    <view wx:if="{{myClasses.length}}" class="clsgrid">
-      <view class="clstile c{{index%3}}" wx:for="{{myClasses}}" wx:key="id" hover-class="btn-hover" bindtap="goCls" data-id="{{item.id}}">
-        <view class="ctname">{{item.name}}</view>
-        <view class="ctmeta">{{item.count}} 名学生 · 第{{item.sess}}次课</view>
-        <view wx:if="{{item.pending}}" class="ctwarn">本次未录</view>
+  <!-- 教学任务块（主/配由 bias 决定；两块任务全列、全可点） -->
+  <view wx:if="{{bias==='teach'}}" class="card taskblock main">
+    <view class="sechead"><text class="sectitle">教学任务</text><text class="tbadge">主任务</text></view>
+    <view class="herog">
+      <view class="hgc big" hover-class="btn-hover" bindtap="goRecord">
+        <image class="hgc-ico" src="{{icoPlusW}}" mode="aspectFit" />
+        <view class="hgc-t">开始录入</view>
+        <view class="hgc-s">选学生 · 打分 · 发家长</view>
+      </view>
+      <view class="hgc-col">
+        <view class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="batch">
+          <view class="hgc-t sm">全班批量录</view>
+          <view class="hgc-s">照片池一键分全班</view>
+        </view>
+        <view class="hgc a" hover-class="btn-hover" bindtap="goRecords">
+          <view class="hgc-t sm">补录本次未录</view>
+          <view class="hgc-s">还差 {{pending}} 人</view>
+          <view wx:if="{{pending}}" class="dotnum">{{pending}}</view>
+        </view>
       </view>
     </view>
-    <view wx:else class="empty slim">还没有班级，去「我的」里创建</view>
+    <view class="taskrows">
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="settle"><text>结清并发布本次课</text><text class="r">进入下一次课 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goFeedback"><text>处理家长反馈</text><text class="r">{{fbUnread ? '待处理 ' + fbUnread + ' 条' : '留言与已读回执'}} ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>全部记录</text><text class="r">按学生查看 ›</text></view>
+      <view wx:if="{{recent.length}}" class="taskrow" hover-class="btn-hover" bindtap="openRec" data-rid="{{recent[0].id}}" data-sid="{{recent[0].sid}}"><text>最近成果</text><text class="r">{{recent[0].name}} · {{recent[0].sd}} ›</text></view>
+    </view>
+  </view>
+  <view wx:else class="card taskblock sub">
+    <view class="sechead"><text class="sectitle">教学任务</text><text class="tbadge grey">全部可点</text></view>
+    <view class="compact">
+      <view class="citem" hover-class="btn-hover" bindtap="goRecord">开始录入<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="batch">全班批量录<text class="arr">›</text></view>
+      <view class="citem {{pending?'hot':''}}" hover-class="btn-hover" bindtap="goRecords">补录本次未录<text class="arr">{{pending || '›'}}</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="settle">结清并发布<text class="arr">›</text></view>
+      <view class="citem {{fbUnread?'hot':''}}" hover-class="btn-hover" bindtap="goFeedback">处理家长反馈<text class="arr">{{fbUnread || '›'}}</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goRecords">全部记录<text class="arr">›</text></view>
+      <view wx:if="{{recent.length}}" class="citem" hover-class="btn-hover" bindtap="openRec" data-rid="{{recent[0].id}}" data-sid="{{recent[0].sid}}">最近成果<text class="arr">›</text></view>
+    </view>
   </view>
 
-  <!-- 最近成果：标题集成在卡内，整块一张卡 -->
-  <view class="card panel">
-    <view class="sechead">
-      <text class="sectitle">最近成果</text>
-      <text class="seclink" bindtap="goRecords">全部</text>
-    </view>
-    <view wx:if="{{recent.length}}" class="recgrid">
-      <view class="rectile" wx:for="{{recent}}" wx:key="id" hover-class="btn-hover" bindtap="openRec" data-rid="{{item.id}}" data-sid="{{item.sid}}">
-        <view class="rtname">{{item.name}}</view>
-        <view class="rtmeta">{{item.clsName}} · {{item.sd}} · {{item.score}}分</view>
+  <!-- 管理任务块（不摊功能点，收成主卡 + 任务行 / 紧凑清单） -->
+  <view wx:if="{{bias==='mgr'}}" class="card taskblock main">
+    <view class="sechead"><text class="sectitle">管理任务</text><text class="tbadge">主任务</text></view>
+    <view class="herog">
+      <view class="hgc big" hover-class="btn-hover" bindtap="goTab" data-k="cls">
+        <view class="hgc-t">建班级</view>
+        <view class="hgc-s">设学期 · 结转 · 进度模式</view>
+      </view>
+      <view class="hgc-col">
+        <view class="hgc a" hover-class="btn-hover" bindtap="goTab" data-k="stu">
+          <view class="hgc-t sm">加学生</view>
+          <view class="hgc-s">单个 / 批量导入</view>
+        </view>
+        <view class="hgc a" hover-class="btn-hover" bindtap="goTab" data-k="crs">
+          <view class="hgc-t sm">开课程</view>
+          <view class="hgc-s">课程库与课次</view>
+        </view>
       </view>
     </view>
-    <view wx:else class="empty slim">还没有成果记录，点上面「开始录入」记一条吧</view>
+    <view class="statrow">
+      <view class="stat" hover-class="btn-hover" bindtap="goTab" data-k="cls">
+        <view class="num">{{clsCount}}</view>
+        <view class="sl">班级 ›</view>
+      </view>
+      <view class="stat" hover-class="btn-hover" bindtap="goTab" data-k="stu">
+        <view class="num">{{stuCount}}</view>
+        <view class="sl">学生 ›</view>
+      </view>
+      <view class="stat" hover-class="btn-hover" bindtap="goRecords">
+        <view class="num {{pending?'warn':''}}">{{pending}}</view>
+        <view class="sl">本次未录入 ›</view>
+      </view>
+    </view>
+    <view class="taskrows">
+      <view wx:if="{{myClasses.length}}" class="taskrow" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}"><text>我的班级</text><text class="r">{{myClasses[0].name}} · {{clsCount}} 个班 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>排课次</text><text class="r">课题与上课日期 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="tpls"><text>改评价模板</text><text class="r">学科维度自定义 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTab" data-k="stu"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="invite"><text>邀请老师</text><text class="r">发卡加入 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="setting"><text>机构设置</text><text class="r">资料 / 学期 / 备份 ›</text></view>
+    </view>
+  </view>
+  <view wx:else class="card taskblock sub">
+    <view class="sechead"><text class="sectitle">管理任务</text><text class="tbadge grey">全部可点</text></view>
+    <view class="compact">
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="cls">班级 ›<text class="arr">{{clsCount}}</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">学生 ›<text class="arr">{{stuCount}}</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="cls">建班级<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">加学生 / 导入<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="crs">开课程<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">排课次<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="tpls">改评价模板<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">管课时账<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="invite">邀请老师<text class="arr">›</text></view>
+      <view wx:if="{{myClasses.length}}" class="citem" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}">我的班级<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="setting">机构设置<text class="arr">›</text></view>
+    </view>
   </view>
   </block>
 </view>

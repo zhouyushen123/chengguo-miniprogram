@@ -289,6 +289,8 @@ function settings() {
     memberId: (a && a.memberId) || 0,
     // 当前是不是在看演示数据（演示包是独立的一套数据，只能看不能改）
     sandbox: core.isSandbox(),
+    // 首页主次偏重的手动覆盖（'' = 按身份自动）
+    homeBias: m.homeBias || '',
     version: m.version
   };
 }

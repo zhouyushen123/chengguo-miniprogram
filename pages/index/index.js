@@ -45,7 +45,9 @@ Page({
     // 不是让用户来点（点了也只是催一下，不点它也会自己传）。
     pendingN: 0, flushBusy: false, rejectN: 0,
     // 引导卡左滑跟随位移（px），松手归零
-    guideShift: 0
+    guideShift: 0,
+    // 首页任务块主次偏重：教学任务 / 管理任务，默认按身份自动，可手动覆盖并记住
+    bias: 'mgr', biasOverride: false
   },
   onLoad() {
     // 自定义导航要自己腾出状态栏的空间；取不到时用常见默认值兜底
@@ -164,6 +166,29 @@ Page({
     this._loadFb();
     this._loadOrgs();
     this._loadGuide();
+    this._syncBias();
+  },
+  /* 主次偏重：默认按身份自动（负责人/管理员管理优先，老师教学优先）；
+   * 老师不点任何按钮就用默认，兼两角的人可手动改一次并记住，随时恢复默认。
+   * 只决定谁排前面、谁展开，两块任务始终全列、全可点，不隐藏任何功能。 */
+  _biasOfRole(role) { return (role === 'owner' || role === 'admin') ? 'mgr' : 'teach'; },
+  _syncBias() {
+    const ov = db.settings().homeBias || '';
+    const valid = ov === 'teach' || ov === 'mgr';
+    this.setData({
+      bias: valid ? ov : this._biasOfRole(db.auth.role()),
+      biasOverride: valid
+    });
+  },
+  setBias(e) {
+    const b = e.currentTarget.dataset.b;
+    if (b !== 'teach' && b !== 'mgr') return;
+    db.patchMeta({ homeBias: b });
+    this._syncBias();
+  },
+  resetBias() {
+    db.patchMeta({ homeBias: '' });
+    this._syncBias();
   },
   /* ---------------- 引导流水线：首页「下一步」卡（1A） ----------------
    * 一次只亮一步，做完自动推进；全新机构交给上面的开通卡（引擎对空库返回 null）。
@@ -562,6 +587,21 @@ Page({
   goTab(e) { wx.navigateTo({ url: '/pages/mgr/mgr?tabK=' + e.currentTarget.dataset.k }); },
   // mgr 已从 tab 降为二级页，只能 navigateTo（switchTab 会静默失败）
   goMgr() { wx.navigateTo({ url: '/pages/mgr/mgr' }); },
+  // 任务直达：首页按「做完一件事」列任务，入口全复用现有页面，不新增业务页面
+  goTask(e) {
+    const t = e.currentTarget.dataset.t;
+    const cls = this.data.myClasses[0];
+    const firstCourse = () => { const c = db.courses.list()[0]; return c ? c.id : 0; };
+    const url = {
+      batch: cls ? '/pkg-low/batch/batch?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
+      settle: cls ? '/pages/cls/cls?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
+      lessons: firstCourse() ? '/pkg-low/lessons/lessons?id=' + firstCourse() : '/pages/mgr/mgr?tabK=crs',
+      tpls: '/pkg-low/tpls/tpls',
+      invite: '/pages/orgid/orgid',
+      setting: '/pages/setting/setting'
+    }[t];
+    if (url) wx.navigateTo({ url });
+  },
   openRec(e) {
     const d = e.currentTarget.dataset;
     // familyMode 下 sid 是平台身份（pid），档案页要按它跨机构找这条记录

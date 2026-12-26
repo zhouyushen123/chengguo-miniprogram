@@ -85,9 +85,16 @@
   <view class="card">
     <view class="sec"><view class="label">本次是第几次课<text class="mihint">（默认最新一次；补录改选，或选「新开」）</text></view></view>
     <view class="dtrow">
-      <picker class="dtbox" style="flex:1" mode="selector" range="{{sessOpts}}" value="{{sessIdx}}" bindchange="onSess">
+      <picker wx:if="{{!freeMode}}" class="dtbox" style="flex:1" mode="selector" range="{{sessOpts}}" value="{{sessIdx}}" bindchange="onSess">
         <view class="pickerbox">{{sessOpts[sessIdx]}}<image class="xico" src="{{icoChevD}}" mode="aspectFit" /></view>
       </picker>
+      <view wx:else class="dtbox sessedit">
+        <text class="sess-t">第</text>
+        <input class="sess-in" type="number" value="{{sessNum}}" placeholder="课次"
+          bindinput="onSessNum" bindblur="onSessBlur" />
+        <text class="sess-t">次课</text>
+        <text wx:if="{{sessManual}}" class="sess-auto" catchtap="resetSessAuto">恢复自动</text>
+      </view>
       <view wx:if="{{!editing}}" class="dtbox fmode {{freeMode ? 'fmode-on' : ''}}" catchtap="toggleFreeMode">个人模式</view>
     </view>
     <view wx:if="{{progHint}}" class="mi" style="margin-top:12rpx">{{progHint}}</view>

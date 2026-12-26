@@ -45,6 +45,22 @@
   background: var(--bg); border: 2rpx solid var(--line-2); color: var(--muted);
 }
 .fmode-on { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); font-weight: 600; }
+/* 个人模式课次：行内可编辑数字框，默认自动 +1，不必二次弹窗 */
+.sessedit {
+  display: flex; align-items: center; gap: 8rpx;
+  background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 20rpx;
+  padding: 18rpx 24rpx; font-size: 28rpx; margin-bottom: 20rpx;
+}
+.sess-t { color: var(--text-2); flex: none; }
+.sess-in {
+  flex: 1; min-width: 80rpx; text-align: center;
+  font-size: 32rpx; font-weight: 700; color: var(--text); caret-color: var(--brand);
+  border-bottom: 2rpx solid var(--brand-border); padding: 4rpx 8rpx;
+}
+.sess-auto {
+  flex: none; font-size: 22rpx; color: var(--brand);
+  background: var(--brand-tint); padding: 8rpx 14rpx; border-radius: 999rpx;
+}
 .ph { position: relative; aspect-ratio: 1; }
 .ph image { width: 100%; height: 100%; border-radius: 18rpx; }
 .rm {

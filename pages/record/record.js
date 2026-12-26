@@ -59,7 +59,7 @@ Page({
     sessMax: 1, sessOpts: ['第1次课'], sessIdx: 0,
     // 个人进度模式：freeMode = 当前学生是否按个人进度（落在课时账 freeMode 上）；
     // sessNum = 实际要落的课次号（跟班 = sessIdx+1；个人模式 = 上次+1 或自定义），progHint = 「已上X·剩Y」
-    freeMode: false, progEnId: 0, sessNum: 1, progHint: '',
+    freeMode: false, progEnId: 0, sessNum: 1, sessAuto: 0, sessManual: false, progHint: '',
     // 上课时间（可自定义）：默认现在；补录改日期/时刻，日期上限今天（picker end + 数据层双拦）
     recDate: '', recTime: '', todayStr: '',
     // 课程维度的课次（lessons）：选了有课次的课程才出现；0 = 不关联
@@ -213,7 +213,8 @@ Page({
               sessIdx: (d.sess >= 1 && d.sess <= self.data.sessOpts.length) ? d.sess - 1 : self.data.sessIdx,
               // 个人模式的自定义号可能超出选项长度（如第8次），freeMode 下直接信任草稿号
               sessNum: (d.sess >= 1 && (d.sess <= self.data.sessOpts.length || self.data.freeMode))
-                ? d.sess : (self.data.sessIdx + 1)
+                ? d.sess : (self.data.sessIdx + 1),
+              sessManual: !!(self.data.freeMode && d.sess >= 1 && d.sess !== self.data.sessAuto)
             }, () => {
               self._loadRep(d.diag, d.gain, d.focus, d.msg);   // 报告槽位随草稿恢复（有值自动展开）
               self._applyStuFilter(); self.refreshCan(); self._draftSlot = pick.sid || 0; self._syncGuard();
@@ -357,27 +358,31 @@ Page({
     guide.markDone('T4');   // 用过历史课程 chips：T4 完成（数据信号是录满 3 条，二选一）
     this._saveDraft();
   },
-  // 归入课次（补录用）：默认本次，可改选更早的课；个人模式下末项「自定义…」弹输入框任意填号
+  // 归入课次（跟班模式）：默认本次，可改选更早的课或「新开」；个人模式走下面的行内数字框
   onSess(e) {
     const i = +e.detail.value;
-    const o = this.data.sessOpts[i];
-    if (this.data.freeMode && o === '自定义…') {
-      const self = this;
-      wx.showModal({
-        title: '自定义课次', editable: true, placeholderText: '填数字，例如 8',
-        success: res => {
-          if (!res.confirm) return;
-          const n = Math.round(Number(res.content));
-          if (!(n >= 1 && n <= 999)) { wx.showToast({ title: '请填 1~999 的数字', icon: 'none' }); return; }
-          const opts = self.data.sessOpts.slice();
-          opts[i] = '第' + n + '次课（自定义）';
-          self.setData({ sessOpts: opts, sessIdx: i, sessNum: n });
-          self._saveDraft();
-        }
-      });
+    this.setData({ sessIdx: i, sessNum: i + 1 });
+    this._saveDraft();
+  },
+  // 个人模式：课次直接在行内数字框编辑，默认「上次 +1」，无需二次弹窗
+  onSessNum(e) {
+    this.setData({ sessNum: e.detail.value, sessManual: true });
+    this._saveDraft();
+  },
+  onSessBlur() {
+    if (!this.data.freeMode) return;
+    const n = Math.round(Number(this.data.sessNum));
+    if (!(n >= 1 && n <= 999)) {
+      wx.showToast({ title: '课次请填 1~999 的数字', icon: 'none' });
+      this.setData({ sessNum: this.data.sessAuto, sessManual: false });
+      this._saveDraft();
       return;
     }
-    this.setData({ sessIdx: i, sessNum: i + 1 });
+    this.setData({ sessNum: n });
+    this._saveDraft();
+  },
+  resetSessAuto() {
+    this.setData({ sessNum: this.data.sessAuto, sessManual: false });
     this._saveDraft();
   },
   /* ===== 个人进度模式（学生级，标记落在课时账 freeMode 上）=====
@@ -395,10 +400,11 @@ Page({
     const pr = this._progOf(sid);
     const free = !!pr.free;
     const clsSess = Math.max(1, pr.clsSession || 1);
-    let sessOpts, sessIdx, sessNum;
+    let sessOpts, sessIdx, sessNum, sessAuto = 0, sessManual = false;
     if (free) {
       sessNum = pr.last + 1;
-      sessOpts = ['第' + sessNum + '次课（自动 +1）', '自定义…'];
+      sessAuto = sessNum;
+      sessOpts = [];
       sessIdx = 0;
     } else {
       sessNum = clsSess;
@@ -413,7 +419,7 @@ Page({
       : '';
     this.setData({
       freeMode: free, progEnId: pr.enId || 0, progHint: hint,
-      sessOpts, sessIdx, sessNum: sessNum || (sessIdx + 1)
+      sessOpts, sessIdx, sessNum: sessNum || (sessIdx + 1), sessAuto, sessManual
     });
   },
   toggleFreeMode() {
@@ -886,6 +892,11 @@ Page({
     // 这段时间里再点一次 = 再存一条记录 + 结转班再扣一次课时，账就错了。
     // setData 是异步的，所以用一个同步标志而不是只靠按钮 disabled。
     if (this._saving) return;
+    if (this.data.freeMode) {
+      const sn = Math.round(Number(this.data.sessNum));
+      if (!(sn >= 1 && sn <= 999)) { wx.showToast({ title: '课次请填 1~999 的数字', icon: 'none' }); return; }
+      this.setData({ sessNum: sn });
+    }
     const send = e.currentTarget.dataset.send === '1';
     // 只回传业务字段：data 里的班级叫 clsId，而记录模型用 cid，这里显式映射一次
     const payload = {

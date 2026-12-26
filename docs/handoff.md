@@ -2357,3 +2357,12 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
   showModal 可编辑输入学期名，起止日期按名称年份+季节套用 utils/term-presets.js 同一套历法预设（长期班不设结束日），
   建好自动选中新学期且保持弹层打开，直接接着建班；无年份/季节时沿用当前时段预设，改日期仍去学期管理。
 - 人工验收：管理→班级→添加班级→点「＋ 新建学期」输入「2027 春季班」→ 下拉自动选中、日期为 2027-02-20~2027-06-30，随后建班成功。
+
+### 2026-12-26 调整课时弹层：键盘遮挡与输入不便修复
+- 问题：手机键盘弹起后输入框盖在弹层上，整张面板与底部「确认调整」按钮被挡；`type="number"` 无法输入负号，次数靠手打很麻烦。
+- 实现：pages/student/student.wxml/js/wxss 的调整课时弹层（adjSheet）：
+  - input/textarea 改 `adjust-position="{{false}}"` + `bindkeyboardheightchange="onAdjKb"`，把键盘高度记到 `adjKbH`，弹层 `margin-bottom:{{adjKbH}}px` 整体抬到键盘上沿；
+  - `.fbsheet` 加 `max-height:calc(100vh - 96rpx); overflow-y:auto` 兜底可滚动，标题与按钮不被挤出；
+  - 调整次数输入框改 `type="text"`（可输入 `-1`）、显式 `color:var(--text)` + `caret-color:var(--brand)`、高度提到 88rpx，并加 `+20/+10/+5/+2/+1/-1` 快捷胶囊一点即填；
+  - tests/verify_voice.js 把 `data-k="delta"` 归入数值字段豁免（带符号次数不配语音）。
+- 人工验收：学生成果→课时账→调整课时→点快捷胶囊填次数、键盘弹起时面板与「确认调整」均可见、输入数字清晰可见。

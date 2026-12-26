@@ -62,7 +62,8 @@ ok('输入框语音：已有文字与识别结果之间有分隔，仍然只替�
 console.log('\n【全站覆盖：自由文本输入框都配麦克风】');
 // 格式化字段不配语音：数字手机号、学号、邀请码、生日/日期。语音识别出的是自然中文，
 // 念一遍也得不到合法格式，配了只会制造废数据（utils/voice.js 开头的范围约定）。
-const EXEMPT = /(birth|phone|code|invite|stuNo|BindNo|startDate|endDate|date)/i;
+// delta 是带符号的次数（调整课时），同属数值字段，不配语音
+const EXEMPT = /(birth|phone|code|invite|stuNo|BindNo|startDate|endDate|date|data-k="delta")/i;
 const PAGE_DIR = path.join(ROOT, 'pages');
 const files = fs.readdirSync(PAGE_DIR).filter(d => fs.existsSync(path.join(PAGE_DIR, d, d + '.wxml')));
 

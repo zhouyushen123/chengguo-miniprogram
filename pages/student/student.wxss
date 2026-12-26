@@ -165,6 +165,8 @@
   width: 100%; box-sizing: border-box; background: var(--card);
   border-radius: 32rpx 32rpx 0 0; padding: 30rpx 28rpx;
   padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
+  /* 键盘弹起被抬高时仍可滚动，标题与操作按钮不会挤出屏幕 */
+  max-height: calc(100vh - 96rpx); overflow-y: auto;
 }
 .fbhead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20rpx; }
 .fbh { font-size: 32rpx; font-weight: 700; }
@@ -172,6 +174,7 @@
   display: block; width: 100%; box-sizing: border-box;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 20rpx;
   padding: 22rpx 96rpx 22rpx 24rpx; font-size: 28rpx; min-height: 132rpx; line-height: 1.6;
+  color: var(--text); caret-color: var(--brand);
 }
 .fbrow { display: flex; align-items: center; justify-content: space-between; margin: 12rpx 4rpx 20rpx; }
 .fberr { font-size: 24rpx; color: var(--danger); }
@@ -198,8 +201,10 @@
 .acct-in {
   display: block; width: 100%; box-sizing: border-box;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 18rpx;
-  padding: 18rpx 22rpx; font-size: 30rpx; margin-top: 8rpx;
+  padding: 22rpx 24rpx; font-size: 32rpx; min-height: 88rpx; margin-top: 8rpx;
+  color: var(--text); caret-color: var(--brand);
 }
+.adj-chips { margin: 0 0 18rpx; }
 .acct-exit { display: flex; gap: 10rpx; align-items: flex-start; margin: 16rpx 0 6rpx; }
 .acct-exit text:first-child { font-size: 30rpx; color: var(--brand); line-height: 1.4; }
 .pickerbox {

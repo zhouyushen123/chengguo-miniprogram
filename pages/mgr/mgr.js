@@ -8,6 +8,7 @@ const voice = require('../../utils/voice');
 const tel = require('../../utils/phone');
 const applyStore = require('../../utils/apply');
 const guide = require('../../utils/guide');
+const termPresets = require('../../utils/term-presets');
 
 // 机构资料选项：与入驻申请页（pages/apply）同一套口径，避免两处填的不一样
 const ORG_TYPES = ['培训机构', '学校', '幼儿园', '个人工作室'];
@@ -378,6 +379,38 @@ Page({
   /* ================= 班级 / 课程 ================= */
   onNewCls(e) { this.setData({ newCls: e.detail.value }); },
   onClsTerm(e) { this.setData({ clsTermIdx: +e.detail.value }); },
+  // 添加班级弹层里的快捷新建学期：输名字即可，起止日期按名称里的年份+季节套用同一套历法预设；
+  // 改日期或走结转向导仍到「学期管理」。建好自动选中，接着填班级名就能提交。
+  quickAddTerm() {
+    const p = termPresets.smart(new Date());
+    wx.showModal({
+      title: '新建学期',
+      editable: true,
+      placeholderText: '例如：2027 春季班 / 第 2 期',
+      content: p.name,
+      success: r => {
+        if (!r.confirm) return;
+        const name = (r.content || '').trim();
+        if (!name) { wx.showToast({ title: '请填写学期名称', icon: 'none' }); return; }
+        const ym = /(\d{4})/.exec(name);
+        const y = ym ? +ym[1] : new Date().getFullYear();
+        const pad = n => (n < 10 ? '0' + n : '' + n);
+        const mk = (yy, mm, dd) => yy + '-' + pad(mm) + '-' + pad(dd);
+        let startDate = p.startDate, endDate = p.endDate;
+        if (/长期/.test(name)) { startDate = termPresets.dateStr(new Date()); endDate = ''; }
+        else if (/秋/.test(name)) { startDate = mk(y, 9, 1); endDate = mk(y + 1, 1, 20); }
+        else if (/寒/.test(name)) { startDate = mk(y, 1, 21); endDate = mk(y, 2, 19); }
+        else if (/春/.test(name)) { startDate = mk(y, 2, 20); endDate = mk(y, 6, 30); }
+        else if (/暑/.test(name)) { startDate = mk(y, 7, 1); endDate = mk(y, 8, 31); }
+        const res = db.terms.create({ name, startDate, endDate });
+        if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
+        this.refresh();
+        const idx = (this.data.clsTerms || []).findIndex(t => t.id === res.item.id);
+        this.setData({ clsTermIdx: idx >= 0 ? idx : 0, clsFormOpen: true });
+        wx.showToast({ title: '已新建「' + name + '」', icon: 'none' });
+      }
+    });
+  },
   onClsMode(e) { this.setData({ clsMode: e.currentTarget.dataset.v }); },
   onClsTeacher(e) { this.setData({ clsTeacherIdx: +e.detail.value }); },
   addClass() {

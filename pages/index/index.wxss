@@ -378,8 +378,6 @@
 /* 主角块：浅描边 + 轻阴影突出，但不用重实色块 */
 .taskblock.main { border: 2rpx solid var(--brand-border); box-shadow: 0 6rpx 24rpx var(--brand-shadow); }
 .taskblock .herog .hgc.big { min-height: 224rpx; }
-.tbadge { font-size: 21rpx; color: var(--brand); background: var(--brand-soft); border-radius: 999rpx; padding: 4rpx 16rpx; font-weight: 700; }
-.tbadge.grey { color: var(--muted); background: #F2F3F5; font-weight: 500; }
 /* 主角块内的统计角标：从原来的一排独立功能卡，收进管理任务块当角标 */
 .statrow { display: flex; gap: 16rpx; margin-top: 20rpx; }
 .statrow .stat { flex: 1; padding: 18rpx 0 14rpx; border-radius: 32rpx; box-shadow: none; background: var(--bg); border: 1rpx solid var(--line); }

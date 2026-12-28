@@ -122,7 +122,7 @@
 
   <!-- 教学任务块（主/配由 bias 决定；两块任务全列、全可点） -->
   <view wx:if="{{bias==='teach'}}" class="card taskblock main">
-    <view class="sechead"><text class="sectitle">教学任务</text><text class="tbadge">主任务</text></view>
+    <view class="sechead"><text class="sectitle">教学任务</text></view>
     <view class="herog">
       <view class="hgc big" hover-class="btn-hover" bindtap="goRecord">
         <image class="hgc-ico" src="{{icoPlusW}}" mode="aspectFit" />
@@ -149,7 +149,7 @@
     </view>
   </view>
   <view wx:else class="card taskblock sub">
-    <view class="sechead"><text class="sectitle">教学任务</text><text class="tbadge grey">全部可点</text></view>
+    <view class="sechead"><text class="sectitle">教学任务</text></view>
     <view class="compact">
       <view class="citem" hover-class="btn-hover" bindtap="goRecord">开始录入<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="batch">全班批量录<text class="arr">›</text></view>
@@ -163,7 +163,7 @@
 
   <!-- 管理任务块（不摊功能点，收成主卡 + 任务行 / 紧凑清单） -->
   <view wx:if="{{bias==='mgr'}}" class="card taskblock main">
-    <view class="sechead"><text class="sectitle">管理任务</text><text class="tbadge">主任务</text></view>
+    <view class="sechead"><text class="sectitle">管理任务</text></view>
     <view class="herog">
       <view class="hgc big" hover-class="btn-hover" bindtap="goTab" data-k="cls">
         <view class="hgc-t">建班级</view>
@@ -204,7 +204,7 @@
     </view>
   </view>
   <view wx:else class="card taskblock sub">
-    <view class="sechead"><text class="sectitle">管理任务</text><text class="tbadge grey">全部可点</text></view>
+    <view class="sechead"><text class="sectitle">管理任务</text></view>
     <view class="compact">
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="cls">班级 ›<text class="arr">{{clsCount}}</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">学生 ›<text class="arr">{{stuCount}}</text></view>

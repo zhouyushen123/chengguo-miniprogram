@@ -200,7 +200,7 @@
       <view wx:if="{{myClasses.length}}" class="taskrow" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}"><text>我的班级</text><text class="r">{{myClasses[0].name}} · {{clsCount}} 个班 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>排课次</text><text class="r">课题与上课日期 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="tpls"><text>改评价模板</text><text class="r">学科维度自定义 ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTab" data-k="stu"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="accts"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="invite"><text>邀请老师</text><text class="r">发卡加入 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="setting"><text>机构设置</text><text class="r">资料 / 学期 / 备份 ›</text></view>
     </view>
@@ -215,7 +215,7 @@
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="crs">开课程<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">排课次<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="tpls">改评价模板<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">管课时账<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="accts">管课时账<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="invite">邀请老师<text class="arr">›</text></view>
       <view wx:if="{{myClasses.length}}" class="citem" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}">我的班级<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="setting">机构设置<text class="arr">›</text></view>

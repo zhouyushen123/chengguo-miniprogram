@@ -128,16 +128,18 @@ ok('负责人手动切「教学优先」同样记住并可恢复', () => {
 });
 
 console.log('\n【C. 任务直达与界面守卫】');
-ok('goTask 全复用现有页面，无新增业务页', () => {
+ok('goTask 直达现有页面与课时账总账页', () => {
   navs.length = 0;
-  ['batch', 'settle', 'lessons', 'tpls', 'invite', 'setting'].forEach(t => {
+  ['batch', 'settle', 'lessons', 'tpls', 'accts', 'invite', 'setting'].forEach(t => {
     page.goTask({ currentTarget: { dataset: { t } } });
   });
-  assert.strictEqual(navs.length, 6);
+  assert.strictEqual(navs.length, 7);
   assert.ok(navs.every(u => /^\/(pages|pkg-low)\//.test(u)), JSON.stringify(navs));
   assert.ok(navs[0].indexOf('/pkg-low/batch/batch?id=') > -1);
   assert.ok(navs[1].indexOf('/pages/cls/cls?id=') > -1);
   assert.ok(navs[3].indexOf('/pkg-low/tpls/tpls') > -1);
+  assert.ok(navs[4] === '/pkg-low/accts/accts', '管课时账应直达总账页');
+  assert.ok(navs[5] === '/pages/orgid/orgid?card=teacher', '邀请老师应直达老师邀请卡');
 });
 ok('两块任务始终全列、全可点，主配态都覆盖全部任务', () => {
   const w = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
@@ -146,6 +148,8 @@ ok('两块任务始终全列、全可点，主配态都覆盖全部任务', () =
     '建班级', '加学生', '开课程', '排课次', '改评价模板', '管课时账', '邀请老师', '机构设置',
     '班级 ›', '学生 ›', '本次未录入 ›'];
   must.forEach(t => assert.ok(w.indexOf(t) > -1, '首页缺少任务「' + t + '」'));
+  assert.ok(!/管课时账[^<]*<\/text><[^>]*data-k="stu"/.test(w), '管课时账应直达总账而非学生列表');
+  assert.ok(w.indexOf('data-t="accts"') > -1 && w.indexOf('data-t="invite"') > -1);
   assert.ok(w.indexOf('data-k="cls"') > -1 && w.indexOf('data-k="stu"') > -1);
   assert.ok(w.indexOf('setBias') > -1);
   assert.ok(w.indexOf('bias===\'teach\'') > -1 && w.indexOf('bias===\'mgr\'') > -1);

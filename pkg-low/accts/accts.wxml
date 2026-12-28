@@ -1,0 +1,91 @@
+<view class="theme-root {{themeCls}}">
+
+<view class="listwrap">
+  <!-- 总览：开账 / 未开账 / 余课紧张 / 总剩余 -->
+  <view class="card sumcard">
+    <view class="sumrow">
+      <view class="sum"><view class="sv">{{stat.open}}</view><view class="sl">已开账</view></view>
+      <view class="sum"><view class="sv {{stat.unopen?'warn':''}}">{{stat.unopen}}</view><view class="sl">未开账</view></view>
+      <view class="sum"><view class="sv {{stat.low?'warn':''}}">{{stat.low}}</view><view class="sl">余课≤2</view></view>
+      <view class="sum"><view class="sv">{{stat.remain}}</view><view class="sl">总剩余</view></view>
+    </view>
+  </view>
+
+  <!-- 筛选：搜索 / 班级 / 状态 -->
+  <view class="card filtercard">
+    <view class="vin">
+      <input class="inp vin-in" placeholder="搜索学生姓名 / 学号" placeholder-class="ph"
+        value="{{q}}" bindinput="onQ" confirm-type="search" />
+      <image class="vmic {{micKey==='q'?'rec':''}}" src="{{micKey==='q'?icoWhite:icoMic}}"
+        mode="aspectFit" catchtap="onMic" data-k="q" />
+    </view>
+    <picker mode="selector" range="{{clsOpts}}" range-key="name" value="{{clsIdx}}" bindchange="onCls">
+      <view class="inp pick">{{clsOpts[clsIdx].name}} ▾</view>
+    </picker>
+    <view class="chips fchips">
+      <view wx:for="{{filters}}" wx:key="k" class="chip {{filter===item.k?'on':''}}"
+        hover-class="btn-hover" catchtap="setFilter" data-k="{{item.k}}">{{item.t}}</view>
+    </view>
+  </view>
+
+  <!-- 账目行：一个学生一个班一行；调整单个改，流水点开看 -->
+  <view wx:for="{{rows}}" wx:key="enId" class="card acctcard">
+    <view class="arow">
+      <view class="amain" catchtap="toggleLedger" data-en="{{item.enId}}">
+        <view class="a1"><text class="b">{{item.stuName}}</text><text class="pill {{item.pill}}">{{item.tag}}</text></view>
+        <view class="a2">{{item.clsName}} · 总 {{item.total}} / 已用 {{item.used}} / <text class="rem {{item.pill}}">剩 {{item.remain}}</text></view>
+      </view>
+      <view class="aacts">
+        <text wx:if="{{canMgr}}" class="mi act" catchtap="openAdj" data-en="{{item.enId}}">调整</text>
+        <text class="mi act" catchtap="toggleLedger" data-en="{{item.enId}}">流水</text>
+      </view>
+    </view>
+    <view wx:if="{{expanded===item.enId}}" class="ledger">
+      <view wx:for="{{item.recent}}" wx:for-item="ev" wx:key="id" class="lgd">
+        <view class="lgd-row"><text class="lgd-t">{{ev.tLabel}} · {{ev.date}}</text><text class="lgd-d {{ev.delta>0?'up':''}}">{{ev.deltaText}}</text></view>
+        <view wx:if="{{ev.note}}" class="mi">{{ev.note}} · 余 {{ev.balance}}</view>
+      </view>
+      <view wx:if="{{!item.recent.length}}" class="mi">还没有流水</view>
+      <view class="mi link" catchtap="goStudent" data-sid="{{item.sid}}">进学生成果页 ›</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!rows.length}}" class="card empty">没有符合条件的课时账</view>
+</view>
+
+<!-- 单个调整弹层：键盘高度收窄遮罩，内容滚动到聚焦输入框 -->
+<view wx:if="{{adjSheet.on}}" class="fbmask adj-mask {{adjKbH>0?'adj-kb':''}}" style="bottom:{{adjKbH}}px;" catchtap="closeAdj">
+  <view class="fbsheet adj-sheet" catchtap="noop">
+    <scroll-view class="adj-scroll" scroll-y scroll-into-view="{{adjScrollInto}}">
+      <view class="fbhead">
+        <view class="fbh">调整课时 · {{adjSheet.stuName}}</view>
+        <view class="mi">{{adjSheet.clsName}}</view>
+      </view>
+      <view class="chips adj-chips">
+        <view wx:for="{{adjPresets}}" wx:key="v" class="chip {{adjSheet.delta===item.v?'on':''}}"
+          hover-class="btn-hover" catchtap="pickAdjDelta" data-v="{{item.v}}">{{item.t}}</view>
+      </view>
+      <view class="acct-row">
+        <view class="acct-f">
+          <view class="mi">调整次数（可正可负）</view>
+          <input id="adj-delta" class="acct-in" type="text" placeholder="如 20 或 -1" placeholder-class="ph"
+            value="{{adjSheet.delta}}" bindinput="onAdjInput" bindfocus="onAdjFocus" data-k="delta"
+            adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onAdjKb" />
+        </view>
+      </view>
+      <view id="adj-note" class="vin">
+        <textarea class="fbin vin-in" maxlength="60" auto-height cursor-spacing="40" adjust-position="{{false}}"
+          bindfocus="onAdjFocus" bindkeyboardheightchange="onAdjKb" placeholder="调整原因（必填），如：续费第 3 期"
+          placeholder-class="ph" value="{{adjSheet.note}}" bindinput="onAdjInput" data-k="note"></textarea>
+        <image class="vmic {{micKey==='adjSheet.note'?'rec':''}}" src="{{micKey==='adjSheet.note'?icoWhite:icoMic}}"
+          mode="aspectFit" catchtap="onAdjMic" />
+      </view>
+      <view wx:if="{{adjSheet.err}}" class="field-err">{{adjSheet.err}}</view>
+      <view class="fbbtns">
+        <view class="btn ghost" hover-class="btn-hover" catchtap="closeAdj">先不调</view>
+        <view class="btn" hover-class="btn-hover" catchtap="saveAdj">确认调整</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+</view>

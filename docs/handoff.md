@@ -2401,3 +2401,10 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - `node deploy.js 1175`，含首页「排课次」多课程选择 + 调整课时弹层键盘遮挡二次修复（遮罩收窄 + scroll-view 自动滚动 + 胶囊单行）。
 - 后台设为体验版；人工验收：首页排课次弹课程列表、选素描后标题对应；调整课时弹键盘时胶囊/输入数字/确认按钮完整可见。
 - 2026-12-28 追加：修首页「邀请老师 · 发卡加入」链接错误——`index.js` invite 改 `/pages/orgid/orgid?card=teacher`，`orgid.js` 新增 `onLoad` 收到 `card=teacher` 直接调 `invitesheet.openRole('teacher', this)` 弹老师邀请卡；「我的 → 邀请成员」三选一入口不变。
+
+### 2026-12-28 课时账总账页 + 首页「管课时账」直达
+- 用户确认做总账、单个改（不做勾选批量）：新增 `pkg-low/accts/accts.js/wxml/wxss`，在 `app.json` 分包注册。
+- 总账页：全机构「学生 × 班级」账目一页列出，顶部汇总（已开账 / 未开账 / 余课≤2 / 总剩余），搜索姓名学号 + 班级筛选 + 状态筛选；每行「调整」走 `db.enrollments.adjust` 单个改并逐条留流水，「流水」展开该账最近 12 条，可跳转学生成果页。
+- 调整弹层沿用学生页键盘遮挡修复方案（遮罩 `bottom` 收窄 + `scroll-view` 聚焦自动滚 + 固定次数框 + 单行快捷胶囊 + 语音原因）。
+- 首页 `index.js` goTask 加 `accts`，`index.wxml` 两处「管课时账」改 `data-t="accts"`，不再跳学生列表；同步 `tests/verify_home_nav.js` 守卫。
+- 人工验收：首页点「管课时账」进总账页；搜索/班级/状态筛选；单行点「调整」用胶囊填次数 + 原因保存；展开「流水」核对与家长端一致。

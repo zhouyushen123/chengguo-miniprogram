@@ -600,6 +600,7 @@ Page({
       batch: cls ? '/pkg-low/batch/batch?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
       settle: cls ? '/pages/cls/cls?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
       tpls: '/pkg-low/tpls/tpls',
+      accts: '/pkg-low/accts/accts',
       invite: '/pages/orgid/orgid?card=teacher',
       setting: '/pages/setting/setting'
     }[t];

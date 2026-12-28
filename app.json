@@ -70,7 +70,8 @@
         "trash/trash",
         "storage/storage",
         "terms/terms",
-        "lessons/lessons"
+        "lessons/lessons",
+        "accts/accts"
       ]
     }
   ]

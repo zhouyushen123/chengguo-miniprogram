@@ -2432,3 +2432,10 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 「管理 → 成员 → 修改/新增老师」增加同一组功能权限 chips（`userPermChips` / `userPermSel` / `userPermTgl`），已认领老师可改权限，默认全开。
 - 首页按 `canPack` 隐藏被关掉包的对应入口（负责人/管理员不受影响）；`entities.js` / `schema.js` / 数据字典登记 `perms`；补 `pkg-low/accts/accts.json` 四件套；同步 verify_teacher_card / verify_home_nav / verify_server_guard / verify_tpl_flex / verify_manual 守卫，`npm run check` 全绿。
 - 人工验收：首页「邀请老师」→ 权限弹层默认 6 项全勾 → 取消「评价模板」等几项生成卡 → 新微信认领后首页对应入口消失、云端写操作被拒；管理→成员→修改老师可改权限。
+
+### 2026-12-29 记录防重 + 报告底部一行双按钮
+- 现象：成长报告「课堂记录」同一段评语出现两块；根因是同课次重复保存（批量录重进恢复草稿再存、重复点保存）。
+- `records.js` recordSave 加防重闸门：新建时同班同课次「课程/评价/评语/分数全同」即拒绝（编辑不受影响）；batch `_confirmSave` 先把「本次课已录过」的学生自动跳过并在确认弹窗说明，全跳过时 toast。
+- 报告页 kblocks 评语去重（相同评语文字只保留第一条，兜住历史重复数据）；底部「发布到家长端」与「分享这份报告」并排一行（.repbtns，全部发布时左侧显示已发布文案）。
+- verify_batch 增 C2 防重 3 断言；verify_photo_batch D03-D05 改用新课次避开防重；npm run check 全绿。
+- 待办：老师离职成果归属方案已给（推荐「机构记录保留 + 个人足迹只读跨机构汇总」），未动手。

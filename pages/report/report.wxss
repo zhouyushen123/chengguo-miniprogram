@@ -38,6 +38,17 @@
 .repfrom { margin-top: 12rpx; text-align: right; }
 
 .repnote { margin-bottom: 16rpx; }
+
+/* 底部动作：发布与分享并排一行，主次分明（发布占大头，分享浅底小按钮） */
+.repbtns { display: flex; align-items: center; gap: 16rpx; }
+.repbtn-main { flex: 1.5; padding: 20rpx 0; font-size: 28rpx; border-radius: 999rpx; margin: 0; }
+.repbtn-tip { flex: 1.5; font-size: 24rpx; color: var(--muted); text-align: center; }
+.repbtn-share {
+  flex: 1; margin: 0; padding: 0; border: none; border-radius: 999rpx;
+  background: var(--card); color: var(--brand); font-size: 28rpx; font-weight: 600;
+  line-height: 88rpx; box-shadow: none;
+}
+.repbtn-share::after { border: none; }
 /* 原生 button 的分享入口：去掉默认边框与内边距，视觉与 .btn 一致 */
 .sharebtn {
   margin: 0; padding: 0; border: none; border-radius: 999rpx;

@@ -148,6 +148,23 @@ function recordSave(pick, send) {
     lessonId = l.id;
   }
 
+  // 【同课次内容防重】新建时若该生在本班同一课次已有一条「内容完全相同」的记录
+  //（课程/评价/评语/分数全同），几乎必然是重复保存（批量录重进恢复草稿再存一遍、
+  // 双击保存等）——同样的评语在成长报告里会原样出现两段，比在这里报错难看得多。
+  // 内容不同不拦（一个学生一次课录多条不同内容合法）。
+  if (!rid) {
+    const dupTag = schema.str(p.tag).trim();
+    const dupNote = schema.str(p.note);
+    const dupScore = schema.num(p.score, 85);
+    const dup = oc('records').find(y => !y.removed && y.cid === cid && y.sid === stu.id
+      && (y.session || 0) === (sess || 0)
+      && String(y.course || '') === course
+      && String(y.tag || '') === dupTag
+      && String(y.note || '') === dupNote
+      && Number(y.score) === dupScore);
+    if (dup) return { ok: false, msg: '该生本次课已有相同记录，请勿重复保存；要改内容请编辑原记录' };
+  }
+
   const base = {
     // type 不传则沿用原有类型（编辑时不要把它冲掉），新建时默认 achievement
     type: p.type,

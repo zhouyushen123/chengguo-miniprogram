@@ -95,15 +95,26 @@ Page({
     const anchor = repRecs[0] || null;
     const diag = anchor ? (anchor.diag || []).filter(x => String(x || '').trim()) : [];
 
-    // 课堂记录区块：每组一段（照片 + 逐条评语），顺序与所选组一致
-    const kblocks = sel.map(g => ({
-      key: g.key, clsName: g.clsName, session: g.session, date: g.date,
-      photos: g.records.reduce((arr, r) => arr.concat(r.photos || []), []).filter(photocloud.liveMedia),
-      items: g.records.map(r => ({
+    // 课堂记录区块：每组一段（照片 + 逐条评语），顺序与所选组一致。
+    // 评语去重：同一段评语重复出现（历史重复保存的记录）只保留第一条——
+    // 相同文字连排两遍只会让报告显得不体面；不同内容的记录照常逐条展示。
+    const kblocks = sel.map(g => {
+      const seenNotes = [];
+      const items = g.records.map(r => ({
         id: r.id, course: r.course || '', tag: r.tag || '', tcls: tagCls(r.tag),
         noteLines: String(r.note || '').split('\n').filter(Boolean).map(parseLine)
-      }))
-    }));
+      })).filter(it => {
+        const text = it.noteLines.map(l => (l.label || '') + (l.text || '')).join('\n');
+        if (text && seenNotes.indexOf(text) > -1) return false;
+        if (text) seenNotes.push(text);
+        return true;
+      });
+      return {
+        key: g.key, clsName: g.clsName, session: g.session, date: g.date,
+        photos: g.records.reduce((arr, r) => arr.concat(r.photos || []), []).filter(photocloud.liveMedia),
+        items
+      };
+    });
 
     // 学期进度（与 student 页同口径：term 班 active 报名，已上=记录条数，共=报名总数）
     let termUsed = 0, termTotal = 0, hasTerm = false;

@@ -118,6 +118,32 @@ ok('补录：批量清单可显式归入更早课次', () => {
   assert.strictEqual(out.results[0].record.session, 1);
 });
 
+/* ================= C2. 同课次防重 ================= */
+console.log('\n【C2. 同课次内容防重】');
+ok('完全相同内容（课程/评价/评语/分数全同）再存被拒绝', () => {
+  const t2 = setup();
+  const p = { cls: t2.cls.id, sid: t2.stus[0].id, score: 88, tag: '优秀', note: '同样一段评语' };
+  const first = t2.db.records.save(p, false);
+  assert.ok(first.ok, first.msg);
+  const again = t2.db.records.save(Object.assign({}, p), false);
+  assert.strictEqual(again.ok, false, '重复保存必须被拦下');
+  assert.ok(String(again.msg).indexOf('重复保存') > -1, '提示要说清楚原因');
+  assert.strictEqual(t2.db.records.ofClass(t2.cls.id).length, 1, '没有产生第二条');
+});
+ok('内容不同不拦：改分数/评语后可再录一条', () => {
+  const t2 = setup();
+  t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[0].id, score: 88, note: '评语 A' }, false);
+  const diff = t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[0].id, score: 90, note: '评语 B' }, false);
+  assert.ok(diff.ok, diff.msg);
+});
+ok('编辑原记录不受防重闸门影响', () => {
+  const t2 = setup();
+  const first = t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[0].id, score: 88, note: '初稿' }, false);
+  const edit = t2.db.records.save(Object.assign({}, first.record, { rid: first.rid, cls: t2.cls.id, sid: t2.stus[0].id, score: 92, note: '改后' }), false);
+  assert.ok(edit.ok, edit.msg);
+  assert.strictEqual(edit.record.note, '改后');
+});
+
 /* ================= D. 草稿工具 ================= */
 console.log('\n【D. 草稿 utils/draft.js】');
 ok('按班级隔离：两个班的草稿互不覆盖', () => {

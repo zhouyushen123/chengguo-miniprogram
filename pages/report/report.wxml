@@ -72,11 +72,13 @@
     <view class="mi repfrom">—— {{teacherName}}</view>
   </view>
 
-  <!-- 底部动作：老师可发布/分享；家长只读 -->
+  <!-- 底部动作：老师可发布/分享；家长只读（发布与分享并排一行） -->
   <block wx:if="{{!isParent && kblocks.length}}">
-    <view wx:if="{{unsentCount}}" class="btn cta" hover-class="btn-hover" bindtap="publish">发布到家长端（{{unsentCount}} 条未发布）</view>
-    <view wx:else class="note repnote">所选课次已全部发布，家长打开小程序即可看到</view>
-    <button class="sharebtn" open-type="share" hover-class="btn-hover">分享这份报告</button>
+    <view class="repbtns">
+      <view wx:if="{{unsentCount}}" class="btn cta repbtn-main" hover-class="btn-hover" bindtap="publish">发布到家长端（{{unsentCount}} 条未发布）</view>
+      <view wx:else class="repbtn-tip">所选课次已全部发布</view>
+      <button class="sharebtn repbtn-share" open-type="share" hover-class="btn-hover">分享这份报告</button>
+    </view>
   </block>
   <view wx:if="{{isParent}}" class="note repnote">这份报告由 {{teacherName}} 生成，每次阶段总结都会更新</view>
   <view class="slogan">橙果 · 让每一次进步都被看见</view>

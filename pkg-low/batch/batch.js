@@ -438,8 +438,17 @@ Page({
       this._confirmSave(rows);
     });
   },
-  _confirmSave(rows) {
-    const pool = this.data.photos.slice();
+  _confirmSave(rowsRaw) {
+    // 已录防重：本次课（班级+课次）已有记录的学生自动跳过——批量页重进会恢复草稿，
+    // 之前存过一次再点保存就会整班翻倍；跳过的在确认弹窗里如实说明。
+    const skipped = [], rows = [];
+    rowsRaw.forEach(r => {
+      const sess = (r.freeMode && r.freeSess) ? r.freeSess : this.data.sess;
+      const has = db.records.ofStudent(r.id).some(x => !x.removed
+        && Number(x.cid) === Number(this.clsId) && Number(x.session || 0) === Number(sess || 0));
+      (has ? skipped : rows).push(r);
+    });
+    if (!rows.length) { wx.showToast({ title: '本次课都已录过，没有要保存的新记录', icon: 'none' }); return; }    const pool = this.data.photos.slice();
     const shared = this.data.shared;
     // 只认池里还存在的路径（删过的照片不会残留在某条记录里）；全班共用时池 + 个人专属合并去重
     const lists = rows.map(r => {
@@ -465,10 +474,11 @@ Page({
         : (this.data.unassigned ? '；还有 ' + this.data.unassigned + ' 张照片没分给学生，不会出现在任何记录里' : '；照片已分给学生');
     }
     const clipTip = clipped ? '（' + clipped + ' 人超过 ' + MAX_PER_STU + ' 张，只取前 ' + MAX_PER_STU + ' 张）' : '';
+    const skipTip = skipped.length ? ('，' + skipped.length + ' 人本次课已录过自动跳过') : '';
     wx.showModal({
       title: '保存第 ' + this.data.sess + ' 次课记录？',
       content: '将为 ' + items.length + ' 名学生保存第 ' + this.data.sess + ' 次课（时间 ' + (this.data.recDate || ymd()) + (this.data.recTime ? ' ' + this.data.recTime : '') + '）'
-        + freeTip + leaveTip + photoTip + clipTip + '。',
+        + freeTip + leaveTip + skipTip + photoTip + clipTip + '。',
       confirmText: '保存',
       success: res => {
         if (!res.confirm) return;

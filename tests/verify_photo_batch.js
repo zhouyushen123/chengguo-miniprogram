@@ -256,6 +256,7 @@ t('D02 重进页面恢复草稿，不用重选图重分', () => {
   assert.deepStrictEqual(p2.data.rows.map(r => r.photos), page.data.rows.map(r => r.photos));
 });
 t('D03 真落库：按人专属只给对应同学带照片，请假的不落库', () => {
+  page.setData({ sess: page.data.sess + 1 });   // 新课次：前面预置的记录不会触发「已录自动跳过」
   const before = db.records.ofClass(cls.id).length;
   page.toggleShared();                 // 关掉共用，改为按人专属
   page.setData({ rows: page.data.rows.map((r, i) => Object.assign({}, r, {
@@ -276,6 +277,7 @@ t('D03 真落库：按人专属只给对应同学带照片，请假的不落库'
   assert.ok(!mine.some(r => r.sid === page.data.rows[2].id), '请假的人不该出现在新记录里');
 });
 t('D04 保存确认框提示「未分配照片不会进任何记录」', () => {
+  page.setData({ sess: page.data.sess + 1 });   // 新课次，避免「已录自动跳过」拦下整批
   page.setData({ rows: page.data.rows.map(r => Object.assign({}, r, { photos: [], leave: false })) });
   page._syncPhotos();
   assert.strictEqual(page.data.unassigned, 3);
@@ -286,7 +288,7 @@ t('D04 保存确认框提示「未分配照片不会进任何记录」', () => {
 t('D05 共用 + 超过 9 张：落库时每人截断到 9 张', () => {
   const many = [];
   for (let i = 0; i < 12; i++) many.push(fak(200 + i));
-  page.setData({ photos: many, shared: true });
+  page.setData({ photos: many, shared: true, sess: page.data.sess + 1 });   // 新课次避免已录跳过
   page._syncPhotos();
   const before = db.records.ofClass(cls.id).length;
   page._confirmSave(page.data.rows);

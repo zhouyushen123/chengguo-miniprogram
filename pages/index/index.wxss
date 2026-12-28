@@ -375,8 +375,10 @@
 .quotabar .qt { flex: 1; font-size: 24rpx; color: var(--muted); }
 
 /* ---------- 任务导航双块（教学 / 管理），主次偏重已并入顶行 ---------- */
+/* 任务块顺序：主块永远排前（管理模式管理任务在前、教学任务在后），两块始终全列 */
+.task-wrap { display: flex; flex-direction: column; }
 /* 主角块：浅描边 + 轻阴影突出，但不用重实色块 */
-.taskblock.main { border: 2rpx solid var(--brand-border); box-shadow: 0 6rpx 24rpx var(--brand-shadow); }
+.taskblock.main { order: -1; border: 2rpx solid var(--brand-border); box-shadow: 0 6rpx 24rpx var(--brand-shadow); }
 .taskblock .herog .hgc.big { min-height: 224rpx; }
 /* 主角块内的统计角标：从原来的一排独立功能卡，收进管理任务块当角标 */
 .statrow { display: flex; gap: 16rpx; margin-top: 20rpx; }

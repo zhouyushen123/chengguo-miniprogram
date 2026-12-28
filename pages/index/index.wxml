@@ -120,7 +120,9 @@
     </view>
   </view>
 
-  <!-- 教学任务块（主/配由 bias 决定；两块任务全列、全可点） -->
+  <!-- 任务块：主块永远排前（flex order），两块任务全列、全可点 -->
+  <view class="task-wrap">
+  <!-- 教学任务块（主/配由 bias 决定） -->
   <view wx:if="{{bias==='teach'}}" class="card taskblock main">
     <view class="sechead"><text class="sectitle">教学任务</text></view>
     <view class="herog">
@@ -218,6 +220,7 @@
       <view wx:if="{{myClasses.length}}" class="citem" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}">我的班级<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="setting">机构设置<text class="arr">›</text></view>
     </view>
+  </view>
   </view>
   </block>
 </view>

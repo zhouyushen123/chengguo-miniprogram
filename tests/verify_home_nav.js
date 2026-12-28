@@ -162,6 +162,8 @@ ok('偏重两个组件与机构切换统一到顶行，三者行高一致、圆�
   });
   assert.ok(/\.card\s*\{\s*border-radius:\s*32rpx/.test(s), '首页卡片圆角统一 32rpx');
   assert.ok(/\.hgc\s*\{[^}]*border-radius:\s*32rpx/.test(s), '首页主操作块圆角统一 32rpx');
+  assert.ok(/\.task-wrap\s*\{[^}]*display:\s*flex/.test(s) && /\.taskblock\.main\s*\{[^}]*order:\s*-1/.test(s),
+    '主任务块应排在前（管理模式下管理任务在上、教学任务在下）');
 });
 ok('主次偏重只决定排布，不隐藏任何任务（主配态切换不依赖角色隐藏）', () => {
   const js = fs.readFileSync(path.join(__dirname, '../pages/index/index.js'), 'utf8');

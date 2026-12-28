@@ -198,7 +198,7 @@
     </view>
     <view class="taskrows">
       <view wx:if="{{myClasses.length}}" class="taskrow" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}"><text>我的班级</text><text class="r">{{myClasses[0].name}} · {{clsCount}} 个班 ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>排课次</text><text class="r">课题与上课日期 ›</text></view>
+      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>备课排课次</text><text class="r">提前准备下一节课 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="tpls"><text>改评价模板</text><text class="r">学科维度自定义 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="accts"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="invite"><text>邀请老师</text><text class="r">发卡加入 ›</text></view>
@@ -213,7 +213,7 @@
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="cls">建班级<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">加学生 / 导入<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="crs">开课程<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">排课次<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="tpls">改评价模板<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="accts">管课时账<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="invite">邀请老师<text class="arr">›</text></view>
@@ -353,7 +353,7 @@
 <!-- 排课次选课程：多门课时先选哪门，每门课课次独立 -->
 <view wx:if="{{coursePickShow}}" class="mask" bindtap="closeLessonPick">
   <view class="sheet" catchtap="noop">
-    <view class="sheet-t">给哪门课排课次</view>
+    <view class="sheet-t">给哪门课备课排课次</view>
     <view class="sheet-d">每门课的课次各自独立，选一门进入添加或批量生成。</view>
     <view wx:for="{{pickCourses}}" wx:key="id" class="orgrow"
       hover-class="mrow-hover" bindtap="pickCourse" data-id="{{item.id}}">

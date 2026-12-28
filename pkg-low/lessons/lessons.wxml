@@ -1,7 +1,7 @@
 <view class="theme-root {{themeCls}}">
 
 <view class="listwrap">
-  <view class="hint note">课次 = 这门课每次上什么（课题/日期/内容）。按学期计数；学期归档后课次随期只读。关联课次录的成果，家长端会显示「第 N 次课」。</view>
+  <view class="hint note">备课排课次 = 提前定好下一节课上什么（课题/日期/内容），上课录成果时关联对应课次，形成「备课 → 上课 → 记录」闭环；家长端会显示「第 N 次课」。按学期计数，归档后只读。</view>
 
   <view wx:for="{{groups}}" wx:key="id" wx:for-item="g" class="card">
     <view class="trow">

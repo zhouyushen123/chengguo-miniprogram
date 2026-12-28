@@ -303,9 +303,9 @@ t('quota 阈值：75% 警示、90% 告急、正常档放行；maybeAlert 每天�
 });
 
 t('视频收口 30 秒：拍摄 maxDuration=30、相册超时视频被拦截、入口文案带≤30秒', () => {
-  const fs = require('fs');
-  const js = fs.readFileSync('pages/record/record.js', 'utf8');
-  const wxml = fs.readFileSync('pages/record/record.wxml', 'utf8');
+  const path = require('path');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'pages/record/record.js'), 'utf8');
+  const wxml = fs.readFileSync(path.join(__dirname, '..', 'pages/record/record.wxml'), 'utf8');
   assert.ok(/maxDuration:\s*30/.test(js), 'chooseMedia maxDuration 必须 30');
   assert.ok(/getVideoInfoSync[\s\S]{0,120}dur > 30/.test(js), '相册视频必须补时长校验');
   assert.ok(/视频≤30秒/.test(wxml), '入口文案应提示视频≤30秒');

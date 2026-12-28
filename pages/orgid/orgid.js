@@ -21,6 +21,10 @@ Page({
     entries: [],
     teacherCard: null, teacherBusy: false
   },
+  onLoad(q) {
+    // 首页「邀请老师 · 发卡加入」直达发老师卡，不落在机构与身份页让人再找入口
+    if (q && q.card === 'teacher') invitesheet.openRole('teacher', this);
+  },
   onShow() { theme.apply(this); this.refresh(); this.loadOrgs(); },
   refresh() {
     const s = db.settings();

@@ -2400,3 +2400,4 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 ### 2026-12-28 体验版 1175 上传成功（CI 通道）
 - `node deploy.js 1175`，含首页「排课次」多课程选择 + 调整课时弹层键盘遮挡二次修复（遮罩收窄 + scroll-view 自动滚动 + 胶囊单行）。
 - 后台设为体验版；人工验收：首页排课次弹课程列表、选素描后标题对应；调整课时弹键盘时胶囊/输入数字/确认按钮完整可见。
+- 2026-12-28 追加：修首页「邀请老师 · 发卡加入」链接错误——`index.js` invite 改 `/pages/orgid/orgid?card=teacher`，`orgid.js` 新增 `onLoad` 收到 `card=teacher` 直接调 `invitesheet.openRole('teacher', this)` 弹老师邀请卡；「我的 → 邀请成员」三选一入口不变。

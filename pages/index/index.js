@@ -600,7 +600,7 @@ Page({
       batch: cls ? '/pkg-low/batch/batch?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
       settle: cls ? '/pages/cls/cls?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
       tpls: '/pkg-low/tpls/tpls',
-      invite: '/pages/orgid/orgid',
+      invite: '/pages/orgid/orgid?card=teacher',
       setting: '/pages/setting/setting'
     }[t];
     if (url) wx.navigateTo({ url });

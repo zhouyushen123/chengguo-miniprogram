@@ -303,6 +303,7 @@ t('quota 阈值：75% 警示、90% 告急、正常档放行；maybeAlert 每天�
 });
 
 t('视频收口 30 秒：拍摄 maxDuration=30、相册超时视频被拦截、入口文案带≤30秒', () => {
+  const fs = require('fs');
   const path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '..', 'pages/record/record.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(__dirname, '..', 'pages/record/record.wxml'), 'utf8');

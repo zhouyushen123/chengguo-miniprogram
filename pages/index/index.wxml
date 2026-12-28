@@ -136,14 +136,14 @@
           <view class="hgc-t sm">全班批量录</view>
           <view class="hgc-s">照片池一键分全班</view>
         </view>
-        <view class="hgc a" hover-class="btn-hover" bindtap="goRecords">
-          <view class="hgc-t sm">补录本次未录</view>
-          <view class="hgc-s">还差 {{pending}} 人</view>
-          <view wx:if="{{pending}}" class="dotnum">{{pending}}</view>
+        <view class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="lessons">
+          <view class="hgc-t sm">备课排课次</view>
+          <view class="hgc-s">提前准备下一节课</view>
         </view>
       </view>
     </view>
     <view class="taskrows">
+      <view class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>补录本次未录</text><text class="r {{pending?'warn':''}}">{{pending ? '还差 ' + pending + ' 人' : '本次已录齐'}} ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="settle"><text>结清并发布本次课</text><text class="r">进入下一次课 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goFeedback"><text>处理家长反馈</text><text class="r">{{fbUnread ? '待处理 ' + fbUnread + ' 条' : '留言与已读回执'}} ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>全部记录</text><text class="r">按学生查看 ›</text></view>
@@ -155,6 +155,7 @@
     <view class="compact">
       <view class="citem" hover-class="btn-hover" bindtap="goRecord">开始录入<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="batch">全班批量录<text class="arr">›</text></view>
+      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
       <view class="citem {{pending?'hot':''}}" hover-class="btn-hover" bindtap="goRecords">补录本次未录<text class="arr">{{pending || '›'}}</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="settle">结清并发布<text class="arr">›</text></view>
       <view class="citem {{fbUnread?'hot':''}}" hover-class="btn-hover" bindtap="goFeedback">处理家长反馈<text class="arr">{{fbUnread || '›'}}</text></view>

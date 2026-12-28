@@ -154,6 +154,17 @@ ok('两块任务始终全列、全可点，主配态都覆盖全部任务', () =
   assert.ok(w.indexOf('setBias') > -1);
   assert.ok(w.indexOf('bias===\'teach\'') > -1 && w.indexOf('bias===\'mgr\'') > -1);
 });
+ok('教学主操作区含备课排课次，补录本次未录归入下方任务行', () => {
+  const w = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
+  const teach = w.slice(w.indexOf('bias===\'teach\''), w.indexOf('bias===\'mgr\''));
+  const herog = teach.slice(teach.indexOf('<view class="herog">'), teach.indexOf('<view class="taskrows">'));
+  const rows = teach.slice(teach.indexOf('<view class="taskrows">'), teach.indexOf('</view>\n  <view wx:else class="card taskblock sub"'));
+  assert.ok(herog.indexOf('data-t="lessons"') > -1 && herog.indexOf('备课排课次') > -1,
+    '备课排课次应在教学主操作区');
+  assert.ok(herog.indexOf('补录本次未录') === -1, '补录不应再占主操作区');
+  assert.ok(rows.indexOf('补录本次未录') > -1 && rows.indexOf('bindtap="goRecords"') > -1,
+    '补录本次未录应归入下方任务行');
+});
 ok('偏重两个组件与机构切换统一到顶行，三者行高一致、圆角统一', () => {
   const w = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
   const s = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxss'), 'utf8');

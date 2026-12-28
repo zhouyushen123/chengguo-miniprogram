@@ -51,6 +51,8 @@ Page({
 
     const entries = [];
     if (!isParent) entries.push({ k: 'feedback', t: '家长反馈', d: '谁看过成果、家长说了什么' });
+    // 成果足迹（老师）：跨机构只读回看自己录入的记录；离职换机构后仍可回看（方案 §6）
+    if (!isParent && !isManager) entries.push({ k: 'footprint', t: '我的成果足迹', d: '跨机构回看我录入过的记录' });
     if (isManager) entries.push({ k: 'invite', t: '邀请成员', d: '生成机构码，家长 / 老师凭码加入' });
     // 空库才出现的两条明路：数据建完之后它们就是噪音（首页也有开通卡）
     if (!stuN && isManager) entries.push({ k: 'setup', t: '开通引导', d: '机构 → 学期 → 班级 → 学生' });
@@ -114,6 +116,7 @@ Page({
     if (k === 'invite') { invitesheet.open(this); return; }
     if (k === 'setup') { wx.navigateTo({ url: '/pages/setup/setup' }); return; }
     if (k === 'join') { wx.navigateTo({ url: '/pages/join/join' }); return; }
+    if (k === 'footprint') { wx.navigateTo({ url: '/pkg-low/footprint/footprint' }); return; }
   },
   backHome() {
     const r = db.users.switchHome();

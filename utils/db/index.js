@@ -227,7 +227,9 @@ const db = {
     // 批量保存（成绩单模式）：一个事务逐条过权限/校验/消课，一次落盘
     batch: records.recordBatchSave,
     // 结清本次课：发布当前课次未发布记录 + 课次 +1（一个事务，失败整体回滚）
-    settle: records.sessionSettle, progress: records.studentProgress   // progress = 个人进度取数点
+    settle: records.sessionSettle, progress: records.studentProgress,   // progress = 个人进度取数点
+    // 移除成员可选拆记录（member.manage 授权）；成果足迹：跨机构只读回看我录入的记录
+    purgeByAuthor: records.recordPurgeByAuthor, footprint: records.recordFootprintLocal
   },
   users: {
     list: identity.userList, get: identity.userGet, name: identity.userName,

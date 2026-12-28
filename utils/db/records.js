@@ -315,6 +315,70 @@ function recordAttachCloud(rid, photos) {
     return { ok: true, changed: true };
   });
 }
+// 【移除成员可选拆记录】默认保留（成果归属机构，家长端报告不受影响）；
+// 负责人明确选择「同时删除」时才走这里：批量软删该成员在本机构录入的记录，
+// 与 recordRemove 完全同一条链路（退课时 + 流水留痕 + 回收站可还原），
+// 只是授权换 member.manage（这是管理动作，不是老师删别人的记录）。归档学期跳过。
+function recordPurgeByAuthor(userId) {
+  const err = deny('member.manage');
+  if (err) return { ok: false, msg: err };
+  const uid = String(userId || '');
+  if (!uid) return { ok: false, msg: '缺少成员标识' };
+  const list = oc('records').filter(r => !r.removed && String(r.tid) === uid);
+  let n = 0, skippedArchived = 0;
+  const out = core.tx(() => {
+    for (const r of list) {
+      const rCls = oc('classes').find(c => c.id === r.cid);
+      const rTerm = rCls && rCls.termId ? oc('terms').find(x => x.id === rCls.termId) : null;
+      if (rTerm && rTerm.status === 'archived') { skippedArchived++; continue; }
+      if (!applyEdit('records', r, markRemoved({}, now()))) return { ok: false, msg: core.SAVE_FAIL };
+      const back = enrollments.unconsumeHours({ cid: r.cid, sid: r.sid, id: r.id },
+        { type: 'remove', note: '移除成员批量清理其录入记录，退回 1 课时' });
+      if (back && back.ok === false) return back;
+      n++;
+    }
+    return { ok: true };
+  });
+  if (out.ok === false) return out;
+  return { ok: true, count: n, skippedArchived };
+}
+
+// 【成果足迹】跨机构只读汇总「我录入过的记录」。
+// 数据仍然归属各机构（老师离开后机构侧保留）；这里只按作者身份把历史捞出来回看，
+// 无任何写路径。身份匹配优先 openid（跨机构稳定），未认领的本地账号退回本机构 userId。
+function recordFootprintLocal() {
+  const myOid = String(core.realMeta().openid || '');
+  const a = actor();
+  const uidByOrg = {};   // orgId -> [userId]（同人在各机构 userId 不同）
+  ocAll('members').forEach(m => {
+    if (!m || m.removed) return;
+    const mine = (myOid && String(m.openid || '') === myOid)
+      || (!myOid && a && a.role !== 'parent' && String(m.userId || '') === String(a.userId || '') && String(m.orgId || '') === String(org()));
+    if (!mine) return;
+    const oidStr = String(m.orgId || '');
+    if (!oidStr || !m.userId) return;
+    (uidByOrg[oidStr] || (uidByOrg[oidStr] = [])).push(String(m.userId));
+  });
+  const orgNames = {};
+  ocAll('orgs').forEach(o => { if (o && !o.removed) orgNames[String(o.id)] = o.name || ''; });
+  const clsNameOf = {}, stuNameOf = {};
+  ocAll('classes').forEach(c => { if (c && !c.removed) clsNameOf[c.id] = c.name || ''; });
+  ocAll('students').forEach(s => { if (s && !s.removed) stuNameOf[s.id] = s.name || ''; });
+  const orgs = Object.keys(uidByOrg).map(oid => {
+    const recs = ocAll('records')
+      .filter(r => !r.removed && String(r.orgId || '') === oid && uidByOrg[oid].indexOf(String(r.tid || '')) > -1)
+      .sort((x, y) => (x.date === y.date ? y.id - x.id : (x.date < y.date ? 1 : -1)))
+      .slice(0, 200)
+      .map(r => ({
+        id: r.id, date: r.date || '', session: r.session || 0, course: r.course || '',
+        tag: r.tag || '', score: r.score, note: String(r.note || ''),
+        cls: clsNameOf[r.cid] || '', stu: stuNameOf[r.sid] || '', photos: r.photos || []
+      }));
+    return { orgId: oid, orgName: orgNames[oid] || '该机构', count: recs.length, records: recs };
+  });
+  return { ok: true, orgs };
+}
+
 // 批量标记已发送（单条发送 / 整班统一发送都走这里），返回实际变更条数
 function recordMarkSent(ids) {
   const list = (Array.isArray(ids) ? ids : [ids]).map(Number);
@@ -422,5 +486,6 @@ function studentProgress(clsId, sid) {
 module.exports = {
   recordList, recordOfStudent, recordOfClass, recordGet, recordLatest,
   canSend, recordSave, recordBatchSave, recordMarkSent, recordAttachCloud, recordSetMedia, recordRemove, recordRestore, sessionSettle,
+  recordPurgeByAuthor, recordFootprintLocal,
   studentProgress
 };

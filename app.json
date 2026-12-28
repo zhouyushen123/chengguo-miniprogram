@@ -71,7 +71,8 @@
         "storage/storage",
         "terms/terms",
         "lessons/lessons",
-        "accts/accts"
+        "accts/accts",
+        "footprint/footprint"
       ]
     }
   ]

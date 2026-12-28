@@ -144,6 +144,49 @@ ok('编辑原记录不受防重闸门影响', () => {
   assert.strictEqual(edit.record.note, '改后');
 });
 
+/* ================= C3. 移除成员可选拆记录 + 成果足迹 ================= */
+console.log('\n【C3. 移除成员拆记录 / 成果足迹】');
+// 这三组用绝对计数，先清空存储再建库，避免吃到前面测试留下的记录
+const setupClean = () => { Object.keys(mem).forEach(k => delete mem[k]); return setup(); };
+ok('purgeByAuthor：只清目标作者的记录，归档外全清、可还原', () => {
+  const t2 = setupClean();
+  const mine = t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[0].id, score: 85, note: '我录的' }, false);
+  assert.ok(mine.ok, mine.msg);
+  const me = t2.db.users.current();
+  const p = t2.db.records.purgeByAuthor(me.id);
+  assert.ok(p.ok, p.msg);
+  assert.strictEqual(p.count, 1, '只清我自己录的那条');
+  assert.strictEqual(t2.db.records.ofClass(t2.cls.id).length, 0);
+  assert.ok(t2.db.records.restore(mine.rid).ok, '回收站可还原');
+});
+ok('purgeByAuthor：老师（非管理）调不动，未知作者清 0 条', () => {
+  const t2 = setupClean();
+  const tmem = t2.db.members.create({ name: '小老师', role: 'teacher', clsIds: [t2.cls.id] });
+  t2.db.users.switchTo(tmem.item.userId);
+  const deny = t2.db.records.purgeByAuthor('u-none');
+  assert.strictEqual(deny.ok, false, '老师没有 member.manage');
+  t2.db.users.switchHome();
+  const none = t2.db.records.purgeByAuthor('u-none');
+  assert.ok(none.ok && none.count === 0);
+});
+ok('footprint：按 tid 汇总我录入的记录，别人的不混进来', () => {
+  const t2 = setupClean();
+  const mine = t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[0].id, score: 90, note: '我的足迹' }, false);
+  assert.ok(mine.ok, mine.msg);
+  // 造一条别人的记录（换身份录入再切回来）
+  const other = t2.db.members.create({ name: '别老师', role: 'teacher', clsIds: [t2.cls.id] });
+  t2.db.users.switchTo(other.item.userId);
+  const theirs = t2.db.records.save({ cls: t2.cls.id, sid: t2.stus[1].id, score: 80, note: '别人录的' }, false);
+  assert.ok(theirs.ok, theirs.msg);
+  t2.db.users.switchHome();
+  const fp = t2.db.records.footprint();
+  assert.ok(fp.ok, '本地聚合可用');
+  assert.strictEqual(fp.orgs.length, 1, '本地只有一家机构的数据');
+  const notes = fp.orgs[0].records.map(r => r.note);
+  assert.ok(notes.indexOf('我的足迹') > -1, '我的记录在足迹里');
+  assert.ok(notes.indexOf('别人录的') < 0, '别人的记录不混进来');
+});
+
 /* ================= D. 草稿工具 ================= */
 console.log('\n【D. 草稿 utils/draft.js】');
 ok('按班级隔离：两个班的草稿互不覆盖', () => {

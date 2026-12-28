@@ -807,6 +807,51 @@ exports.main = async (event) => {
     return { ok: true };
   }
 
+  // ---- 成果足迹：跨机构只读回看「我录入过的记录」 ----
+  // 身份只认 openid（跨机构稳定）：先按 openid 找出我在各机构的成员行（含已移除的），
+  // 拿各机构的 userId 去匹配 records.tid——只捞自己写的，别人的数据一个字节都不出。
+  // 已移除成员也能查：记录归属机构保留，老师离职后仍可回看（方案 docs/teacher-perms-plan.md §6）。
+  if (action === 'footprint') {
+    const ms = await db.collection('members').where({ openid: OPENID }).limit(100).get()
+      .catch(() => ({ data: [] }));
+    const uidByOrg = {};
+    (ms.data || []).forEach(m => {
+      if (!m || typeof m.orgId !== 'string' || !m.orgId || !m.userId) return;
+      (uidByOrg[m.orgId] || (uidByOrg[m.orgId] = [])).push(String(m.userId));
+    });
+    const orgIds = Object.keys(uidByOrg);
+    if (!orgIds.length) return { ok: true, orgs: [] };
+    const out = [];
+    for (const oid of orgIds) {
+      const od = await db.collection('orgs').where({ id: oid }).limit(1).get().catch(() => ({ data: [] }));
+      const rr = await db.collection('records')
+        .where({ orgId: oid, tid: _.in(uidByOrg[oid]), removed: _.neq(true) })
+        .orderBy('date', 'desc').limit(200).get().catch(() => ({ data: [] }));
+      const recs = (rr.data || []);
+      // 只为显示名字服务：按需取涉及的班级与学生，不整表拉取
+      const clsIds = Array.from(new Set(recs.map(r => Number(r.cid)).filter(n => n > 0)));
+      const stuIds = Array.from(new Set(recs.map(r => Number(r.sid)).filter(n => n > 0)));
+      const clsMap = {}, stuMap = {};
+      if (clsIds.length) {
+        const cr = await db.collection('classes').where({ orgId: oid, id: _.in(clsIds) }).get().catch(() => ({ data: [] }));
+        (cr.data || []).forEach(c => { clsMap[c.id] = c.name || ''; });
+      }
+      if (stuIds.length) {
+        const sr = await db.collection('students').where({ orgId: oid, id: _.in(stuIds) }).get().catch(() => ({ data: [] }));
+        (sr.data || []).forEach(s => { stuMap[s.id] = s.name || ''; });
+      }
+      out.push({
+        orgId: oid, orgName: (od.data[0] && od.data[0].name) || '该机构', count: recs.length,
+        records: recs.map(r => ({
+          id: r.id, date: r.date || '', session: r.session || 0, course: r.course || '',
+          tag: r.tag || '', score: r.score, note: String(r.note || ''),
+          cls: clsMap[Number(r.cid)] || '', stu: stuMap[Number(r.sid)] || '', photos: r.photos || []
+        }))
+      });
+    }
+    return { ok: true, orgs: out };
+  }
+
   // ---- 版本历史：某条核心资产改过什么 / 退回某一版 ----
   // 为什么在云端做：手机里的旧版本会随下一次覆盖消失，只有服务端见过"改之前长什么样"。
   if (action === 'history' || action === 'revert') {

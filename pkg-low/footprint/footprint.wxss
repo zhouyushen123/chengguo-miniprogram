@@ -1,0 +1,17 @@
+/* 我的成果足迹：只读列表，样式与成长报告同族 */
+.wrap { padding: 24rpx 28rpx 60rpx; }
+.fpmeta { font-size: 23rpx; color: var(--muted); text-align: center; padding: 8rpx 0 20rpx; }
+
+.fporg { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6rpx; }
+.fporg-n { font-size: 30rpx; font-weight: 700; color: var(--text); }
+.fporg-c { font-size: 23rpx; color: var(--muted); }
+
+.fpitem { background: var(--bg); border-radius: 14rpx; padding: 16rpx 20rpx; margin-top: 14rpx; }
+.fpitem-h { display: flex; align-items: center; gap: 12rpx; }
+.fpdate { font-size: 23rpx; color: var(--muted); }
+.fpscore { font-size: 23rpx; color: var(--muted); margin-left: auto; }
+.fpstu { font-size: 27rpx; font-weight: 600; color: var(--text); margin-top: 6rpx; }
+.fpnote { font-size: 24rpx; color: var(--text-2); line-height: 1.6; margin-top: 6rpx;
+  white-space: pre-wrap; word-break: break-all; }
+.fpgrid { display: flex; gap: 10rpx; margin-top: 12rpx; }
+.fpgrid image { width: 150rpx; height: 150rpx; border-radius: 12rpx; background: var(--bg); }

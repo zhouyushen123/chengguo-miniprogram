@@ -929,14 +929,36 @@ Page({
   delUser(e) {
     const id = +e.currentTarget.dataset.id;
     const m = this.data.members.find(x => x.id === id);
+    const name = m ? m.name : '该成员';
+    // 老师多一步选择：记录默认保留（成果归机构，家长端不受影响）；明确选择才批量清除
+    const doRemove = purge => {
+      const res = db.members.remove(id);
+      if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
+      if (purge && m && m.userId) {
+        const p = db.records.purgeByAuthor(m.userId);
+        if (!p.ok) { wx.showToast({ title: p.msg || '记录清理失败', icon: 'none' }); }
+        else if (p.count) {
+          wx.showToast({ title: '已移除，清理 ' + p.count + ' 条记录' + (p.skippedArchived ? '（归档学期 ' + p.skippedArchived + ' 条保留）' : ''), icon: 'none', duration: 2600 });
+        }
+      }
+      this.refresh();
+    };
     wx.showModal({
       title: '移出这个成员？',
-      content: (m ? m.name : '该成员') + ' 将无法再进入本机构，其录入的历史记录会保留。',
+      content: name + ' 将无法再进入本机构，其录入的历史记录会保留。',
       success: r => {
         if (!r.confirm) return;
-        const res = db.members.remove(id);
-        if (!res.ok) { wx.showToast({ title: res.msg, icon: 'none' }); return; }
-        this.refresh();
+        if (m && m.role === 'teacher') {
+          wx.showModal({
+            title: '要不要同时删除 TA 录入的记录？',
+            content: '默认保留（家长端报告照常显示）。删除会清掉这些课堂记录、家长端不再显示（回收站可还原，归档学期的记录不动）。',
+            confirmText: '删除记录',
+            cancelText: '保留记录',
+            success: r2 => doRemove(!!r2.confirm)
+          });
+        } else {
+          doRemove(false);
+        }
       }
     });
   },

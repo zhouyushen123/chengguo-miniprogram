@@ -2439,3 +2439,10 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 报告页 kblocks 评语去重（相同评语文字只保留第一条，兜住历史重复数据）；底部「发布到家长端」与「分享这份报告」并排一行（.repbtns，全部发布时左侧显示已发布文案）。
 - verify_batch 增 C2 防重 3 断言；verify_photo_batch D03-D05 改用新课次避开防重；npm run check 全绿。
 - 待办：老师离职成果归属方案已给（推荐「机构记录保留 + 个人足迹只读跨机构汇总」），未动手。
+
+### 2026-12-29 老师权限 v2-1：成果足迹 + 移除成员保留/删除开关
+- 方案文档 docs/teacher-perms-plan.md（三层模型/功能包/生效链路/离职/v2 路线）；周老师确认：记录默认保留。
+- 「我的成果足迹」（老师入口，我的页 → pkg-low/footprint）：跨机构只读回看自己录入的记录；云端优先（syncv2 新 action footprint，按 openid→各机构 members.userId 匹配 records.tid，含已移除成员身份，只捞自己的），云不可用退本地跨机构聚合（records.recordFootprintLocal，ocAll 按 openid/tid）。
+- 移除成员（管理→成员）：老师多一步选择「删除记录/保留记录」，默认保留；删除走 records.recordPurgeByAuthor（member.manage 授权，与单条删除同链路：退课时+流水+回收站可还原，归档学期跳过并在 toast 说明）。
+- app.json 分包 8→9 页；verify_manual 页数守卫同步；verify_batch 增 C3 三断言（purge 授权/计数/还原、老师调不动、footprint 不混别人数据）；npm run check 全绿；syncv2 已部署。
+- 人工验收：老师号在「我的」看足迹（含换机构前后）；负责人移除老师时默认保留，选删除后家长端对应内容消失且回收站可还原。

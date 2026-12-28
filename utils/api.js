@@ -294,4 +294,10 @@ function cloudBackup(action, data) {
     .catch(() => ({ ok: false, code: 'NET', msg: '网络不通，请重试' }));
 }
 
-module.exports = { initCloud, enabled, syncOn, syncCall, login, pushRecord, pull, uploadFile, uploadPhoto, aiEvalDraft, stuImport, secText, secImage, requestSubscribe, familyBind, familyNotify, fbView, fbNote, fbList, fbStats, fbHandle, inviteInfo, inviteJoin, inviteGet, myOrgs, adminAccount, adminReset, cloudBackup, cardCreate, cardInfo, cardClaim, cardRevoke, CLOUD_ENV };
+// 成果足迹：按账号跨机构（含已离开的）只读取回我录入的记录（云端兜底，本地有 footprintLocal）
+function footprint() {
+  if (!cloudReady) return Promise.resolve({ ok: false, code: 'CLOUD_OFF', msg: '网络未就绪' });
+  return callFn('syncv2', { action: 'footprint' })
+    .catch(() => ({ ok: false, code: 'NET', msg: '网络不通，请重试' }));
+}
+module.exports = { initCloud, enabled, syncOn, syncCall, login, pushRecord, pull, uploadFile, uploadPhoto, aiEvalDraft, stuImport, secText, secImage, requestSubscribe, familyBind, familyNotify, fbView, fbNote, fbList, fbStats, fbHandle, inviteInfo, inviteJoin, inviteGet, myOrgs, adminAccount, adminReset, cloudBackup, cardCreate, cardInfo, cardClaim, cardRevoke, footprint, CLOUD_ENV };

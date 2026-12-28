@@ -1,0 +1,29 @@
+<!-- 我的成果足迹：只读，跨机构回看我录入过的记录 -->
+<view class="wrap">
+  <view class="fpmeta" wx:if="{{total}}">共 {{total}} 条 · {{fromCloud ? '云端取回（含已离开的机构）' : '本机数据'}} · 只读</view>
+
+  <view wx:if="{{loading}}" class="card mi">正在取回你的教学足迹…</view>
+
+  <view wx:elif="{{!total}}" class="card mi">{{empty}}</view>
+
+  <block wx:else>
+    <view wx:for="{{orgs}}" wx:for-item="g" wx:key="orgId" wx:for-index="gi" class="card">
+      <view class="fporg">
+        <text class="fporg-n">{{g.orgName}}</text>
+        <text class="fporg-c">{{g.count}} 条</text>
+      </view>
+      <view wx:for="{{g.records}}" wx:for-item="r" wx:key="id" class="fpitem">
+        <view class="fpitem-h">
+          <text class="fpdate">{{r.date}}{{r.session ? ' · 第' + r.session + '课' : ''}}</text>
+          <text wx:if="{{r.tag}}" class="badge {{r.tcls}}">{{r.tag}}</text>
+          <text class="fpscore">{{r.score}}分</text>
+        </view>
+        <view class="fpstu">{{r.head}}{{r.course ? ' · ' + r.course : ''}}</view>
+        <view wx:if="{{r.note}}" class="fpnote">{{r.note}}</view>
+        <view wx:if="{{r.photos.length}}" class="fpgrid">
+          <image wx:for="{{r.photos}}" wx:for-item="ph" wx:key="*this" src="{{ph}}" mode="aspectFill" bindtap="previewPhoto" data-urls="{{r.photos}}" data-i="{{index}}" />
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

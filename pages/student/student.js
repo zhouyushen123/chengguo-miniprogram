@@ -34,8 +34,8 @@ Page({
     acctOn: false, canMgr: false, accounts: [], noAcct: false, ledgerView: [],
     acctSheet: { on: false, opts: [], clsIdx: 0, total: '', used: '', err: '' },
     adjSheet: { on: false, enId: 0, clsName: '', clsId: 0, delta: '', note: '', err: '' },
-    // 调整课时弹层：键盘高度（px）用于把整张弹层抬到键盘上方，避免输入框盖住面板
-    adjKbH: 0,
+    // 调整课时弹层：键盘高度（px）收窄遮罩，弹层不被压缩；聚焦时滚到对应输入框
+    adjKbH: 0, adjScrollInto: '',
     adjPresets: [
       { v: '20', t: '+20' }, { v: '10', t: '+10' }, { v: '5', t: '+5' },
       { v: '2', t: '+2' }, { v: '1', t: '+1' }, { v: '-1', t: '-1' }
@@ -531,13 +531,15 @@ Page({
   openAdj(e) {
     const a = (this.data.accounts || []).filter(x => x.enId === Number(e.currentTarget.dataset.en))[0];
     if (!a) return;
-    this.setData({ adjKbH: 0, adjSheet: { on: true, enId: a.enId, clsId: a.clsId, clsName: a.clsName, delta: '', note: '', err: '' } });
+    this.setData({ adjKbH: 0, adjScrollInto: '', adjSheet: { on: true, enId: a.enId, clsId: a.clsId, clsName: a.clsName, delta: '', note: '', err: '' } });
   },
   onAdjInput(e) { this.setData({ ['adjSheet.' + e.currentTarget.dataset.k]: e.detail.value, 'adjSheet.err': '' }); },
   // 快捷次数：续费/送课/扣课一点即填，不必手打（负号在手机数字键盘上很难输入）
   pickAdjDelta(e) { this.setData({ 'adjSheet.delta': String(e.currentTarget.dataset.v), 'adjSheet.err': '' }); },
-  // 键盘高度变化：弹层整体上移贴在键盘上沿，输入框与确认按钮始终可见
+  // 键盘高度变化：收窄遮罩到键盘上沿，弹层自身高度不被压缩
   onAdjKb(e) { this.setData({ adjKbH: Number((e.detail || {}).height) || 0 }); },
+  // 聚焦输入框时滚到可见位置，避免被裁在滚动区外
+  onAdjFocus(e) { this.setData({ adjScrollInto: 'adj-' + e.currentTarget.dataset.k }); },
   onAdjMic() { voice.dictate(this, 'adjSheet.note'); },
   saveAdj() {
     const sh = this.data.adjSheet;
@@ -547,11 +549,11 @@ Page({
     if (!note) { this.setData({ 'adjSheet.err': '请填写调整原因' }); return; }
     const r = db.enrollments.adjust(sh.enId, delta, note);
     if (!r.ok) { this.setData({ 'adjSheet.err': r.msg || '保存失败，请重试' }); return; }
-    this.setData({ adjKbH: 0, adjSheet: { on: false, enId: 0, clsId: 0, clsName: '', delta: '', note: '', err: '' } });
+    this.setData({ adjKbH: 0, adjScrollInto: '', adjSheet: { on: false, enId: 0, clsId: 0, clsName: '', delta: '', note: '', err: '' } });
     wx.showToast({ title: '课时已调整', icon: 'success' });
     this.render();
   },
-  closeAdj() { this.setData({ adjKbH: 0, 'adjSheet.on': false }); },
+  closeAdj() { this.setData({ adjKbH: 0, adjScrollInto: '', 'adjSheet.on': false }); },
   // 转班（D5）：剩余课时带入目标班（仅 carry 班可选），旧班默认退出
   openTr(e) {
     const a = (this.data.accounts || []).filter(x => x.enId === Number(e.currentTarget.dataset.en))[0];

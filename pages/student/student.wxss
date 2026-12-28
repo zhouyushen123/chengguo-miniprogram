@@ -201,10 +201,19 @@
 .acct-in {
   display: block; width: 100%; box-sizing: border-box;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 18rpx;
-  padding: 22rpx 24rpx; font-size: 32rpx; min-height: 88rpx; margin-top: 8rpx;
+  height: 92rpx; min-height: 92rpx; padding: 0 24rpx; font-size: 30rpx; margin-top: 8rpx;
   color: var(--text); caret-color: var(--brand);
 }
-.adj-chips { margin: 0 0 18rpx; }
+.adj-chips { margin: 0 0 18rpx; flex-wrap: nowrap; overflow-x: auto; gap: 12rpx; }
+.adj-chips .chip { flex: none; font-size: 24rpx; padding: 12rpx 20rpx; white-space: nowrap; }
+/* 调整课时弹层：键盘高度作用于遮罩而非压缩弹层，内容用 scroll-view 兜底 */
+.adj-mask { bottom: 0; }
+.adj-sheet {
+  display: flex; flex-direction: column; max-height: 100%; overflow: hidden;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+.adj-kb .adj-sheet { padding-bottom: 24rpx; }
+.adj-scroll { flex: 1; min-height: 0; max-height: 100%; }
 .acct-exit { display: flex; gap: 10rpx; align-items: flex-start; margin: 16rpx 0 6rpx; }
 .acct-exit text:first-child { font-size: 30rpx; color: var(--brand); line-height: 1.4; }
 .pickerbox {

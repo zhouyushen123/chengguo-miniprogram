@@ -1,4 +1,6 @@
 /* ---------- 顶部欢迎 ---------- */
+/* 首页圆角统一：矩形容器 32rpx，胶囊按钮 999rpx（覆盖全局 .card 的 28rpx） */
+.card { border-radius: 32rpx; }
 /* ---------- 自定义导航栏：标题靠左（原生导航标题只能居中） ---------- */
 .cnav { padding-left: 34rpx; padding-right: 220rpx; }
 .cnav-t {
@@ -9,21 +11,21 @@
 /* ---------- 演示数据横幅：品牌浅底细条，右侧一个实心小按钮 ---------- */
 .demobar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: 0 24rpx 18rpx; padding: 14rpx 16rpx 14rpx 24rpx;
+  margin: 0 24rpx 12rpx; padding: 10rpx 12rpx 10rpx 20rpx;
   background: var(--brand-tint); border: 2rpx solid var(--brand-border);
-  border-radius: 16rpx;
+  border-radius: 32rpx;
 }
-.demobar-t { font-size: 24rpx; font-weight: 700; color: var(--brand); }
+.demobar-t { font-size: 22rpx; font-weight: 700; color: var(--brand); }
 .demobar-btn {
-  flex: none; font-size: 23rpx; font-weight: 800; color: #fff;
-  background: var(--brand); border-radius: 999rpx; padding: 8rpx 24rpx;
+  flex: none; font-size: 21rpx; font-weight: 800; color: #fff;
+  background: var(--brand); border-radius: 999rpx; padding: 6rpx 20rpx;
 }
 /* ---------- 订阅成绩通知横幅：与演示横幅同构，家长端专用 ---------- */
 .notifybar {
   display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
   margin: 0 24rpx 18rpx; padding: 18rpx 16rpx 18rpx 24rpx;
   background: var(--brand-tint); border: 2rpx solid var(--brand-border);
-  border-radius: 16rpx;
+  border-radius: 32rpx;
 }
 .notifybar-t { font-size: 27rpx; font-weight: 700; color: var(--text); }
 .notifybar-d { font-size: 22rpx; color: var(--faint); margin-top: 4rpx; }
@@ -31,9 +33,10 @@
   flex: none; font-size: 23rpx; font-weight: 800; color: #fff;
   background: var(--brand); border-radius: 999rpx; padding: 10rpx 28rpx;
 }
+/* 顶行：机构切换 + 偏重分段 + 日期三者统一 72rpx 高、垂直居中、圆角 32rpx / 999rpx */
 .topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 6rpx 30rpx 28rpx;
+  display: flex; align-items: center; gap: 12rpx;
+  padding: 12rpx 24rpx 24rpx;
 }
 .hello { font-size: 27rpx; color: var(--sub); font-weight: 600; }
 /* 跨机构：一个孩子的记录可能来自两家，必须标清哪条是谁给的 */
@@ -47,22 +50,32 @@
   background: var(--brand); border-radius: 999rpx;
   padding: 0 8rpx; margin-left: 6rpx;
 }
-/* 多机构：两家以上才出现的小标签，点了换一家 */
-.tb-l { min-width: 0; }
+/* 机构胶囊：与偏重、日期同高 72rpx，单机构只显示名称，多机构才出现「切换」 */
+.tb-l { flex: 1; min-width: 0; display: flex; align-items: center; }
 .orgchip {
-  display: inline-flex; align-items: center; gap: 10rpx;
-  max-width: 420rpx; margin-bottom: 8rpx;
+  display: inline-flex; align-items: center; gap: 8rpx;
+  height: 72rpx; box-sizing: border-box; max-width: 100%;
   background: var(--brand-soft); border: 2rpx solid var(--brand-border);
-  border-radius: 999rpx; padding: 6rpx 8rpx 6rpx 20rpx;
+  border-radius: 999rpx; padding: 0 8rpx 0 20rpx;
 }
 .orgchip-n {
-  font-size: 23rpx; font-weight: 700; color: var(--brand);
-  max-width: 300rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1; min-width: 0; font-size: 24rpx; font-weight: 700; color: var(--brand);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .orgchip-ic {
   flex: none; font-size: 20rpx; font-weight: 700; color: var(--brand);
   background: #fff; border-radius: 999rpx; padding: 4rpx 14rpx;
 }
+/* 主次偏重：与机构胶囊同在顶行，默认按身份自动，再点当前高亮项即恢复默认 */
+.biasopts {
+  flex: none; height: 72rpx; box-sizing: border-box; display: inline-flex; align-items: center;
+  gap: 4rpx; background: #F2F3F5; border-radius: 999rpx; padding: 4rpx;
+}
+.biasopt {
+  height: 64rpx; line-height: 64rpx; padding: 0 16rpx; border-radius: 999rpx;
+  font-size: 22rpx; color: var(--muted);
+}
+.biasopt.on { background: #fff; color: var(--text); font-weight: 700; box-shadow: 0 2rpx 8rpx var(--shadow); }
 /* 切换弹层 */
 .mask {
   position: fixed; left: 0; top: 0; right: 0; bottom: 0;
@@ -79,7 +92,7 @@
 .orgrow {
   display: flex; align-items: center; justify-content: space-between;
   margin-top: 18rpx; padding: 26rpx 24rpx;
-  background: var(--bg, #f7f7f5); border-radius: 18rpx;
+  background: var(--bg, #f7f7f5); border-radius: 32rpx;
   border: 2rpx solid transparent;
 }
 .orgrow.on { border-color: var(--brand-border); background: var(--brand-soft); }
@@ -93,12 +106,13 @@
 .sheet-add {
   margin-top: 24rpx; height: 88rpx; line-height: 88rpx; text-align: center;
   font-size: 28rpx; font-weight: 700; color: var(--brand);
-  background: var(--brand-soft); border-radius: 16rpx;
+  background: var(--brand-soft); border-radius: 32rpx;
 }
 .sheet-x { margin-top: 16rpx; text-align: center; font-size: 26rpx; color: var(--muted); padding: 12rpx; }
 .datechip {
-  flex: none; font-size: 24rpx; color: var(--sub); font-weight: 600;
-  background: #fff; border-radius: 999rpx; padding: 12rpx 24rpx;
+  flex: none; height: 72rpx; box-sizing: border-box; display: flex; align-items: center;
+  font-size: 23rpx; color: var(--sub); font-weight: 600;
+  background: #fff; border-radius: 999rpx; padding: 0 20rpx;
   box-shadow: 0 4rpx 16rpx var(--shadow);
 }
 /* ---------- 主操作区：不对称大卡（参考卡牌式首页设计） ---------- */
@@ -106,7 +120,7 @@
 .herog-wrap { position: relative; z-index: 30; margin: 0 24rpx 32rpx; }
 .herog { display: flex; gap: 20rpx; }
 .hgc {
-  position: relative; overflow: hidden; border-radius: 28rpx;
+  position: relative; overflow: hidden; border-radius: 32rpx;
   padding: 30rpx 28rpx; box-sizing: border-box;
 }
 /* 左大卡：品牌渐变，文案沉底，右上放白色加号图标 + 半透明圆装饰 */
@@ -149,7 +163,7 @@
 /* 搜索结果：搜索框正下方悬浮弹层 */
 .sresults {
   position: absolute; left: 0; right: 0; top: calc(100% + 12rpx);
-  background: #fff; border-radius: 24rpx;
+  background: #fff; border-radius: 32rpx;
   box-shadow: 0 16rpx 48rpx var(--shadow);
   padding: 10rpx 24rpx; max-height: 560rpx; overflow-y: auto;
 }
@@ -167,7 +181,7 @@
 /* ---------- 统计 ---------- */
 .stats { display: flex; gap: 20rpx; margin: 0 24rpx 32rpx; }
 .stat {
-  flex: 1; background: #fff; border-radius: 24rpx; padding: 26rpx 0 22rpx;
+  flex: 1; background: #fff; border-radius: 32rpx; padding: 26rpx 0 22rpx;
   text-align: center; box-shadow: 0 4rpx 16rpx var(--shadow);
 }
 .num { font-size: 44rpx; font-weight: 800; line-height: 1.2; }
@@ -192,14 +206,14 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* ---------- 区块大卡：一个区块一张卡，内部条目为浅底格子（不再各自浮起） ---------- */
-.panel { padding: 20rpx; margin-bottom: 32rpx; }
+.panel { padding: 20rpx; margin-bottom: 32rpx; border-radius: 32rpx; }
 /* ---------- 我的班级：卡内条目（列宽自适应，一两个班时自动铺满不空栏） ---------- */
 .clsgrid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(180rpx, 1fr));
   gap: 16rpx;
 }
 .clstile {
-  position: relative; background: var(--bg); border-radius: 16rpx;
+  position: relative; background: var(--bg); border-radius: 32rpx;
   padding: 24rpx 20rpx 20rpx; overflow: hidden;
 }
 .clstile::before {
@@ -221,7 +235,7 @@
   gap: 14rpx;
 }
 .rectile {
-  background: var(--bg); border-radius: 14rpx; padding: 20rpx 10rpx 18rpx;
+  background: var(--bg); border-radius: 32rpx; padding: 20rpx 10rpx 18rpx;
   text-align: center; min-width: 0;
 }
 .rtname {
@@ -258,7 +272,7 @@
 .ps-g { color: var(--brand); background: var(--brand-soft); }
 .ps-d { color: var(--info); background: var(--info-soft); }
 .caretip {
-  margin-top: 18rpx; padding: 14rpx 20rpx; border-radius: 14rpx;
+  margin-top: 18rpx; padding: 14rpx 20rpx; border-radius: 32rpx;
   background: var(--brand-tint); border: 2rpx solid var(--brand-border);
   font-size: 23rpx; color: var(--sub);
 }
@@ -269,12 +283,12 @@
 .lcourse { font-size: 32rpx; font-weight: 700; }
 .dhr { margin-left: auto; display: flex; align-items: center; gap: 12rpx; }
 .morelink { margin-top: 12rpx; color: var(--faint); }
-.notegroups { background: var(--bg); border-radius: 16rpx; padding: 16rpx 20rpx; margin-top: 16rpx; }
+.notegroups { background: var(--bg); border-radius: 32rpx; padding: 16rpx 20rpx; margin-top: 16rpx; }
 .kline { display: flex; align-items: flex-start; line-height: 1.7; font-size: 25rpx; }
 .klabel { color: var(--faint); flex: none; }
 .ktext { color: var(--text-2); font-weight: 500; flex: 1; min-width: 0; }
 .photostrip { display: flex; gap: 12rpx; margin-top: 16rpx; }
-.photostrip image { flex: 1; height: 180rpx; border-radius: 12rpx; background: var(--chip); min-width: 0; }
+.photostrip image { flex: 1; height: 180rpx; border-radius: 32rpx; background: var(--chip); min-width: 0; }
 
 /* 评价徽标：优秀绿 / 良好橙 / 加油蓝灰 */
 .badge { font-size: 22rpx; font-weight: 700; padding: 6rpx 18rpx; border-radius: 999rpx; flex: none; }
@@ -301,7 +315,7 @@
 .obstep {
   flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10rpx;
   font-size: 22rpx; color: var(--sub); background: var(--bg);
-  border: 2rpx solid var(--line); border-radius: 18rpx; padding: 18rpx 6rpx;
+  border: 2rpx solid var(--line); border-radius: 32rpx; padding: 18rpx 6rpx;
 }
 .obn {
   width: 40rpx; height: 40rpx; line-height: 40rpx; text-align: center; border-radius: 999rpx;
@@ -325,7 +339,7 @@
 /* 左右 24rpx 与 .card 对齐：原来是 0，整块贴到屏幕边，看着像页面的裂口 */
 .guidecard {
   position: relative; background: linear-gradient(135deg, var(--brand-tint), var(--brand-soft));
-  border: 2rpx solid var(--brand-border); border-radius: 16rpx;
+  border: 2rpx solid var(--brand-border); border-radius: 32rpx;
   padding: 20rpx 24rpx; margin: 0 24rpx 24rpx;
 }
 /* 关键步也用浅色渐变，不铺重色块压住首页；主按钮保留品牌色作为唯一行动点 */
@@ -347,28 +361,20 @@
 .gcbtn.ghost { background: rgba(0,0,0,0.05); color: var(--muted); }
 .guidecard.enc { opacity: 0.85; }
 /* 日历步（4B）：结转等时间驱动提醒，一行小字不占主位；左右同样对齐 24rpx */
-.guidecal { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 24rpx; margin: 10rpx 24rpx 0; border-radius: 12rpx; background: rgba(0,0,0,0.04); }
+.guidecal { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 24rpx; margin: 10rpx 24rpx 0; border-radius: 32rpx; background: rgba(0,0,0,0.04); }
 .guidecal.crit { background: var(--brand-soft); }
 .gcaldot { font-size: 18rpx; color: var(--warn); }
 .gcalt { flex: 1; font-size: 24rpx; color: var(--muted); }
 .gcargo { font-size: 26rpx; color: var(--faint); }
 
-/* 云存储用量：安静时一行小字，逼近上限升为提醒条（75% 黄 / 90% 红） */
-.quotaquiet { margin: 0 24rpx 8rpx; font-size: 22rpx; color: var(--faint); }
-.quotabar { display: flex; align-items: center; gap: 10rpx; margin: 0 24rpx 12rpx; padding: 14rpx 20rpx; border-radius: 12rpx; background: rgba(184, 134, 11, 0.12); }
+/* 云存储用量：日常隐藏，逼近上限升为提醒条（75% 黄 / 90% 红） */
+.quotabar { display: flex; align-items: center; gap: 10rpx; margin: 0 24rpx 12rpx; padding: 14rpx 20rpx; border-radius: 32rpx; background: rgba(184, 134, 11, 0.12); }
 .quotabar.danger { background: rgba(192, 86, 74, 0.14); }
 .quotabar .qdot { font-size: 18rpx; color: var(--warn); }
 .quotabar.danger .qdot { color: var(--danger); }
 .quotabar .qt { flex: 1; font-size: 24rpx; color: var(--muted); }
 
-/* ---------- 任务导航双块（教学 / 管理）+ 轻量主次偏重 ---------- */
-/* 偏重行：浅灰一行小胶囊，不做成大 tab，避免「必须先选身份」的暗示 */
-.biasrow { display: flex; align-items: center; gap: 12rpx; margin: 0 24rpx 20rpx; font-size: 21rpx; color: var(--faint); }
-.biaslab { flex: none; }
-.biasopts { display: inline-flex; gap: 2rpx; background: #F2F3F5; border-radius: 999rpx; padding: 4rpx; }
-.biasopt { padding: 6rpx 20rpx; border-radius: 999rpx; color: var(--muted); }
-.biasopt.on { background: #fff; color: var(--text); font-weight: 700; box-shadow: 0 2rpx 8rpx var(--shadow); }
-.biasauto, .biasreset { margin-left: auto; font-size: 20rpx; color: var(--faint); }
+/* ---------- 任务导航双块（教学 / 管理），主次偏重已并入顶行 ---------- */
 /* 主角块：浅描边 + 轻阴影突出，但不用重实色块 */
 .taskblock.main { border: 2rpx solid var(--brand-border); box-shadow: 0 6rpx 24rpx var(--brand-shadow); }
 .taskblock .herog .hgc.big { min-height: 224rpx; }
@@ -376,7 +382,7 @@
 .tbadge.grey { color: var(--muted); background: #F2F3F5; font-weight: 500; }
 /* 主角块内的统计角标：从原来的一排独立功能卡，收进管理任务块当角标 */
 .statrow { display: flex; gap: 16rpx; margin-top: 20rpx; }
-.statrow .stat { flex: 1; padding: 18rpx 0 14rpx; border-radius: 18rpx; box-shadow: none; background: var(--bg); border: 1rpx solid var(--line); }
+.statrow .stat { flex: 1; padding: 18rpx 0 14rpx; border-radius: 32rpx; box-shadow: none; background: var(--bg); border: 1rpx solid var(--line); }
 .statrow .num { font-size: 36rpx; }
 .statrow .sl { font-size: 21rpx; }
 /* 任务行 */
@@ -385,7 +391,7 @@
 .taskrow .r { font-size: 22rpx; color: var(--faint); }
 /* 配角块紧凑两列清单：一条不少、照样可点，只是不抢视觉 */
 .compact { display: grid; grid-template-columns: 1fr 1fr; gap: 12rpx; }
-.citem { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1rpx solid var(--line); border-radius: 16rpx; padding: 18rpx 20rpx; font-size: 25rpx; color: var(--text); }
+.citem { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1rpx solid var(--line); border-radius: 32rpx; padding: 18rpx 20rpx; font-size: 25rpx; color: var(--text); }
 .citem .arr { color: var(--faint); font-size: 22rpx; }
 .citem.hot { background: var(--warn-soft); border-color: #F8D8BE; color: #B9460A; }
 .citem.hot .arr { color: #B9460A; }

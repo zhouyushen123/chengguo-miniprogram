@@ -110,6 +110,13 @@ ok('恢复默认后回到该身份的自动偏重', () => {
   page.onShow();
   assert.strictEqual(page.data.bias, 'teach');
 });
+ok('再点一次当前高亮项即恢复默认（不占一行恢复文字）', () => {
+  page.setBias({ currentTarget: { dataset: { b: 'mgr' } } });
+  assert.strictEqual(page.data.biasOverride, true);
+  page.setBias({ currentTarget: { dataset: { b: 'mgr' } } });
+  assert.strictEqual(page.data.bias, 'teach');
+  assert.strictEqual(page.data.biasOverride, false);
+});
 ok('负责人手动切「教学优先」同样记住并可恢复', () => {
   db.users.switchHome();
   page.setBias({ currentTarget: { dataset: { b: 'teach' } } });
@@ -140,16 +147,21 @@ ok('两块任务始终全列、全可点，主配态都覆盖全部任务', () =
     '班级 ›', '学生 ›', '本次未录入 ›'];
   must.forEach(t => assert.ok(w.indexOf(t) > -1, '首页缺少任务「' + t + '」'));
   assert.ok(w.indexOf('data-k="cls"') > -1 && w.indexOf('data-k="stu"') > -1);
-  assert.ok(w.indexOf('setBias') > -1 && w.indexOf('resetBias') > -1);
+  assert.ok(w.indexOf('setBias') > -1);
   assert.ok(w.indexOf('bias===\'teach\'') > -1 && w.indexOf('bias===\'mgr\'') > -1);
 });
-ok('偏重入口是一行浅灰小胶囊，不做成大 tab', () => {
+ok('偏重两个组件与机构切换统一到顶行，三者行高一致、圆角统一', () => {
   const w = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
   const s = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxss'), 'utf8');
-  assert.ok(/class="biasrow"/.test(w) && /class="biasopt/.test(w));
-  assert.ok(/\.biasrow\s*\{[^}]*font-size:\s*21rpx/.test(s), '偏重行应是小字');
+  const top = w.slice(w.indexOf('<view class="topbar">'), w.indexOf('<!-- 引导流水线'));
+  assert.ok(top.indexOf('class="orgchip') > -1 && top.indexOf('class="biasopts"') > -1);
+  assert.ok(!/class="biasrow"/.test(w), '独立偏重行已取消');
   assert.ok(/\.biasopt\.on\s*\{[^}]*background:\s*#fff/.test(s), '选中态只用浅色白底，不用品牌实色大按钮');
-  assert.ok(!/\.biasrow\s*\{[^}]*background:/.test(s), '偏重行本身不带底色');
+  ['orgchip', 'datechip', 'biasopts'].forEach(c => {
+    assert.ok(new RegExp('\\.' + c + '\\s*\\{[^}]*height:\\s*72rpx').test(s), c + ' 应与顶行同高 72rpx');
+  });
+  assert.ok(/\.card\s*\{\s*border-radius:\s*32rpx/.test(s), '首页卡片圆角统一 32rpx');
+  assert.ok(/\.hgc\s*\{[^}]*border-radius:\s*32rpx/.test(s), '首页主操作块圆角统一 32rpx');
 });
 ok('主次偏重只决定排布，不隐藏任何任务（主配态切换不依赖角色隐藏）', () => {
   const js = fs.readFileSync(path.join(__dirname, '../pages/index/index.js'), 'utf8');

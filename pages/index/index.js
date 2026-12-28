@@ -183,6 +183,8 @@ Page({
   setBias(e) {
     const b = e.currentTarget.dataset.b;
     if (b !== 'teach' && b !== 'mgr') return;
+    // 再点一次当前高亮项即恢复按身份自动偏重（不额外占一行「恢复默认」）
+    if (b === this.data.bias && this.data.biasOverride) { this.resetBias(); return; }
     db.patchMeta({ homeBias: b });
     this._syncBias();
   },

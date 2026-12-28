@@ -48,15 +48,21 @@
   </block>
 
   <block wx:else>
-  <!-- 顶部欢迎 -->
+  <!-- 顶部一行：机构切换 + 主次偏重两个组件统一到顶行，日期靠右；行高统一 -->
   <view class="topbar">
     <view class="tb-l">
-      <!-- 多机构：两家以上才出现。点开换一家干活，数据各归各的 -->
+      <!-- 多机构：两家以上才出现「切换」。点开换一家干活，数据各归各的 -->
       <view wx:if="{{orgs.length>1}}" class="orgchip" hover-class="btn-hover" bindtap="openOrgPick">
         <text class="orgchip-n">{{navTitle}}</text>
         <text class="orgchip-ic">切换</text>
       </view>
-      <view class="hello">{{roleLabel}} · 欢迎回来，{{uName}}</view>
+      <view wx:else class="orgchip static">
+        <text class="orgchip-n">{{navTitle}}</text>
+      </view>
+    </view>
+    <view class="biasopts">
+      <view class="biasopt {{bias==='teach'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="teach">教学优先</view>
+      <view class="biasopt {{bias==='mgr'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="mgr">管理优先</view>
     </view>
     <view class="datechip">{{dateStr}}</view>
   </view>
@@ -93,7 +99,7 @@
     <text class="qdot">●</text>
     <text class="qt">{{quotaText}}，建议去云开发控制台扩容套餐</text>
   </view>
-  <view wx:else class="quotaquiet">{{quotaText}}</view>
+  <!-- 日常隐藏 0KB/2GB 用量小字，设置 → 存储空间随时可查；≥75% 才出上面的提醒条 -->
 
   <!-- 公共区：搜索学生（任务块之上） -->
   <view class="herog-wrap">
@@ -112,18 +118,6 @@
       <view wx:if="{{!results.length}}" class="mi" style="padding:20rpx 8rpx">没找到「{{q}}」相关学生</view>
       <view wx:elif="{{moreCount}}" class="mi smore">还有 {{moreCount}} 位匹配学生，请继续输入缩小范围</view>
     </view>
-  </view>
-
-  <!-- 主次偏重：默认按身份自动（负责人管理在前、老师教学在前），可手动覆盖并记住。
-       做成一行浅灰小字，不做成大 tab——不制造「必须先选身份」的感觉 -->
-  <view class="biasrow">
-    <text class="biaslab">主次偏重</text>
-    <view class="biasopts">
-      <view class="biasopt {{bias==='teach'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="teach">教学优先</view>
-      <view class="biasopt {{bias==='mgr'?'on':''}}" hover-class="btn-hover" bindtap="setBias" data-b="mgr">管理优先</view>
-    </view>
-    <text wx:if="{{biasOverride}}" class="biasreset" bindtap="resetBias">恢复默认</text>
-    <text wx:else class="biasauto">按身份自动</text>
   </view>
 
   <!-- 教学任务块（主/配由 bias 决定；两块任务全列、全可点） -->

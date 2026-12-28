@@ -172,6 +172,8 @@ ok('偏重两个组件与机构切换统一到顶行，三者行高一致、圆�
   assert.ok(top.indexOf('class="orgchip') > -1 && top.indexOf('class="biasopts"') > -1);
   assert.ok(!/class="biasrow"/.test(w), '独立偏重行已取消');
   assert.ok(/\.biasopt\.on\s*\{[^}]*background:\s*#fff/.test(s), '选中态只用浅色白底，不用品牌实色大按钮');
+  assert.ok(/\.biasopts\s*\{[^}]*background:\s*var\(--brand-soft\)/.test(s),
+    '偏重分段底色应与机构胶囊同用品牌浅底，不用灰底');
   ['orgchip', 'datechip', 'biasopts'].forEach(c => {
     assert.ok(new RegExp('\\.' + c + '\\s*\\{[^}]*height:\\s*72rpx').test(s), c + ' 应与顶行同高 72rpx');
   });

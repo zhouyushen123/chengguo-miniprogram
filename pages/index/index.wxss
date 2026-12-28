@@ -69,13 +69,14 @@
 /* 主次偏重：与机构胶囊同在顶行，默认按身份自动，再点当前高亮项即恢复默认 */
 .biasopts {
   flex: none; height: 72rpx; box-sizing: border-box; display: inline-flex; align-items: center;
-  gap: 4rpx; background: #F2F3F5; border-radius: 999rpx; padding: 4rpx;
+  gap: 4rpx; background: var(--brand-soft); border: 2rpx solid var(--brand-border);
+  border-radius: 999rpx; padding: 2rpx;
 }
 .biasopt {
   height: 64rpx; line-height: 64rpx; padding: 0 16rpx; border-radius: 999rpx;
-  font-size: 22rpx; color: var(--muted);
+  font-size: 22rpx; color: var(--brand);
 }
-.biasopt.on { background: #fff; color: var(--text); font-weight: 700; box-shadow: 0 2rpx 8rpx var(--shadow); }
+.biasopt.on { background: #fff; color: var(--brand); font-weight: 700; box-shadow: 0 2rpx 8rpx var(--brand-shadow); }
 /* 切换弹层 */
 .mask {
   position: fixed; left: 0; top: 0; right: 0; bottom: 0;

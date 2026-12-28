@@ -148,6 +148,12 @@ Page({
     }));
 
     const label = { parent: '家长端', admin: '管理员端' }[db.auth.role()] || '老师端';
+    // 老师功能权限包：发卡/成员编辑时关掉的包，首页对应入口一起隐藏（负责人/管理员不受影响）
+    const actor = db.auth.actor() || {};
+    const pk = actor.role === 'teacher' && Array.isArray(actor.perms) ? actor.perms : null;
+    const canPack = k => !pk || pk.indexOf(k) > -1;
+    const canPackMap = {};
+    require('../../utils/db/permissions').PACK_IDS.forEach(k => { canPackMap[k] = canPack(k); });
     // 空库 = 还没有学生（班级是空的壳子不算数）。此时首页不摆"开始录入"和三块 0（那看着像坏了），
     // 改摆开通卡；并且第一次进入时直接把人送进向导，只自动跳一次（跳过一次后由卡片接手）
     const empty = !stu.length && !recs.length;
@@ -159,7 +165,7 @@ Page({
       dateStr,
       clsCount: vis.length, stuCount: stu.length,
       pending: stu.filter(notToday).length,
-      myClasses, recent, empty,
+      myClasses, recent, empty, canPack: canPackMap,
       // 云存储用量：老师端首页一行小字，≥75% 黄条、≥90% 弹窗（每天最多一次）
       quotaText: quota.text(), quotaLevel: quota.level()
     });

@@ -212,7 +212,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
 
   await ok('sendcard 逻辑集中在 teachercard.js，走 cardCreate role=teacher', async () => {
     const mod = read('utils/teachercard.js');
-    assert.ok(/cardCreate\(0,\s*orgId,\s*'teacher'\)/.test(mod), '生成老师卡走 cardCreate(0, orgId, teacher)');
+    assert.ok(/cardCreate\(0,\s*orgId,\s*'teacher',\s*packIds\)/.test(mod), '生成老师卡走 cardCreate(0, orgId, teacher, packIds)');
     assert.ok(/open-type|share/.test(mod), '提供分享入口');
     assert.ok(/syncNow\(\{ force: true \}\)/.test(mod), '发卡前先强推一轮，避免 NO_MEMBER');
   });
@@ -236,6 +236,62 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => {
     assert.ok(/邀请你担任老师/.test(wxml), '老师卡文案');
     assert.ok(/你是 \{\{cardStu\}\} 的家长吗/.test(wxml), '家长卡文案保留');
     assert.ok(/等负责人分配班级/.test(js), '认领后提示等待分班');
+  });
+
+  console.log('\n【D. 发卡功能权限包】');
+
+  await ok('发卡可锁定功能包，认领写入 members.perms，云端写闸门按包拦截', async () => {
+    seed();
+    const c = await call('cardCreate', { orgId: 'org1', role: 'teacher', perms: ['record', 'lesson'] });
+    assert.strictEqual(c.ok, true);
+    const card = rowsOf('invite_cards').find(x => x._id === c.token);
+    assert.deepStrictEqual(card.perms, ['record', 'lesson']);
+    const info = await call('cardInfo', { token: c.token }, 'oid-new1');
+    assert.deepStrictEqual(info.perms, ['record', 'lesson']);
+    const claimed = await call('cardClaim', { token: c.token, name: '王老师' }, 'oid-new1');
+    assert.strictEqual(claimed.ok, true);
+    assert.deepStrictEqual(claimed.member.perms, ['record', 'lesson']);
+    // 新成员只开了 record/lesson：templates 应被 push 拒绝
+    const m = rowsOf('members').find(x => x.openid === 'oid-new1');
+    m.clsIds = [11]; m.courseIds = [21];
+    const push = await call('push', { orgId: 'org1', docs: [
+      { c: 'records', d: { id: 91, sid: 101, cid: 11, orgId: 'org1', updatedAt: Date.now() } },
+      { c: 'templates', d: { id: 92, name: 'x', orgId: 'org1', updatedAt: Date.now() } }
+    ] }, 'oid-new1');
+    assert.strictEqual(push.ok, true);
+    assert.strictEqual(push.accepted, 1, '只放行已开放的 record，template 应被拒');
+    assert.strictEqual(push.denied, 1);
+  });
+
+  await ok('权限清单前后端同源，默认全勾且只含老师能力', async () => {
+    const p = require(path.join(ROOT, 'utils', 'db', 'permissions'));
+    const cloud = read('cloudfunctions/syncv2/index.js');
+    assert.deepStrictEqual(p.PACK_IDS, ['record', 'lesson', 'template', 'student', 'ledger', 'parentCard']);
+    assert.ok(cloud.indexOf("const TEACHER_PACKS = ['record', 'lesson', 'template', 'student', 'ledger', 'parentCard']") > -1,
+      '云端包清单应与前端一致');
+    const actor = p.actorOf({ role: 'teacher', perms: ['record'] }, []);
+    assert.strictEqual(p.can(actor, 'record.create'), true);
+    assert.strictEqual(p.can(actor, 'lesson.write'), false);
+    assert.strictEqual(p.can(actor, 'template.write'), false);
+    assert.strictEqual(p.can(actor, 'fee.read'), false);
+    const legacy = p.actorOf({ role: 'teacher' }, []);
+    assert.strictEqual(p.can(legacy, 'template.write'), true, '老数据未设 perms 按全权限兼容');
+    const owner = p.actorOf({ role: 'owner', perms: [] }, []);
+    assert.strictEqual(p.can(owner, 'class.write'), true, '负责人不受功能包限制');
+  });
+
+  await ok('发卡弹层默认全勾、成员编辑可改权限、首页按包隐藏入口', () => {
+    const tp = read('utils/teacherperms.js');
+    assert.ok(/open\(page\)/.test(tp) && /rows\(perms\.PACK_IDS\)/.test(tp), '发卡弹层默认全勾');
+    assert.ok(/至少需要|至少保留一项/.test(tp), '不允许全部取消');
+    assert.ok(/teachercard\.create\(page,\s*chosen\)/.test(tp), '确认后把选中包交给发卡');
+    ['pages/mine/mine.wxml', 'pages/orgid/orgid.wxml'].forEach(f => {
+      assert.ok(read(f).indexOf('permSheet') > -1, f + ' 应挂权限勾选弹层');
+    });
+    const mgr = read('pages/mgr/mgr.js');
+    assert.ok(/userPermChips/.test(mgr) && /perms:\s*permSel/.test(mgr), '成员编辑应保存功能权限');
+    const idx = read('pages/index/index.wxml');
+    assert.ok(/canPack\.record/.test(idx) && /canPack\.lesson/.test(idx) && /canPack\.template/.test(idx));
   });
 
   console.log('\nteacher_invite_card: ' + pass + ' passed, ' + fail + ' failed');

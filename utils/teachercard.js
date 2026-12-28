@@ -23,7 +23,7 @@ function expText(ts) {
 // 生成卡片，成功后通过 page.setData({ teacherCard }) 展示分享弹层。
 // 先强推一轮：服务端判权限靠「成员表里有我这条 + openid 对得上」，
 // 刚建好的机构没推上去会白挨一个 NO_MEMBER（与家长卡、邀请码同一条坑）。
-function create(page) {
+function create(page, perms) {
   if (!page || !api.enabled()) {
     wx.showToast({ title: '网络未就绪，请稍后重试', icon: 'none' });
     return;
@@ -32,8 +32,9 @@ function create(page) {
   page.setData({ teacherBusy: true });
   wx.showLoading({ title: '生成卡片', mask: true });
   const orgId = (db.auth.member() || {}).orgId;
+  const packIds = Array.isArray(perms) ? perms : require('./db/permissions').PACK_IDS;
   sync.syncNow({ force: true }).catch(() => {})
-    .then(() => api.cardCreate(0, orgId, 'teacher'))
+    .then(() => api.cardCreate(0, orgId, 'teacher', packIds))
     .then(out => {
       wx.hideLoading();
       page.setData({ teacherBusy: false });
@@ -47,7 +48,8 @@ function create(page) {
       page.setData({ teacherCard: {
         token: out.token,
         orgName: out.orgName || '',
-        exp: expText(out.expiresAt)
+        exp: expText(out.expiresAt),
+        permsText: '已开启 ' + packIds.length + ' 项功能权限'
       } });
     })
     .catch(() => {

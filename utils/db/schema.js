@@ -1,12 +1,8 @@
 // utils/db/schema.js —— 主数据模型：实体定义、字段约束、校验规则
 //
-// 十类实体，各自有唯一 id 与归属机构：
-//   org      机构    { id, name, ownerId, status }          一个机构 = 一家校区/一个独立经营单元
-//   member   成员    { id, orgId, userId, role, clsIds[], courseIds[], studentIds[], status }
-//                                                          「某人在这家机构里是谁、能管哪些数据」
-//   term     学期    { id, name, startDate, endDate, status, builtIn }   开班的时间段（2026春季班/第N期…）
-//   class    班级    { id, name, sort, termId, mode, teacherId }
-//                                                          mode: term=随学期结束归档 / carry=课时包可结转
+// 十类实体，各自有唯一 id 与归属机构（组织域 org/member/term/class，教学域 course/classCourse/student/enrollment/record，内容域 user/template）：
+//   member  「某人在这家机构里是谁、能管哪些数据」；term 名称自由，按起止日期判断在中学期；
+//   class   mode: term=随学期结束归档 / carry=课时包可结转。
 //   course   课程    { id, name, subjectId }                内容单元，不绑定班级（v10）
 //   classCourse 班级课程 { id, clsId, courseId, teacherId, sort }  多对多：哪门课在哪个班开
 //   student  学生    { id, name, clsIds[], parent, wechat, photo, profile{} }
@@ -344,6 +340,8 @@ function normalizeMember(raw, orgId, stamp) {
     phone: str(r.phone).trim(),        // 档案：手机号（选填，老师/家长通用）
     wechat: str(r.wechat).trim(),      // 档案：微信号（选填）
     photo: str(r.photo).trim(),        // 档案：头像照片（选填；头像统一口径见 components/ava）
+    // 老师功能权限包：null = 老数据/未设置（全权限兼容），数组 = 显式白名单
+    perms: Array.isArray(r.perms) ? txtList(r.perms) : null,
     // 云端账号标识（v8）：邀请码加入的成员由云函数写入，本机自建的成员在首次上云时
     // 由「认领」动作补上。它比 userId 可靠——userId 是本机生成的，跨设备毫无意义。
     openid: str(r.openid).trim()

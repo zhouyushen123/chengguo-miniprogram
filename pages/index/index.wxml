@@ -125,26 +125,27 @@
   <!-- 教学任务块（主/配由 bias 决定） -->
   <view wx:if="{{bias==='teach'}}" class="card taskblock main">
     <view class="sechead"><text class="sectitle">教学任务</text></view>
-    <view class="herog">
-      <view class="hgc big" hover-class="btn-hover" bindtap="goRecord">
+    <view wx:if="{{canPack.record || canPack.lesson}}" class="herog">
+      <view wx:if="{{canPack.record}}" class="hgc big" hover-class="btn-hover" bindtap="goRecord">
         <image class="hgc-ico" src="{{icoPlusW}}" mode="aspectFit" />
         <view class="hgc-t">开始录入</view>
         <view class="hgc-s">选学生 · 打分 · 发家长</view>
       </view>
       <view class="hgc-col">
-        <view class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="batch">
+        <view wx:if="{{canPack.record}}" class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="batch">
           <view class="hgc-t sm">全班批量录</view>
           <view class="hgc-s">照片池一键分全班</view>
         </view>
-        <view class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="lessons">
+        <view wx:if="{{canPack.lesson}}" class="hgc a" hover-class="btn-hover" bindtap="goTask" data-t="lessons">
           <view class="hgc-t sm">备课排课次</view>
           <view class="hgc-s">提前准备下一节课</view>
         </view>
       </view>
     </view>
+    <view wx:if="{{!canPack.record && !canPack.lesson}}" class="mi" style="padding:20rpx 4rpx">当前账号未开放录入与备课功能，如需使用请联系负责人</view>
     <view class="taskrows">
-      <view class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>补录本次未录</text><text class="r {{pending?'warn':''}}">{{pending ? '还差 ' + pending + ' 人' : '本次已录齐'}} ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="settle"><text>结清并发布本次课</text><text class="r">进入下一次课 ›</text></view>
+      <view wx:if="{{canPack.record}}" class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>补录本次未录</text><text class="r {{pending?'warn':''}}">{{pending ? '还差 ' + pending + ' 人' : '本次已录齐'}} ›</text></view>
+      <view wx:if="{{canPack.record}}" class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="settle"><text>结清并发布本次课</text><text class="r">进入下一次课 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goFeedback"><text>处理家长反馈</text><text class="r">{{fbUnread ? '待处理 ' + fbUnread + ' 条' : '留言与已读回执'}} ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goRecords"><text>全部记录</text><text class="r">按学生查看 ›</text></view>
       <view wx:if="{{recent.length}}" class="taskrow" hover-class="btn-hover" bindtap="openRec" data-rid="{{recent[0].id}}" data-sid="{{recent[0].sid}}"><text>最近成果</text><text class="r">{{recent[0].name}} · {{recent[0].sd}} ›</text></view>
@@ -153,11 +154,11 @@
   <view wx:else class="card taskblock sub">
     <view class="sechead"><text class="sectitle">教学任务</text></view>
     <view class="compact">
-      <view class="citem" hover-class="btn-hover" bindtap="goRecord">开始录入<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="batch">全班批量录<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
-      <view class="citem {{pending?'hot':''}}" hover-class="btn-hover" bindtap="goRecords">补录本次未录<text class="arr">{{pending || '›'}}</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="settle">结清并发布<text class="arr">›</text></view>
+      <view wx:if="{{canPack.record}}" class="citem" hover-class="btn-hover" bindtap="goRecord">开始录入<text class="arr">›</text></view>
+      <view wx:if="{{canPack.record}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="batch">全班批量录<text class="arr">›</text></view>
+      <view wx:if="{{canPack.lesson}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
+      <view wx:if="{{canPack.record}}" class="citem {{pending?'hot':''}}" hover-class="btn-hover" bindtap="goRecords">补录本次未录<text class="arr">{{pending || '›'}}</text></view>
+      <view wx:if="{{canPack.record}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="settle">结清并发布<text class="arr">›</text></view>
       <view class="citem {{fbUnread?'hot':''}}" hover-class="btn-hover" bindtap="goFeedback">处理家长反馈<text class="arr">{{fbUnread || '›'}}</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goRecords">全部记录<text class="arr">›</text></view>
       <view wx:if="{{recent.length}}" class="citem" hover-class="btn-hover" bindtap="openRec" data-rid="{{recent[0].id}}" data-sid="{{recent[0].sid}}">最近成果<text class="arr">›</text></view>
@@ -199,9 +200,9 @@
     </view>
     <view class="taskrows">
       <view wx:if="{{myClasses.length}}" class="taskrow" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}"><text>我的班级</text><text class="r">{{myClasses[0].name}} · {{clsCount}} 个班 ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>备课排课次</text><text class="r">提前准备下一节课 ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="tpls"><text>改评价模板</text><text class="r">学科维度自定义 ›</text></view>
-      <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="accts"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
+      <view wx:if="{{canPack.lesson}}" class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="lessons"><text>备课排课次</text><text class="r">提前准备下一节课 ›</text></view>
+      <view wx:if="{{canPack.template}}" class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="tpls"><text>改评价模板</text><text class="r">学科维度自定义 ›</text></view>
+      <view wx:if="{{canPack.ledger}}" class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="accts"><text>管课时账</text><text class="r">开账 / 续费 / 流水 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="invite"><text>邀请老师</text><text class="r">发卡加入 ›</text></view>
       <view class="taskrow" hover-class="btn-hover" bindtap="goTask" data-t="setting"><text>机构设置</text><text class="r">资料 / 学期 / 备份 ›</text></view>
     </view>
@@ -214,9 +215,9 @@
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="cls">建班级<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="stu">加学生 / 导入<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTab" data-k="crs">开课程<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="tpls">改评价模板<text class="arr">›</text></view>
-      <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="accts">管课时账<text class="arr">›</text></view>
+      <view wx:if="{{canPack.lesson}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="lessons">备课排课次<text class="arr">›</text></view>
+      <view wx:if="{{canPack.template}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="tpls">改评价模板<text class="arr">›</text></view>
+      <view wx:if="{{canPack.ledger}}" class="citem" hover-class="btn-hover" bindtap="goTask" data-t="accts">管课时账<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="invite">邀请老师<text class="arr">›</text></view>
       <view wx:if="{{myClasses.length}}" class="citem" hover-class="btn-hover" bindtap="goCls" data-id="{{myClasses[0].id}}">我的班级<text class="arr">›</text></view>
       <view class="citem" hover-class="btn-hover" bindtap="goTask" data-t="setting">机构设置<text class="arr">›</text></view>

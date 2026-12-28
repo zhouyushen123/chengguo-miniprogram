@@ -10,6 +10,7 @@ const theme = require('../../utils/theme');
 const apply = require('../../utils/apply');
 const invitesheet = require('../../utils/invitesheet');
 const teachercard = require('../../utils/teachercard');
+const teacherperms = require('../../utils/teacherperms');
 
 Page({
   data: {
@@ -19,10 +20,11 @@ Page({
     parentN: 0, teacherN: 0,
     orgs: [], curOrg: '', switching: false,
     entries: [],
-    teacherCard: null, teacherBusy: false
+    teacherCard: null, teacherBusy: false, permSheet: null
   },
   onLoad(q) {
-    // 首页「邀请老师 · 发卡加入」直达发老师卡，不落在机构与身份页让人再找入口
+    teacherperms.bind(this);
+    // 首页「邀请老师 · 发卡加入」直达发老师卡（先配功能权限）
     if (q && q.card === 'teacher') invitesheet.openRole('teacher', this);
   },
   onShow() { theme.apply(this); this.refresh(); this.loadOrgs(); },

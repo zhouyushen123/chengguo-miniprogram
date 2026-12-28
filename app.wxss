@@ -286,3 +286,24 @@ page {
   color: #fff; background: linear-gradient(135deg, var(--brand-a), var(--brand-b));
 }
 .tcshare::after { border: none; }
+
+/* 发老师卡前的功能权限勾选弹层（我的 / 机构与身份页共用） */
+.pmmask { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; }
+.pmsheet { width: 100%; box-sizing: border-box; background: var(--card); border-radius: 32rpx 32rpx 0 0;
+  padding: 32rpx 28rpx calc(28rpx + env(safe-area-inset-bottom)); max-height: 86vh; display: flex; flex-direction: column; }
+.pmhead { font-size: 32rpx; font-weight: 800; color: var(--text); }
+.pmdesc { margin-top: 8rpx; font-size: 23rpx; color: var(--muted); line-height: 1.5; }
+.pmlist { margin-top: 20rpx; max-height: 48vh; }
+.pmrow { display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  padding: 18rpx 20rpx; margin-bottom: 10rpx; background: var(--bg); border: 2rpx solid var(--line);
+  border-radius: 32rpx; }
+.pmrow.on { background: var(--brand-soft); border-color: var(--brand-border); }
+.pmn { font-size: 26rpx; font-weight: 700; color: var(--text); }
+.pmrow.on .pmn { color: var(--brand); }
+.pmd { margin-top: 4rpx; font-size: 21rpx; color: var(--muted); }
+.pmchk { flex: none; width: 40rpx; height: 40rpx; line-height: 36rpx; text-align: center;
+  border-radius: 999rpx; border: 2rpx solid var(--line-2); color: #fff; font-size: 24rpx; font-weight: 700; }
+.pmrow.on .pmchk { background: var(--brand); border-color: var(--brand); }
+.pmerr { margin-top: 10rpx; font-size: 23rpx; color: var(--danger); }
+.pmbtns { display: flex; gap: 16rpx; margin-top: 18rpx; }
+.pmbtns .btn { flex: 1; margin: 0; }

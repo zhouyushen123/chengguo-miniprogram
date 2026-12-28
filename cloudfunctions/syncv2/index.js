@@ -42,6 +42,15 @@ const FAMILY_MAX = 5;
 // 老师邀请卡：可反复使用的一张卡，谁点开都能以 teacher 身份加入（进来后再分班）。
 // 与家长卡（绑孩子、家人可复用）分开，不复用 CARD_DAYS 的 7 天口径。
 const TEACHER_CARD_DAYS = 30;
+// 老师功能权限包：与 utils/db/permissions.js 的 PACK_IDS 同源（云函数独立部署，不能 require 仓库外文件）。
+// 发卡时默认全选，负责人取消后写入卡与 members.perms；null = 老数据全权限兼容。
+const TEACHER_PACKS = ['record', 'lesson', 'template', 'student', 'ledger', 'parentCard'];
+const COLL_PACK = {
+  records: 'record', lessons: 'lesson', templates: 'template',
+  students: 'student', enrollments: 'student', ledger: 'ledger'
+};
+const normPacks = v => Array.isArray(v) ? v.filter(k => TEACHER_PACKS.indexOf(k) > -1) : null;
+const packsOf = m => Array.isArray(m && m.perms) ? m.perms : TEACHER_PACKS;
 
 // 首次调用时集合还不存在（云数据库不会自动建表）→ 一个一个建，已存在就忽略。
 // 这样用户不用在控制台手工点十次，部署完直接用。
@@ -381,7 +390,7 @@ async function setStudentsPid(orgId, ids, pid) {
 
 // 建立/更新绑定与成员关系：inviteJoin 与 cardClaim 共用，避免两份实现漂移。
 // status 是给「老师审核」留的口子：阶段 1 一律 active，老入口也永远是 active。
-async function finishJoin(orgId, role, openid, name, kids, status) {
+async function finishJoin(orgId, role, openid, name, kids, status, perms) {
   const had = await userOf(openid);
   const now = Date.now();
   if (!had) {
@@ -402,6 +411,7 @@ async function finishJoin(orgId, role, openid, name, kids, status) {
       studentIds: kids.length ? kids : (exist.studentIds || []),
       status: status || 'active', updatedAt: now, srvAt: now
     });
+    if (role === 'teacher' && perms !== undefined) doc.perms = normPacks(perms);
     delete doc._id;
     await db.collection('members').doc(exist._id).update({ data: doc });
   } else {
@@ -411,6 +421,7 @@ async function finishJoin(orgId, role, openid, name, kids, status) {
       role, name,
       clsIds: [], courseIds: [], studentIds: kids,
       status: status || 'active', phone: '', wechat: '', photo: '',
+      perms: role === 'teacher' ? normPacks(perms) : null,
       createdAt: now, updatedAt: now, srvAt: now
     };
     await db.collection('members').add({ data: doc });
@@ -526,7 +537,8 @@ exports.main = async (event) => {
     // 老师卡可反复用：不写 status/usedBy，谁点开都是一张新邀请，不走下面的「已用过」拦截。
     // 卡面只回机构名和 role，不回任何业务数据；role 让认领页知道该显示哪种文案。
     if (d.role === 'teacher') {
-      return { ok: true, role: 'teacher', orgName: String(d.orgName || '该机构'), expiresAt: Number(d.expiresAt) || 0 };
+      return { ok: true, role: 'teacher', orgName: String(d.orgName || '该机构'),
+        expiresAt: Number(d.expiresAt) || 0, perms: normPacks(d.perms) };
     }
     // 直达卡场景：本人领过的卡再点开（如从聊天记录里重进）不该报「已被确认过」——
     // 绑定关系还在，直接放行去成果页。只认 usedBy 是本人才放行，别人的已用卡仍是 USED。
@@ -566,7 +578,7 @@ exports.main = async (event) => {
     // finishJoin 内部对已有成员就地更新，且 owner/admin 角色保持不变——负责人点自己的卡不会降级。
     // clsIds 留空：进来后由负责人分配班级，与邀请码加入的老师口径一致。
     if (d.role === 'teacher') {
-      const out = await finishJoin(d.orgId, 'teacher', OPENID, name, [], 'active');
+      const out = await finishJoin(d.orgId, 'teacher', OPENID, name, [], 'active', d.perms);
       if (!out.ok) return out;
       return Object.assign({}, out, { role: 'teacher', reusable: true });
     }
@@ -710,7 +722,7 @@ exports.main = async (event) => {
         // 与家长卡同集合，靠 role 区分；可反复用，故认领不写 usedBy/status。
         // set 的 data 里绝不能带 _id（云端 -501007）。
         await db.collection(CARDS).doc(t).set({ data: {
-          orgId, role: 'teacher', orgName,
+          orgId, role: 'teacher', orgName, perms: normPacks(event.perms),
           expiresAt, status: 'unused',
           by: OPENID, createdAt: now
         } });
@@ -724,6 +736,10 @@ exports.main = async (event) => {
     if (!sid) return { ok: false, code: 'NO_STU', msg: '请先选择学生' };
     if (!isManager && me.role !== 'teacher') {
       return { ok: false, code: 'FORBIDDEN', msg: '没有发卡权限' };
+    }
+    // 老师发家长卡也受功能包约束（发卡人自己没这项权限就不能发）
+    if (!isManager && packsOf(me).indexOf('parentCard') < 0) {
+      return { ok: false, code: 'FORBIDDEN', msg: '这项功能未对这位老师开放' };
     }
     // 学生必须已同步上云；刚建好还没推上去时给一句能照做的提示，而不是"不存在"
     const sr = await db.collection('students').where({ orgId, id: sid }).limit(5).get().catch(() => ({ data: [] }));
@@ -853,9 +869,11 @@ exports.main = async (event) => {
       // 【写权限白名单】机构配置只有管理角色能写；教学内容老师也要在班级范围内。
       // 家长（及身份无效者）从这里就被挡住，不再等到 members 分支。
       if (COLL_MGR_ONLY.indexOf(c) > -1 && !isMgr) { denied++; continue; }
-      if (c === 'templates' && !isMgr && (!mine || mine.role !== 'teacher')) { denied++; continue; }
+      if (c === 'templates' && !isMgr && (!mine || mine.role !== 'teacher' || packsOf(mine).indexOf('template') < 0)) { denied++; continue; }
       if (COLL_TEACHER.indexOf(c) > -1 && !isMgr) {
         if (!mine || mine.role !== 'teacher') { denied++; continue; }
+        const pk = COLL_PACK[c];
+        if (pk && packsOf(mine).indexOf(pk) < 0) { denied++; continue; }
         if (!(await inTeacherScope(c, d, mine))) { denied++; continue; }
       }
       // 成员表是权限的源头，必须服务端把关：客户端推送来的角色/范围一律不可信。
@@ -866,7 +884,8 @@ exports.main = async (event) => {
         if (mine) {
           d = Object.assign({}, d, {
             role: mine.role, status: mine.status,
-            clsIds: mine.clsIds || [], courseIds: mine.courseIds || [], studentIds: mine.studentIds || []
+            clsIds: mine.clsIds || [], courseIds: mine.courseIds || [], studentIds: mine.studentIds || [],
+            perms: mine.perms === undefined ? null : mine.perms
           });
         } else {
           const any = await db.collection('members').where({ orgId }).limit(1).get().catch(() => ({ data: [null] }));

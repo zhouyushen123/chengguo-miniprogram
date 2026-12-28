@@ -58,6 +58,32 @@ const ACTIONS = {
   'profile.write':  { roles: ['owner', 'admin', 'teacher', 'parent'], scoped: true }
 };
 
+// 老师功能权限包：发卡时默认全部预选，负责人只做减法；也用于「管理→成员」编辑已有老师。
+// 只列老师角色本来就有的能力，不含建班级/开课程/管课时账/机构设置——发卡绝不提权。
+const TEACHER_PACKS = [
+  { k: 'record', n: '录入与发布成果', d: '开始录入 · 批量录 · 补录 · 结清发布' },
+  { k: 'lesson', n: '备课排课次', d: '建课次 · 补课题 · 确认' },
+  { k: 'template', n: '评价模板', d: '增删改评价维度' },
+  { k: 'student', n: '学生与进度', d: '加学生 · 个人进度开关' },
+  { k: 'ledger', n: '查看课时账', d: '只看余课与流水，不含调账收费' },
+  { k: 'parentCard', n: '发家长卡', d: '给本班学生家长发卡' }
+];
+const PACK_IDS = TEACHER_PACKS.map(p => p.k);
+const PACK_ACTIONS = {
+  record: ['record.create', 'record.update', 'record.delete', 'record.send'],
+  lesson: ['lesson.write', 'lesson.confirm'],
+  template: ['template.write'],
+  student: ['student.write', 'enroll.mode'],
+  ledger: ['fee.read']
+};
+const ACTION_PACK = {};
+Object.keys(PACK_ACTIONS).forEach(pk => PACK_ACTIONS[pk].forEach(a => { ACTION_PACK[a] = pk; }));
+// null = 老数据/未设置（按老师全权限兼容）；数组 = 显式白名单（含空数组 = 全关）
+function normPacks(v) {
+  if (!Array.isArray(v)) return null;
+  return v.filter(k => PACK_IDS.indexOf(k) > -1);
+}
+
 const numList = v => (Array.isArray(v) ? v.map(Number).filter(n => isFinite(n)) : []);
 const has = (list, x) => list.indexOf(Number(x)) > -1;
 
@@ -82,6 +108,7 @@ function actorOf(member, students) {
     clsIds: numList(m.clsIds),        // 直接负责的班级（老师）
     courseIds: numList(m.courseIds),
     studentIds: numList(m.studentIds),// 绑定的孩子（家长）
+    perms: normPacks(m.perms),        // 老师功能权限包（null = 老数据全权限）
     visClsIds: [],
     visStuIds: []
   };
@@ -167,6 +194,11 @@ function can(actor, action, target) {
   const rule = ACTIONS[action];
   if (!rule) return false;                                  // 未登记的动作一律拒绝
   if (rule.roles.indexOf(actor.role) < 0) return false;
+  // 老师按功能包再收一道：发卡/成员编辑时取消的包，对应动作与入口一起关掉
+  if (actor.role === 'teacher' && Array.isArray(actor.perms)) {
+    const pk = ACTION_PACK[action];
+    if (pk && actor.perms.indexOf(pk) < 0) return false;
+  }
 
   const t = target || {};
 
@@ -214,6 +246,10 @@ function denyReason(actor, action) {
     return '无权操作';
   }
   if (rule.own && !actor.all) return '只能修改自己录入的记录';
+  if (actor.role === 'teacher' && Array.isArray(actor.perms)) {
+    const pk = ACTION_PACK[action];
+    if (pk && actor.perms.indexOf(pk) < 0) return '这项功能未对这位老师开放';
+  }
   return '该数据不在你的管理范围内';
 }
 
@@ -234,6 +270,6 @@ function abilities(actor) {
 }
 
 module.exports = {
-  ROLES, ROLE_LABEL, FULL, ACTIONS,
+  ROLES, ROLE_LABEL, FULL, ACTIONS, TEACHER_PACKS, PACK_IDS, PACK_ACTIONS, ACTION_PACK, normPacks,
   actorOf, can, canSeeClass, canSeeStudent, canSeeRecord, canSeeEnrollment, canSeeFee, canSeeLedger, denyReason, abilities
 };

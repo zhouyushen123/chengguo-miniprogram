@@ -2,6 +2,7 @@ const db = require('../../utils/db');
 const theme = require('../../utils/theme');
 const invitesheet = require('../../utils/invitesheet');
 const teachercard = require('../../utils/teachercard');
+const teacherperms = require('../../utils/teacherperms');
 const fbu = require('../../utils/fbunread');
 
 // 「我的」首屏只回答三件事：我是谁（身份卡）、现在有多少东西（三个数字）、
@@ -21,8 +22,10 @@ Page({
     kids: [],
     fbUnread: 0,
     // 老师邀请卡（分享弹层）
-    teacherCard: null, teacherBusy: false
+    teacherCard: null, teacherBusy: false,
+    permSheet: null
   },
+  onLoad() { teacherperms.bind(this); },
   onShow() { theme.apply(this); this.refresh(); this.loadFb(); },
   refresh() {
     const s = db.settings();

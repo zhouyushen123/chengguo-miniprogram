@@ -35,6 +35,25 @@
 
 <view class="tip">切换机构只换「当前在用哪一家」，两家的数据各自独立存在，不会混在一起；切回来还是原来的样子。</view>
 
+<!-- 发老师卡前：功能权限勾选（默认全勾，负责人只做减法） -->
+<view wx:if="{{permSheet && permSheet.on}}" class="pmmask" bindtap="closePermSheet">
+  <view class="pmsheet" catchtap="noop">
+    <view class="pmhead">给老师开哪些功能</view>
+    <view class="pmdesc">已按老师全权限预选，取消不需要的；之后可在「管理 → 成员 → 修改」里调整。</view>
+    <scroll-view scroll-y class="pmlist">
+      <view wx:for="{{permSheet.rows}}" wx:key="k" class="pmrow {{item.on?'on':''}}" bindtap="togglePerm" data-k="{{item.k}}">
+        <view class="pmtxt"><view class="pmn">{{item.n}}</view><view class="pmd">{{item.d}}</view></view>
+        <view class="pmchk">{{item.on?'✓':''}}</view>
+      </view>
+    </scroll-view>
+    <view wx:if="{{permSheet.err}}" class="pmerr">{{permSheet.err}}</view>
+    <view class="pmbtns">
+      <view class="btn ghost" hover-class="btn-hover" bindtap="closePermSheet">取消</view>
+      <view class="btn" hover-class="btn-hover" bindtap="confirmPerms">生成邀请卡</view>
+    </view>
+  </view>
+</view>
+
 <!-- 老师邀请卡：生成后可转发的小程序卡片，点开直接进确认页 -->
 <view wx:if="{{teacherCard}}" class="tcmask" bindtap="closeTeacherCard">
   <view class="tcsheet" catchtap="noop">
@@ -42,7 +61,7 @@
     <view class="invcard" style="margin-top:24rpx">
       <view class="invmeta">老师点开看到的是这张卡</view>
       <view class="invname">加入 {{teacherCard.orgName}}</view>
-      <view class="invmeta">填姓名即可加入，之后由负责人分配班级</view>
+      <view class="invmeta">{{teacherCard.permsText || '已开启全部功能权限'}} · 填姓名后由负责人分配班级</view>
     </view>
     <view class="mi" style="margin-top:20rpx;text-align:center">这张卡 30 天内有效，可反复发给多位老师。</view>
     <button class="tcshare" open-type="share">发给老师</button>

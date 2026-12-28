@@ -30,7 +30,7 @@
 | `templates` | 评价模板 | 本机 + 云端 | 内容域 | int 自增 | ✅ | 客户端（负责人/管理员） | 随机构存在 |
 | `users` | 微信绑定（云端） | **仅云端** | — | 自动 | — | 云函数 `syncv2`（hello / finishJoin） | 随账号存在 |
 | `invites` | 机构码（邀请码） | **仅云端** | — | string（6 位码，作 _id） | — | 云函数 `syncv2`（inviteGet / parentCode） | 30 天过期；作废即 `closed=true` |
-| `invite_cards` | 家长邀请卡（一人一张） | **仅云端** | — | string（12 位 token，作 _id） | — | 云函数 `syncv2`（cardCreate / cardClaim / cardRevoke） | 7 天过期；作废保留记录 |
+| `invite_cards` | 邀请卡（家长一人一张 / 老师可复用） | **仅云端** | — | string（12 位 token，作 _id） | — | 云函数 `syncv2`（cardCreate / cardClaim / cardRevoke） | 7 天过期；作废保留记录 |
 | `history` | 版本历史 | **仅云端** | — | 自动 | — | 云函数 `syncv2`（push 前留旧值） | 每个资产保留最近 10 份 |
 | `openid_map` | 订阅授权额度 | **仅云端** | — | 自动 | — | 云函数 `family`（bind / familyNotify） | 长期；授权用完 `grants=0` |
 | `record_views` | 家长已读回执 | **仅云端** | — | string（`orgId:rid:openid`） | — | 云函数 `family`（fbView） | 长期 |
@@ -81,6 +81,7 @@
 | `phone` | string | 手机号（选填） |
 | `wechat` | string | 微信号（选填） |
 | `photo` | string | 头像 |
+| `perms` | array | 老师功能权限包（null=老数据全权限，数组=显式开放的包） |
 | `openid` | string | 云端账号标识（认领后写入） |
 | `orgId` | string | 归属机构。orgs 集合里等于 id |
 | `createdAt` | int(ms) | 创建时间 |
@@ -477,7 +478,7 @@
 | `createdAt` | number | 生成时间（毫秒） |
 | `expiresAt` | number | 过期时间（默认 30 天） |
 
-#### `invite_cards` 家长邀请卡（一人一张）
+#### `invite_cards` 邀请卡（家长一人一张 / 老师可复用）
 
 - id：string（12 位 token，作 _id）
 - 写入方：云函数 `syncv2`（cardCreate / cardClaim / cardRevoke）
@@ -492,7 +493,8 @@
 | `clsId` | number | 学生所在班（发卡时取第一个班） |
 | `sid` | number | 学生 id |
 | `code` | string | 机构码（**只在服务端用**，从不下发给家长） |
-| `role` | string | 固定 `parent` |
+| `role` | string | `parent` / `teacher` |
+| `perms` | array | 老师卡锁定的功能权限包（认领时写入 members.perms） |
 | `stuNo` | string | 学号（卡面不回显，仅服务端匹配用） |
 | `orgName` | string | 卡面：机构名 |
 | `clsName` | string | 卡面：班级名 |

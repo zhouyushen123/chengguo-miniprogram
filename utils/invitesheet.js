@@ -6,7 +6,6 @@
 const db = require('./db');
 const api = require('./api');
 const sync = require('./sync');
-const teachercard = require('./teachercard');
 
 const ROLES = ['parent', 'teacher', 'admin'];
 const NAMES = ['家长邀请码', '老师邀请卡', '管理员邀请码'];
@@ -61,7 +60,8 @@ function fetchCode(role) {
 // page 必须有 onShareAppMessage + teacherCard 弹层（mine / orgid 都已接好）。
 function openRole(role, page) {
   if (ROLES.indexOf(role) < 0) return;
-  if (role === 'teacher') { teachercard.create(page); return; }
+  // 老师先配置功能权限（默认全勾，负责人只做减法），确认后再生成卡
+  if (role === 'teacher') { require('./teacherperms').open(page); return; }
   fetchCode(role);
 }
 

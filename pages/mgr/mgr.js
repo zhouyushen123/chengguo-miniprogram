@@ -9,6 +9,7 @@ const tel = require('../../utils/phone');
 const applyStore = require('../../utils/apply');
 const guide = require('../../utils/guide');
 const termPresets = require('../../utils/term-presets');
+const perms = require('../../utils/db/permissions');
 
 // 机构资料选项：与入驻申请页（pages/apply）同一套口径，避免两处填的不一样
 const ORG_TYPES = ['培训机构', '学校', '幼儿园', '个人工作室'];
@@ -55,7 +56,7 @@ Page({
     // G05：绑定孩子不必背学号——可按姓名/家长搜索，或直接点候选名单
     userStuQ: '', userStuCands: [],
     memTab: 'all', memShown: [],   // 人员页签：全部/老师/家长三个分类，默认全部
-    userClsChips: [], userStuChips: [], userCrsChips: [],
+    userClsChips: [], userStuChips: [], userCrsChips: [], userPermChips: [], userPermSel: [],
     roleOpts: ROLE_OPTS,
     // 家长邀请卡：一人一张，弹层里点「发给家长」直接调起微信分享
     cardSheet: null, cardBusy: false
@@ -657,6 +658,10 @@ Page({
   _chips(list, sel) {
     return (list || []).map(c => ({ id: c.id, name: c.name, on: sel.indexOf(c.id) >= 0 }));
   },
+  // 老师功能权限包 chips：perms 为 null（老数据）= 全开，默认全勾
+  _permChips(sel) {
+    return perms.TEACHER_PACKS.map(p => ({ k: p.k, name: p.n, on: sel.indexOf(p.k) >= 0 }));
+  },
   // 家长选孩子的 chips：学生重名多（两个「王五」不在一个班），露出学号才能分清选的是谁
   _stuChips(sel) {
     return db.students.list().map(s => ({
@@ -764,6 +769,7 @@ Page({
   },
   openUserForm(u) {
     const clsSel = (u.clsIds || []).slice(), crsSel = (u.courseIds || []).slice(), stuSel = (u.studentIds || []).slice();
+    const permSel = Array.isArray(u.perms) ? u.perms.slice() : perms.PACK_IDS.slice();
     // G02：标题说清「这是改资料」，别让人以为只能改分配范围
     const title = u.id
       ? '编辑' + (u.role === 'teacher' ? '老师' : u.role === 'parent' ? '家长' : '成员') + '资料'
@@ -772,9 +778,10 @@ Page({
       userFormTitle: title,
       userForm: { id: u.id || null, role: u.role, name: u.name || '', phone: u.phone || '', wechat: u.wechat || '', photo: u.photo || '', char: ((u.name || '').trim())[0] || '' },
       userBindNo: '', userStuQ: '',
-      userClsSel: clsSel, userCrsSel: crsSel, userStuSel: stuSel,
+      userClsSel: clsSel, userCrsSel: crsSel, userStuSel: stuSel, userPermSel: permSel,
       userClsChips: this._chips(db.classes.list(), clsSel),
       userCrsChips: this._chips(db.courses.list(), crsSel),
+      userPermChips: this._permChips(permSel),
       userStuChips: this._stuChips(stuSel)
     });
     this._refreshStuCands();
@@ -875,6 +882,11 @@ Page({
     upd[key.replace('Sel', 'Chips')] = this._chips(this.data[srcKey], sel);
     this.setData(upd);
   },
+  userPermTgl(e) {
+    const k = e.currentTarget.dataset.k, sel = this.data.userPermSel.slice();
+    const i = sel.indexOf(k); i >= 0 ? sel.splice(i, 1) : sel.push(k);
+    this.setData({ userPermSel: sel, userPermChips: this._permChips(sel) });
+  },
   userCancel() { this.setData({ userForm: null }); },
   userSave() {
     const f = this.data.userForm;
@@ -896,7 +908,10 @@ Page({
       const cls = this.data.userClsSel.slice();
       // 老师没有班级 = 什么都看不到。与其建一个空权限账号，不如当场拦住
       if (!cls.length) { wx.showToast({ title: '老师至少要分配一个班级', icon: 'none' }); return; }
-      payload = Object.assign({ name: n, role: 'teacher', clsIds: cls, courseIds: this.data.userCrsSel.slice(), studentIds: [] }, contact);
+      const permSel = this.data.userPermSel.slice();
+      if (!permSel.length) { wx.showToast({ title: '老师至少保留一项功能权限', icon: 'none' }); return; }
+      payload = Object.assign({ name: n, role: 'teacher', clsIds: cls, courseIds: this.data.userCrsSel.slice(),
+        studentIds: [], perms: permSel }, contact);
     }
     const r = f.id
       ? db.members.update(f.id, payload)

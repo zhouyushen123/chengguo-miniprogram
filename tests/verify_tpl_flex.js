@@ -122,7 +122,7 @@ t('面板 wxml 有维度级按钮且受 canEdit 控制，底部有新增维度�
 
 t('云端 templates 写门：老师放行、家长拒绝（与 permissions.js 同口径）', () => {
   const idx = fs.readFileSync(path.join(ROOT, 'cloudfunctions/syncv2/index.js'), 'utf8');
-  assert.ok(idx.indexOf("c === 'templates' && !isMgr && (!mine || mine.role !== 'teacher')") > -1,
+  assert.ok(idx.indexOf("c === 'templates' && !isMgr && (!mine || mine.role !== 'teacher' || packsOf(mine).indexOf('template') < 0)") > -1,
     '云端缺 templates 机构级专用门');
   assert.ok(collsOfMgr(idx).indexOf('templates') < 0, 'templates 不应再锁在管理专用白名单');
 });

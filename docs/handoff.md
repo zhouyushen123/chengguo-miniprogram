@@ -2423,3 +2423,12 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - `node deploy.js 1178`，154 个文件，在 1177 基础上含「备课排课次提至教学主操作区、补录下移为任务行」。
 - 后台设为体验版；人工验收：教学任务主卡区右上角为备课排课次、补录在下方任务行首位并显示还差 N 人。
 - 2026-12-29 追加：首页顶行「教学优先 / 管理优先」分段去掉灰底（#F2F3F5），改与机构切换胶囊同款品牌浅底 var(--brand-soft) + var(--brand-border) 描边，文字统一品牌蓝，选中态白底蓝字 + 品牌轻投影；同步 verify_home_nav.js 守卫。
+
+### 2026-12-29 发老师卡预设功能权限（默认全勾，负责人做减法）
+- 功能包 6 项（只含老师既有能力，不含建班级/开课程/管课时账/机构设置）：录入与发布成果 record、备课排课次 lesson、评价模板 template、学生与进度 student、查看课时账 ledger、发家长卡 parentCard。
+- `utils/db/permissions.js` 新增 TEACHER_PACKS / PACK_IDS / PACK_ACTIONS / normPacks；`actorOf` 带 perms（null=老数据全权限兼容），`can()` 对老师按包再收一道，`denyReason` 给对应提示。
+- `syncv2`：卡片 `cardCreate` 带 perms 落库 → `cardInfo` 回 perms → `cardClaim` 经 `finishJoin` 写 `members.perms`；`push` 写白名单按 COLL_PACK + packsOf 拦截，templates 与老师发家长卡同样按包；非管理者改自己 members 时保留 perms。已用 `node tools/cf-ci.js syncv2` 部署 Active。
+- 发卡弹层 `utils/teacherperms.js`（我的 / 机构与身份页共用）：默认全勾，至少留一项，确认后调 `teachercard.create(page, chosen)` → `api.cardCreate(0, orgId, 'teacher', packIds)`；卡面显示「已开启 N 项功能权限」。
+- 「管理 → 成员 → 修改/新增老师」增加同一组功能权限 chips（`userPermChips` / `userPermSel` / `userPermTgl`），已认领老师可改权限，默认全开。
+- 首页按 `canPack` 隐藏被关掉包的对应入口（负责人/管理员不受影响）；`entities.js` / `schema.js` / 数据字典登记 `perms`；补 `pkg-low/accts/accts.json` 四件套；同步 verify_teacher_card / verify_home_nav / verify_server_guard / verify_tpl_flex / verify_manual 守卫，`npm run check` 全绿。
+- 人工验收：首页「邀请老师」→ 权限弹层默认 6 项全勾 → 取消「评价模板」等几项生成卡 → 新微信认领后首页对应入口消失、云端写操作被拒；管理→成员→修改老师可改权限。

@@ -95,8 +95,8 @@ ok('只有管理角色能写的集合，前端对应动作也没放开给老师/
 });
 
 ok('templates 走机构级专用门：老师可写、家长拒绝，前端同口径（2026-12 放宽）', () => {
-  assert.ok(/c === 'templates' && !isMgr && \(!mine \|\| mine\.role !== 'teacher'\)/.test(push),
-    '云端缺 templates 专用门（老师放行/家长拒绝）');
+  assert.ok(/c === 'templates' && !isMgr && \(!mine \|\| mine\.role !== 'teacher' \|\| packsOf\(mine\)\.indexOf\('template'\) < 0\)/.test(push),
+    '云端缺 templates 专用门（老师按功能包放行/家长拒绝）');
   const roles = ACTIONS['template.write'].roles;
   assert.ok(roles.indexOf('teacher') > -1, '前端 template.write 应放开给老师');
   assert.ok(roles.indexOf('parent') < 0, '家长不能写模板');

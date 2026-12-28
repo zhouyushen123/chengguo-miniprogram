@@ -20,6 +20,7 @@ members,成员关系,本机 + 云端,status,string,active / invited / disabled,�
 members,成员关系,本机 + 云端,phone,string,手机号（选填）,是
 members,成员关系,本机 + 云端,wechat,string,微信号（选填）,是
 members,成员关系,本机 + 云端,photo,string,头像,是
+members,成员关系,本机 + 云端,perms,array,老师功能权限包（null=老数据全权限，数组=显式开放的包）,是
 members,成员关系,本机 + 云端,openid,string,云端账号标识（认领后写入）,是
 members,成员关系,本机 + 云端,orgId,string,归属机构。orgs 集合里等于 id,是
 members,成员关系,本机 + 云端,createdAt,int(ms),创建时间,是
@@ -252,26 +253,27 @@ invites,机构码（邀请码）,仅云端,uses,number,已使用次数,否
 invites,机构码（邀请码）,仅云端,by,string,生成者 openid,否
 invites,机构码（邀请码）,仅云端,createdAt,number,生成时间（毫秒）,否
 invites,机构码（邀请码）,仅云端,expiresAt,number,过期时间（默认 30 天）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,_id,string,一次性令牌（小写无歧义字符，12 位）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,orgId,string,机构,否
-invite_cards,家长邀请卡（一人一张）,仅云端,clsId,number,学生所在班（发卡时取第一个班）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,sid,number,学生 id,否
-invite_cards,家长邀请卡（一人一张）,仅云端,code,string,机构码（**只在服务端用**，从不下发给家长）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,role,string,固定 `parent`,否
-invite_cards,家长邀请卡（一人一张）,仅云端,stuNo,string,学号（卡面不回显，仅服务端匹配用）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,orgName,string,卡面：机构名,否
-invite_cards,家长邀请卡（一人一张）,仅云端,clsName,string,卡面：班级名,否
-invite_cards,家长邀请卡（一人一张）,仅云端,stuName,string,卡面：孩子姓名,否
-invite_cards,家长邀请卡（一人一张）,仅云端,status,string,`unused` / `claimed` / `approved` / `revoked`,否
-invite_cards,家长邀请卡（一人一张）,仅云端,expiresAt,number,过期时间（7 天）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,usedAt,number,被点开的时间,否
-invite_cards,家长邀请卡（一人一张）,仅云端,usedBy,string,认领者 openid,否
-invite_cards,家长邀请卡（一人一张）,仅云端,claimName,string,认领时填的姓名,否
-invite_cards,家长邀请卡（一人一张）,仅云端,claimPhone,string,预留：认领手机号（阶段 2）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,pid,string,归并后的平台身份（同一个孩子跨机构共用）,否
-invite_cards,家长邀请卡（一人一张）,仅云端,approvedAt,number,确认加入完成时间,否
-invite_cards,家长邀请卡（一人一张）,仅云端,by,string,发卡老师 openid,否
-invite_cards,家长邀请卡（一人一张）,仅云端,createdAt,number,创建时间,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,_id,string,一次性令牌（小写无歧义字符，12 位）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,orgId,string,机构,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,clsId,number,学生所在班（发卡时取第一个班）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,sid,number,学生 id,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,code,string,机构码（**只在服务端用**，从不下发给家长）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,role,string,`parent` / `teacher`,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,perms,array,老师卡锁定的功能权限包（认领时写入 members.perms）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,stuNo,string,学号（卡面不回显，仅服务端匹配用）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,orgName,string,卡面：机构名,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,clsName,string,卡面：班级名,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,stuName,string,卡面：孩子姓名,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,status,string,`unused` / `claimed` / `approved` / `revoked`,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,expiresAt,number,过期时间（7 天）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,usedAt,number,被点开的时间,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,usedBy,string,认领者 openid,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,claimName,string,认领时填的姓名,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,claimPhone,string,预留：认领手机号（阶段 2）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,pid,string,归并后的平台身份（同一个孩子跨机构共用）,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,approvedAt,number,确认加入完成时间,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,by,string,发卡老师 openid,否
+invite_cards,邀请卡（家长一人一张 / 老师可复用）,仅云端,createdAt,number,创建时间,否
 history,版本历史,仅云端,orgId,string,机构,否
 history,版本历史,仅云端,c,string,集合名,否
 history,版本历史,仅云端,id,number|string,资产 id,否

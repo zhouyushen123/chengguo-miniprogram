@@ -57,7 +57,7 @@ const CLOUD_TABLES = [
     ]
   },
   {
-    coll: 'invite_cards', label: '家长邀请卡（一人一张）', id: 'string（12 位 token，作 _id）',
+    coll: 'invite_cards', label: '邀请卡（家长一人一张 / 老师可复用）', id: 'string（12 位 token，作 _id）',
     writer: '云函数 `syncv2`（cardCreate / cardClaim / cardRevoke）',
     retention: '7 天过期；作废保留记录',
     indexes: [['orgId+sid', '按学生查卡'], ['status', '清理解析']],
@@ -68,7 +68,8 @@ const CLOUD_TABLES = [
       { k: 'clsId', t: 'number', d: '学生所在班（发卡时取第一个班）' },
       { k: 'sid', t: 'number', d: '学生 id' },
       { k: 'code', t: 'string', d: '机构码（**只在服务端用**，从不下发给家长）' },
-      { k: 'role', t: 'string', d: '固定 `parent`' },
+      { k: 'role', t: 'string', d: '`parent` / `teacher`' },
+      { k: 'perms', t: 'array', d: '老师卡锁定的功能权限包（认领时写入 members.perms）' },
       { k: 'stuNo', t: 'string', d: '学号（卡面不回显，仅服务端匹配用）' },
       { k: 'orgName', t: 'string', d: '卡面：机构名' },
       { k: 'clsName', t: 'string', d: '卡面：班级名' },

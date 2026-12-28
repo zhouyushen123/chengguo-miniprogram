@@ -156,8 +156,8 @@ ok('两块任务始终全列、全可点，主配态都覆盖全部任务', () =
 });
 ok('教学主操作区含备课排课次，补录本次未录归入下方任务行', () => {
   const w = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
-  const teach = w.slice(w.indexOf('bias===\'teach\''), w.indexOf('bias===\'mgr\''));
-  const herog = teach.slice(teach.indexOf('<view class="herog">'), teach.indexOf('<view class="taskrows">'));
+  const teach = w.slice(w.indexOf('wx:if="{{bias===\'teach\'}}"'), w.indexOf('wx:if="{{bias===\'mgr\'}}"'));
+  const herog = teach.slice(teach.indexOf('class="herog"'), teach.indexOf('<view class="taskrows">'));
   const rows = teach.slice(teach.indexOf('<view class="taskrows">'), teach.indexOf('</view>\n  <view wx:else class="card taskblock sub"'));
   assert.ok(herog.indexOf('data-t="lessons"') > -1 && herog.indexOf('备课排课次') > -1,
     '备课排课次应在教学主操作区');

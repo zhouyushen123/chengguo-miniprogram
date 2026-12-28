@@ -61,6 +61,7 @@ const ENTITIES = [
       { k: 'phone', t: STR, d: '手机号（选填）' },
       { k: 'wechat', t: STR, d: '微信号（选填）' },
       { k: 'photo', t: STR, d: '头像' },
+      { k: 'perms', t: ARR, d: '老师功能权限包（null=老数据全权限，数组=显式开放的包）' },
       { k: 'openid', t: STR, d: '云端账号标识（认领后写入）' }
     ]
   },

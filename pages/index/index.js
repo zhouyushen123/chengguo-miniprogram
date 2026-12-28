@@ -41,6 +41,8 @@ Page({
     // 多机构：我这个微信能进的机构（>=2 才显示切换器）。
     // 只有一家时整块不出现 —— 大多数老师一辈子只用一家，不该多一个按钮。
     orgs: [], curOrg: '', orgPickShow: false, orgSwitching: false,
+    // 排课次入口：多门课时先选课程（单门直达），避免首页永远落在第一门课
+    coursePickShow: false, pickCourses: [],
     // 待上传：条数 > 0 才出提示条。自动重试在跑，这条只是"给个实话"，
     // 不是让用户来点（点了也只是催一下，不点它也会自己传）。
     pendingN: 0, flushBusy: false, rejectN: 0,
@@ -592,17 +594,32 @@ Page({
   // 任务直达：首页按「做完一件事」列任务，入口全复用现有页面，不新增业务页面
   goTask(e) {
     const t = e.currentTarget.dataset.t;
+    if (t === 'lessons') { this.openLessonPick(); return; }
     const cls = this.data.myClasses[0];
-    const firstCourse = () => { const c = db.courses.list()[0]; return c ? c.id : 0; };
     const url = {
       batch: cls ? '/pkg-low/batch/batch?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
       settle: cls ? '/pages/cls/cls?id=' + cls.id : '/pages/mgr/mgr?tabK=cls',
-      lessons: firstCourse() ? '/pkg-low/lessons/lessons?id=' + firstCourse() : '/pages/mgr/mgr?tabK=crs',
       tpls: '/pkg-low/tpls/tpls',
       invite: '/pages/orgid/orgid',
       setting: '/pages/setting/setting'
     }[t];
     if (url) wx.navigateTo({ url });
+  },
+  // 排课次入口：无课去建课、单门课直达、多门课弹课程选择
+  openLessonPick() {
+    const cs = db.courses.list();
+    if (!cs.length) { wx.navigateTo({ url: '/pages/mgr/mgr?tabK=crs' }); return; }
+    if (cs.length === 1) { wx.navigateTo({ url: '/pkg-low/lessons/lessons?id=' + cs[0].id }); return; }
+    this.setData({
+      coursePickShow: true,
+      pickCourses: cs.map(c => ({ id: c.id, name: c.name }))
+    });
+  },
+  closeLessonPick() { this.setData({ coursePickShow: false }); },
+  pickCourse(e) {
+    const id = Number(e.currentTarget.dataset.id) || 0;
+    this.setData({ coursePickShow: false });
+    if (id) wx.navigateTo({ url: '/pkg-low/lessons/lessons?id=' + id });
   },
   openRec(e) {
     const d = e.currentTarget.dataset;

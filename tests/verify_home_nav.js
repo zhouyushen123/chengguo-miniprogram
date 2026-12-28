@@ -172,4 +172,28 @@ ok('主次偏重只决定排布，不隐藏任何任务（主配态切换不依�
   assert.ok(!/wx\.(get|set|remove)StorageSync/.test(js), '页面不得直接读写存储');
 });
 
+console.log('\n【D. 排课次入口按课程选择】');
+ok('无课程去建课、单门课直达、多门课弹课程列表选哪门进哪门', () => {
+  db.users.switchHome();
+  navs.length = 0;
+  page.openLessonPick();
+  assert.strictEqual(navs[0], '/pages/mgr/mgr?tabK=crs');
+  const c1 = db.courses.create({ name: '静物', clsIds: [cls.id] }).item;
+  navs.length = 0;
+  page.openLessonPick();
+  assert.strictEqual(navs[0], '/pkg-low/lessons/lessons?id=' + c1.id);
+  assert.strictEqual(page.data.coursePickShow, false);
+  db.courses.create({ name: '素描', clsIds: [cls.id] });
+  navs.length = 0;
+  page.openLessonPick();
+  assert.strictEqual(page.data.coursePickShow, true);
+  assert.strictEqual(page.data.pickCourses.length, 2);
+  assert.strictEqual(navs.length, 0, '多门课先选课，不直达第一门');
+  page.pickCourse({ currentTarget: { dataset: { id: c1.id } } });
+  assert.strictEqual(page.data.coursePickShow, false);
+  assert.strictEqual(navs[0], '/pkg-low/lessons/lessons?id=' + c1.id);
+  page.closeLessonPick();
+  assert.strictEqual(page.data.coursePickShow, false);
+});
+
 console.log('\nverify_home_nav: ' + pass + ' passed');

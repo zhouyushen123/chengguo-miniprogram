@@ -2460,3 +2460,4 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 2026-12-30 追加：「添加课程」由页内内联卡片改为与「添加班级」同款底部下抽屉（mask + sheet + sheet-t + row2 取消/添加课程），补 closeCourseForm，字段与开设班级多选逻辑不变；门禁全绿。
 - 2026-12-30 追加：添加课程抽屉进一步精简到与班级抽屉同款排版——去掉三处蓝色竖条分区标题，名称/介绍两个输入框同款外观（placeholder 内嵌说明），开设到仅一行小字 + 胶囊；同步 verify_course 介绍框计数断言，门禁全绿。
 - 2026-12-30 追加：学生筛选行搜索框右侧语音圆钮由 right:12rpx 贴到 right:0，消掉后面那截空白；68rpx 热区与尺寸不变，verify_layout 补贴右断言，门禁全绿。
+- 2026-12-30 追加：首页搜索框语音圆钮同样贴右（.hgc.searchcell .smic:last-child margin-right:-28rpx，抵消 24rpx 内边距），有清除钮时不贴让位；verify_layout 补断言，门禁全绿。

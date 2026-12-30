@@ -157,6 +157,8 @@
 }
 .scico { width: 32rpx; height: 32rpx; flex: none; }
 .scinput { flex: 1; min-width: 0; font-size: 26rpx; }
+/* 语音钮贴到搜索框右边缘，消掉右侧空白；输入内容出现清除钮时不贴，给清除钮让位 */
+.hgc.searchcell .smic:last-child { margin-right: -28rpx; }
 .ph { color: var(--faint); }
 .sclear {
   flex: none; width: 34rpx; height: 34rpx; padding: 5rpx;

@@ -134,6 +134,9 @@ ok('麦克风保持全站 68rpx 热区，输入框长到与它等高、不再顶
   assert.ok(mt && +mt[1] === total / 2, 'top:50% 时 margin-top 要是圆钮半高才居中');
   assert.ok(!/\.sfsearch \.vmic\s*\{/.test(WXSS), '筛选行不许另写一套尺寸覆盖麦克风');
   assert.ok(/\.sfrow2 \.vin \.vmic\s*\{[^}]*right:\s*0/.test(WXSS), '筛选行语音钮贴右边缘，不留空白');
+  const home = fs.readFileSync(path.join(ROOT, 'pages/index/index.wxss'), 'utf8');
+  assert.ok(/\.hgc\.searchcell \.smic:last-child\s*\{[^}]*margin-right:\s*-28rpx/.test(home),
+    '首页搜索框语音钮贴右边缘，不留空白');
 });
 
 console.log('\n全部 ' + pass + ' 项布局对齐断言通过');

@@ -198,4 +198,29 @@ ok('豁免项有据可查：邀请码大字框 110rpx、课次下划线数字框
     '课次下划线数字框不纳入两档');
 });
 
+console.log('\n【底部抽屉键盘避让：输入框不被键盘遮挡】');
+ok('管理页所有底部抽屉遮罩随键盘高度收窄到键盘上沿', () => {
+  const masks = WXML.match(/class="mask[^"]*"[^>]*>/g) || [];
+  assert.ok(masks.length >= 7, '管理页应有 7 个底部抽屉');
+  for (const m of masks) {
+    assert.ok(/style="bottom:\{\{sheetKbH\}\}px;"/.test(m), '遮罩要绑定键盘高度：' + m.slice(0, 80));
+  }
+  const js = fs.readFileSync(path.join(ROOT, 'pages/mgr/mgr.js'), 'utf8');
+  assert.ok(/sheetKbH:\s*0/.test(js), 'mgr.js 要有 sheetKbH 初值');
+  assert.ok(/onSheetKb\(e\)\s*\{[^\n]*e\.detail[^\n]*height/.test(js), 'mgr.js 要从键盘高度事件取 height');
+  assert.ok(/\.mask\.kb-on \.sheet\s*\{[^}]*max-height:\s*100%/.test(WXSS),
+    '键盘弹起时抽屉高度不得超过剩余视口');
+});
+ok('抽屉内输入框禁用微信默认推挤，统一走键盘高度事件', () => {
+  const keys = ['{{stuForm.name}}', '{{userForm.name}}', '{{userStuQ}}', '{{newCls}}', '{{newCourse}}', '{{crsDetail.intro}}'];
+  const tags = WXML.match(/<(?:input|textarea)\b[^>]*>/g) || [];
+  for (const k of keys) {
+    const t = tags.find(x => x.includes(k));
+    assert.ok(t, '要能找到输入框 ' + k);
+    assert.ok(/adjust-position="\{\{false\}\}"/.test(t), k + ' 禁用默认推挤，避免双重推挤/滚动残留');
+    assert.ok(/cursor-spacing="40"/.test(t), k + ' 光标与键盘留出间距');
+    assert.ok(/bindkeyboardheightchange="onSheetKb"/.test(t), k + ' 绑定键盘高度');
+  }
+});
+
 console.log('\n全部 ' + pass + ' 项布局对齐断言通过');

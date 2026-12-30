@@ -2477,3 +2477,10 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 全站收敛：mgr（学期行去硬编码、clsexp-input/pkbox/sfrow2 68rpx、crsdesc 补 height:auto 与多行 padding）、record（fmode/sessedit 88rpx、stusearch 68rpx）、student 与 pkg-low/accts（acct-in 92→88、student 删 .pickerbox 覆写）、lessons/terms（.inp 88rpx）、batch（noteinput 68rpx）、records/cls（pkbox 68rpx）、index（searchcell 68rpx）；多行 textarea（crstext/crsdesc/notearea/fbin）统一圆角 20rpx + 边框 2rpx + padding 22rpx 26rpx，高度按内容自适应。
 - 豁免：.codein 邀请码大字框 110rpx、.sess-in 下划线数字框、多行 textarea。
 - verify_layout 增 3 条全站守卫（唯一基准、页面不私设高度、豁免登记），npm run check 全绿。人工验收：添加班级抽屉名称框与学期下拉/＋新建学期齐平；各页下拉与输入框同高；筛选/搜索行胶囊与语音钮等高。
+
+### 2026-12-31 底部抽屉键盘避让（输入框不被键盘盖住）
+- 现象：添加班级抽屉点「班级名称」弹键盘，输入框被键盘压掉大半（截图实证）。
+- 复用学生页课时调整弹层的成熟口径：mgr.js 加 sheetKbH + onSheetKb(e) 取 bindkeyboardheightchange 的 height；管理页 7 个 .mask 统一 style="bottom:{{sheetKbH}}px;" + kb-on 类，键盘弹起时遮罩收窄到键盘上沿、抽屉整体上移；.mask.kb-on .sheet { max-height:100% } 防止抽屉超出剩余视口。
+- 弹层内 13 处 input/textarea 统一 adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb"（禁用微信默认推挤，避免双重推挤与滚动残留）；页内搜索框/机构资料页输入框保持原生推挤不动。
+- 关闭抽屉时 sheetKbH 归零；verify_layout 增 2 条键盘避让守卫，npm run check 全绿。
+- 人工验收：添加班级抽屉点班级名称，键盘弹起后输入框与下方学期行仍完整可见；添加课程/学生/成员抽屉同样验证。

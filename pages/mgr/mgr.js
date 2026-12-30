@@ -48,6 +48,8 @@ Page({
     // 班级页签：卡片展开看本班学生（clsExpand=展开的班级 id，0=全部收起）
     clsExpand: 0, clsStuQ: '', clsStus: [], clsFormOpen: false,
     courseFormOpen: false,   // 课程页签：添加表单默认收起，底部按钮唤起（与班级/学生一致）
+    // 底部抽屉键盘避让：键盘弹起时收窄遮罩到键盘上沿，输入框不被盖住（复用学生页课时调整弹层口径）
+    sheetKbH: 0,
     icoChev: icons.chevron,
     // 学生表单：入学年份选择器（未填 + 近 13 年，倒序）
     enrollYearOpts: [{ y: 0, name: '未填' }], stuEnrollYearIdx: 0,
@@ -240,7 +242,9 @@ Page({
   },
   /* ================= 添加班级：底部固定入口 + 弹层表单 ================= */
   openClsForm() { this.setData({ clsFormOpen: true }); },
-  closeClsForm() { this.setData({ clsFormOpen: false }); },
+  closeClsForm() { this.setData({ clsFormOpen: false, sheetKbH: 0 }); },
+  // 键盘高度变化：收窄底部抽屉遮罩到键盘上沿，输入框始终可见
+  onSheetKb(e) { this.setData({ sheetKbH: Number((e.detail || {}).height) || 0 }); },
   /* ================= 学生筛选 ================= */
   // 统一过滤入口：模糊匹配 姓名/家长/微信号 + 入学年份 + 性别（未知=尚未补录）
   _applyStuFilter(all) {
@@ -553,7 +557,7 @@ Page({
     });
   },
   openCourseForm() { this.setData({ courseFormOpen: true }); },
-  closeCourseForm() { this.setData({ courseFormOpen: false }); },
+  closeCourseForm() { this.setData({ courseFormOpen: false, sheetKbH: 0 }); },
   // 课次管理：独立分包页（低频管理入口），传课程 id
   goLessons(e) {
     const id = +e.currentTarget.dataset.id;
@@ -567,7 +571,7 @@ Page({
     this.setData({ crsDetail: { id, name: c.name, intro: c.intro || '' } });
   },
   onCrsIntro(e) { this.setData({ 'crsDetail.intro': e.detail.value }); },
-  closeCrsDetail() { this.setData({ crsDetail: null }); },
+  closeCrsDetail() { this.setData({ crsDetail: null, sheetKbH: 0 }); },
   saveCrsDetail() {
     const d = this.data.crsDetail;
     if (!d) return;
@@ -704,7 +708,7 @@ Page({
     const i = sel.indexOf(id); i >= 0 ? sel.splice(i, 1) : sel.push(id);
     this.setData({ stuClsSel: sel, stuClsChips: this._chips(db.classes.list(), sel) });
   },
-  stuCancel() { this.setData({ stuForm: null }); },
+  stuCancel() { this.setData({ stuForm: null, sheetKbH: 0 }); },
   stuSave() {
     const f = this.data.stuForm, sel = this.data.stuClsSel;
     const n = (f.name || '').trim();
@@ -888,7 +892,7 @@ Page({
     const i = sel.indexOf(k); i >= 0 ? sel.splice(i, 1) : sel.push(k);
     this.setData({ userPermSel: sel, userPermChips: this._permChips(sel) });
   },
-  userCancel() { this.setData({ userForm: null }); },
+  userCancel() { this.setData({ userForm: null, sheetKbH: 0 }); },
   userSave() {
     const f = this.data.userForm;
     const n = (f.name || '').trim();

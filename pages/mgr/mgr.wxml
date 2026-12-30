@@ -210,7 +210,7 @@
 </view>
 
 <!-- ============ 学生表单弹层 ============ -->
-<view wx:if="{{stuForm}}" class="mask" bindtap="stuCancel">
+<view wx:if="{{stuForm}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="stuCancel">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">{{stuForm.id?'编辑学生':'添加学生'}}</view>
     <view class="avrow" bindtap="onStuPhoto">
@@ -222,7 +222,7 @@
       <text class="mi">{{stuForm.photo?'点击更换照片':'上传学生照片（选填）'}}</text>
     </view>
     <view class="vin">
-      <input class="input vin-in" placeholder="学生姓名" value="{{stuForm.name}}" bindinput="onStuName" />
+      <input class="input vin-in" placeholder="学生姓名" value="{{stuForm.name}}" bindinput="onStuName" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='stuForm.name'?'rec':''}}" src="{{micKey==='stuForm.name'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="stuForm.name" />
     </view>
     <!-- 学号由系统分配：新建时保存后生成，编辑时只读展示（家长凭它绑定孩子） -->
@@ -249,13 +249,13 @@
     <!-- F-04：手机号是格式化字段，不配麦克风（念中文得不到合法号码）。
          输入中绑裸数字、失焦才分段成 3-4-4，口径同向导/机构页，见 utils/phone.js -->
     <input class="input" type="number" placeholder="家长手机号（选填，11 位）" placeholder-class="ph"
-      value="{{stuForm.parentPhone}}" bindinput="onStuPhone" bindblur="onStuPhoneBlur" />
+      value="{{stuForm.parentPhone}}" bindinput="onStuPhone" bindblur="onStuPhoneBlur" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
     <view class="vin">
-      <input class="input vin-in" placeholder="家长称呼（如：张珊珊/妈妈）" value="{{stuForm.parent}}" bindinput="onStuParent" />
+      <input class="input vin-in" placeholder="家长称呼（如：张珊珊/妈妈）" value="{{stuForm.parent}}" bindinput="onStuParent" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='stuForm.parent'?'rec':''}}" src="{{micKey==='stuForm.parent'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="stuForm.parent" />
     </view>
     <view class="vin">
-      <input class="input vin-in" placeholder="家长微信号（方便沟通）" value="{{stuForm.wechat}}" bindinput="onStuWechat" />
+      <input class="input vin-in" placeholder="家长微信号（方便沟通）" value="{{stuForm.wechat}}" bindinput="onStuWechat" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='stuForm.wechat'?'rec':''}}" src="{{micKey==='stuForm.wechat'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="stuForm.wechat" />
     </view>
     <view class="row2">
@@ -266,7 +266,7 @@
 </view>
 
 <!-- ============ 成员表单弹层 ============ -->
-<view wx:if="{{userForm}}" class="mask" bindtap="userCancel">
+<view wx:if="{{userForm}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="userCancel">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">{{userFormTitle}}</view>
     <!-- 头像：点块上传照片；或一键同步微信头像（头像填写能力） -->
@@ -282,14 +282,14 @@
       </view>
     </view>
     <view class="vin">
-      <input class="input vin-in" placeholder="姓名" value="{{userForm.name}}" bindinput="onUserName" />
+      <input class="input vin-in" placeholder="姓名" value="{{userForm.name}}" bindinput="onUserName" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='userForm.name'?'rec':''}}" src="{{micKey==='userForm.name'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="userForm.name" />
     </view>
     <view class="vin">
-      <input class="input vin-in" type="number" placeholder="手机号（选填，可拨号）" value="{{userForm.phone}}" bindinput="onUserPhone" bindblur="onUserPhoneBlur" />
+      <input class="input vin-in" type="number" placeholder="手机号（选填，可拨号）" value="{{userForm.phone}}" bindinput="onUserPhone" bindblur="onUserPhoneBlur" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
     </view>
     <view class="vin">
-      <input class="input vin-in" placeholder="微信号（选填，可复制）" value="{{userForm.wechat}}" bindinput="onUserWechat" />
+      <input class="input vin-in" placeholder="微信号（选填，可复制）" value="{{userForm.wechat}}" bindinput="onUserWechat" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='userForm.wechat'?'rec':''}}" src="{{micKey==='userForm.wechat'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="userForm.wechat" />
     </view>
 
@@ -320,7 +320,7 @@
            也可搜姓名 / 学号 / 家长；按学号输入只留作快捷方式 -->
       <view class="label">关联孩子（不用记学号，点名字即可）</view>
       <view class="vin">
-        <input class="input vin-in" placeholder="搜姓名 / 学号 / 家长" value="{{userStuQ}}" bindinput="onUserStuQ" />
+        <input class="input vin-in" placeholder="搜姓名 / 学号 / 家长" value="{{userStuQ}}" bindinput="onUserStuQ" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
         <image class="vmic {{micKey==='userStuQ'?'rec':''}}" src="{{micKey==='userStuQ'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="userStuQ" />
       </view>
       <view class="stucands">
@@ -332,7 +332,7 @@
       </view>
       <view class="label">按学号快捷绑定（可留空）</view>
       <view class="bindrow">
-        <input class="input bindin" type="number" placeholder="输入学生学号，如 1001" value="{{userBindNo}}" bindinput="onBindNo" confirm-type="done" bindconfirm="bindByNo" />
+        <input class="input bindin" type="number" placeholder="输入学生学号，如 1001" value="{{userBindNo}}" bindinput="onBindNo" confirm-type="done" bindconfirm="bindByNo" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
         <view class="btn ghost bindbtn" hover-class="btn-hover" bindtap="bindByNo">添加</view>
       </view>
       <view class="mi" style="margin:-8rpx 0 16rpx">同一个家长号码下的孩子会自动带出，不用一个个选。</view>
@@ -353,11 +353,11 @@
 </view>
 
 <!-- ============ 添加班级弹层 ============ -->
-<view wx:if="{{clsFormOpen}}" class="mask" bindtap="closeClsForm">
+<view wx:if="{{clsFormOpen}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="closeClsForm">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">添加班级</view>
     <view class="vin">
-      <input class="input vin-in" placeholder="班级名称" value="{{newCls}}" bindinput="onNewCls" />
+      <input class="input vin-in" placeholder="班级名称" value="{{newCls}}" bindinput="onNewCls" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='newCls'?'rec':''}}" src="{{micKey==='newCls'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCls" />
     </view>
     <view class="clsfrow termline">
@@ -389,15 +389,15 @@
 </view>
 
 <!-- ============ 添加课程弹层：与「添加班级」同一套下抽屉交互 ============ -->
-<view wx:if="{{courseFormOpen}}" class="mask" bindtap="closeCourseForm">
+<view wx:if="{{courseFormOpen}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="closeCourseForm">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">添加课程</view>
     <view class="vin">
-      <input class="input vin-in" placeholder="课程名称，如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" />
+      <input class="input vin-in" placeholder="课程名称，如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='newCourse'?'rec':''}}" src="{{micKey==='newCourse'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCourse" />
     </view>
     <view class="vin">
-      <textarea class="input vin-in crsdesc" placeholder="课程介绍（选填，可语音）" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height />
+      <textarea class="input vin-in crsdesc" placeholder="课程介绍（选填，可语音）" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='newIntro'?'rec':''}}" src="{{micKey==='newIntro'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newIntro" />
     </view>
     <view class="mi crsbindhint">开设到（可多选，不选 = 先进课程库）</view>
@@ -413,7 +413,7 @@
 </view>
 
 <!-- 一次把课程开设到多个班：列出全部班级，已开设的默认选中，取消勾选 = 从该班撤下 -->
-<view wx:if="{{crsBind}}" class="mask" bindtap="closeCrsBind">
+<view wx:if="{{crsBind}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="closeCrsBind">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">「{{crsBind.name}}」开设到</view>
     <view class="mi" style="text-align:center;margin:6rpx 0 24rpx">一次可勾选多个班；取消勾选 = 从该班撤下（课程与历史记录都保留）</view>
@@ -433,12 +433,12 @@
 </view>
 
 <!-- 课程详情：介绍是课程本体的一部分，改它不动班级开设关系与历史记录 -->
-<view wx:if="{{crsDetail}}" class="mask" bindtap="closeCrsDetail">
+<view wx:if="{{crsDetail}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="closeCrsDetail">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">课程详情 · {{crsDetail.name}}</view>
     <view class="sec"><view class="label">课程介绍</view></view>
     <view class="vin">
-      <textarea class="crstext vin-in" placeholder="这门课学什么、适合谁、怎么上…" placeholder-class="ph" value="{{crsDetail.intro}}" bindinput="onCrsIntro" maxlength="500" auto-height />
+      <textarea class="crstext vin-in" placeholder="这门课学什么、适合谁、怎么上…" placeholder-class="ph" value="{{crsDetail.intro}}" bindinput="onCrsIntro" maxlength="500" auto-height adjust-position="{{false}}" cursor-spacing="40" bindkeyboardheightchange="onSheetKb" />
       <image class="vmic {{micKey==='crsDetail.intro'?'rec':''}}" src="{{micKey==='crsDetail.intro'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="crsDetail.intro" />
     </view>
     <view class="mi" style="margin-top:12rpx">{{crsDetail.intro.length}}/500　以后还能接着加：适合年龄、课时、教材、教学目标、封面</view>
@@ -451,7 +451,7 @@
 </view>
 
 <!-- 家长邀请卡：一张卡绑一个孩子，家人可各自确认（上限 5 位），链接里只有一次性令牌 -->
-<view wx:if="{{cardSheet}}" class="mask" bindtap="closeCard">
+<view wx:if="{{cardSheet}}" class="mask {{sheetKbH>0?'kb-on':''}}" style="bottom:{{sheetKbH}}px;" bindtap="closeCard">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">发给【{{cardSheet.stuName}}】家长</view>
     <view class="mi" style="text-align:center;margin:6rpx 0 24rpx">{{cardSheet.orgName}}<text wx:if="{{cardSheet.clsName}}"> · {{cardSheet.clsName}}</text></view>

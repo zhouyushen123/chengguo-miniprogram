@@ -90,6 +90,8 @@
   padding: 36rpx 32rpx calc(36rpx + env(safe-area-inset-bottom));
   max-height: 94vh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box;
 }
+/* 键盘弹起时遮罩已收窄到键盘上沿，抽屉高度不得超过剩余视口，否则输入框仍会被盖 */
+.mask.kb-on .sheet { max-height: 100%; }
 /* 弹层标题：普通流式标题（与学期管理页一致）。
    此前用 sticky 吸顶 + 负边距，但拉键盘时微信会把弹层滚动区上顶、收起后滚动位置残留，
    第一行输入框会被永久压在吸顶标题下面（截图实证）；普通标题跟随内容滚动，不存在遮挡 */

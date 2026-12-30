@@ -130,7 +130,7 @@ ok('「＋ 开设到…」改成全量班级弹层，一次保存走 setClasses'
 ok('课程卡片有详情入口，两个介绍输入框都接了统一麦克风', () => {
   assert.ok(/openCrsDetail/.test(wxml) && /saveCrsDetail/.test(wxml));
   assert.ok(/crsintro/.test(wxml), '列表要露一行介绍摘要');
-  const areas = (wxml.match(/<textarea[^>]*class="crstext vin-in"[^>]*\/>/g) || []);
+  const areas = (wxml.match(/<textarea[^>]*class="[^"]*vin-in[^"]*"[^>]*\/>/g) || []);
   assert.strictEqual(areas.length, 2, '建课表单 + 详情弹层各一个介绍框');
   // verify_voice.js 全站数量守卫视每个自由输入框都有麦克风，这里再钉死新增的两处
   ['newIntro', 'crsDetail.intro'].forEach(k => {

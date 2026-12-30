@@ -55,6 +55,9 @@
   background: var(--bg); border-radius: 16rpx; padding: 20rpx;
   font-size: 27rpx; color: var(--text-2); line-height: 1.6;
 }
+/* 添加课程抽屉：去掉分区蓝条标题，介绍框与名称框同款输入框外观（与班级抽屉一致） */
+.crsdesc { display: block; width: 100%; min-height: 120rpx; font-size: 28rpx; color: var(--text-2); line-height: 1.6; }
+.crsbindhint { margin: -4rpx 0 16rpx; }
 /* 批量开设弹层的「全选 / 清空 / 已选 N」一行 */
 .sheet-tools { display: flex; align-items: center; gap: 24rpx; margin: 26rpx 0 6rpx; font-size: 24rpx; }
 /* 同名课程提示卡：不是错误（数据能正常用），是要不要在"内容单元"这件事上收一下 */

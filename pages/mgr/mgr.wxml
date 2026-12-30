@@ -392,19 +392,15 @@
 <view wx:if="{{courseFormOpen}}" class="mask" bindtap="closeCourseForm">
   <view class="sheet" catchtap="noop">
     <view class="sheet-t">添加课程</view>
-    <view class="sec"><view class="label">课程名称</view></view>
-    <view class="addrow">
-      <view class="vin" style="flex:1;min-width:0">
-        <input class="input vin-in" style="margin-bottom:0" placeholder="如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" />
-        <image class="vmic {{micKey==='newCourse'?'rec':''}}" src="{{micKey==='newCourse'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCourse" />
-      </view>
-    </view>
-    <view class="sec"><view class="label">课程介绍（选填，可语音）</view></view>
     <view class="vin">
-      <textarea class="crstext vin-in" placeholder="这门课学什么、适合谁、怎么上…" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height />
+      <input class="input vin-in" placeholder="课程名称，如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" />
+      <image class="vmic {{micKey==='newCourse'?'rec':''}}" src="{{micKey==='newCourse'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCourse" />
+    </view>
+    <view class="vin">
+      <textarea class="input vin-in crsdesc" placeholder="课程介绍（选填，可语音）" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height />
       <image class="vmic {{micKey==='newIntro'?'rec':''}}" src="{{micKey==='newIntro'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newIntro" />
     </view>
-    <view class="sec"><view class="label">开设到（可多选，不选 = 先进课程库）</view></view>
+    <view class="mi crsbindhint">开设到（可多选，不选 = 先进课程库）</view>
     <view class="chips">
       <view wx:for="{{courseClsChips}}" wx:key="id" class="chip {{item.on?'on':''}}" hover-class="btn-hover" bindtap="toggleCourseCls" data-id="{{item.id}}">{{item.name}}</view>
       <text wx:if="{{!classes.length}}" class="mi">还没有班级，可以先建课程，之后随时开到班</text>

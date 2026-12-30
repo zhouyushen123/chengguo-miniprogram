@@ -149,6 +149,16 @@
 .clsfrow > picker { flex: 1; min-width: 0; }
 .clsfrow .chip { font-size: 25rpx; }
 .clsfrow .chip.on { background: var(--brand); color: #fff; font-weight: 700; }
+/* 学期行：右侧「＋ 新建学期」与左边学期下拉同高、同底边，不出现矮一截的悬空胶囊 */
+.clsfrow.termline { align-items: stretch; }
+.clsfrow.termline > picker { flex: 1; min-width: 0; }
+.clsfrow.termline .pickerbox,
+.clsfrow.termline .chip.termadd {
+  height: 88rpx; box-sizing: border-box; margin-bottom: 0;
+  border-radius: 20rpx; display: flex; align-items: center; justify-content: center;
+}
+.clsfrow.termline .pickerbox { justify-content: space-between; padding: 0 26rpx; }
+.clsfrow.termline .chip.termadd { flex: none; padding: 0 24rpx; font-size: 25rpx; }
 .hint2 { font-size: 24rpx; color: var(--sub); line-height: 1.7; }
 
 /* ---------- 班级页签：底部固定添加栏 + 卡片展开成员名单 ---------- */

@@ -381,11 +381,11 @@
       <input class="input vin-in" placeholder="班级名称" value="{{newCls}}" bindinput="onNewCls" />
       <image class="vmic {{micKey==='newCls'?'rec':''}}" src="{{micKey==='newCls'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCls" />
     </view>
-    <view class="clsfrow">
+    <view class="clsfrow termline">
       <picker mode="selector" range="{{clsTerms}}" range-key="name" value="{{clsTermIdx}}" bindchange="onClsTerm">
         <view class="pickerbox">学期：{{clsTerms[clsTermIdx].name || '请选择'}} ▾</view>
       </picker>
-      <view wx:if="{{isManager}}" class="chip" hover-class="btn-hover" catchtap="quickAddTerm">＋ 新建学期</view>
+      <view wx:if="{{isManager}}" class="chip termadd" hover-class="btn-hover" catchtap="quickAddTerm">＋ 新建学期</view>
     </view>
     <view class="clsfrow">
       <view class="chip {{clsMode === 'term' ? 'on' : ''}}" bindtap="onClsMode" data-v="term">学期制</view>

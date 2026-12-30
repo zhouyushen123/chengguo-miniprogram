@@ -2467,3 +2467,6 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 - 仍遵循「上传前先确认 62792 监听」：端口未起时 CLI 自动拉起 IDE 秒退（wait IDE port timeout），周老师手动打开微信开发者工具后一次传成；门禁全绿，上传 120.3 KB。剩 mp.weixin.qq.com 后台设为体验版 + 手机人工验收。
 - 2026-12-30 追加：修添加课程抽屉「课程介绍」textarea 右边缘挤出——.crsdesc 缺 box-sizing:border-box 导致 padding 外溢，补上并给抽屉内输入框统一 border-box；抽屉内语音钮由 right:12rpx 收到 20rpx，不贴输入框右圆角；verify_layout 补两条断言，门禁全绿。
 - 2026-12-30 追加：批量录入顶部三栏按内容分配宽度（归入课次 1.5 / 上课日期 1 / 上课时刻 0.7，gap 16rpx、bkpick padding 14rpx + nowrap 省略），「第1次课（本次）」不再折行；verify_layout 补断言，门禁全绿。
+
+### 2026-12-30 体验版 1181 上传成功
+- 含 2 项修复：课程抽屉介绍框补 border-box 防右溢出 + 抽屉内语音钮留 20rpx 内边距；批量录入顶部课次行按内容分宽（1.5/1/0.7）且单行不折行。IDE 端口 62792 在线，一次传成；门禁全绿，上传 120.5 KB。剩后台设为体验版 + 手机人工验收。

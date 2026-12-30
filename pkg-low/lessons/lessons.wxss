@@ -46,8 +46,10 @@
 
 /* 弹层表单 */
 .lbl { font-size: 25rpx; color: var(--sub); margin: 22rpx 0 10rpx; }
+/* 表单行 88rpx 基准（app.wxss .input / .pickerbox），输入框与下拉框同高 */
 .inp {
-  background: var(--chip); border-radius: 14rpx; padding: 18rpx 22rpx;
+  box-sizing: border-box; height: 88rpx; line-height: 84rpx; padding: 0 22rpx;
+  background: var(--chip); border: 2rpx solid transparent; border-radius: 20rpx;
   font-size: 28rpx; color: var(--text);
 }
 .inp.pick { color: var(--text); }
@@ -76,10 +78,12 @@
 .sheet-t { text-align: center; font-size: 34rpx; font-weight: 700; color: var(--text); margin-bottom: 10rpx; }
 
 /* 课次详细内容多行框（照 mgr 页：全局没有，缺了会缩成无底色细线） */
+/* 多行 textarea 统一外观（圆角/边框/字号/内距与表单基准一致，高度按内容自适应） */
 .crstext {
   display: block; width: 100%; box-sizing: border-box; min-height: 150rpx;
-  background: var(--bg); border-radius: 16rpx; padding: 20rpx;
-  font-size: 27rpx; color: var(--text-2); line-height: 1.6;
+  background: var(--bg); border: 2rpx solid var(--line-2);
+  border-radius: 20rpx; padding: 22rpx 26rpx;
+  font-size: 28rpx; color: var(--text-2); line-height: 1.6;
 }
 
 /* 占位符颜色（其他页都自带，这里漏了） */

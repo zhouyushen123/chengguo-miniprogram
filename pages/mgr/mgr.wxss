@@ -50,15 +50,17 @@
   margin-top: 8rpx; font-size: 23rpx; color: var(--sub); line-height: 1.5;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
+/* 多行 textarea 统一外观（圆角/边框/字号/内距与表单基准一致，高度按内容自适应） */
 .crstext {
   display: block; width: 100%; box-sizing: border-box; min-height: 150rpx;
-  background: var(--bg); border-radius: 16rpx; padding: 20rpx;
-  font-size: 27rpx; color: var(--text-2); line-height: 1.6;
+  background: var(--bg); border: 2rpx solid var(--line-2);
+  border-radius: 20rpx; padding: 22rpx 26rpx;
+  font-size: 28rpx; color: var(--text-2); line-height: 1.6;
 }
 /* 添加课程抽屉：去掉分区蓝条标题，介绍框与名称框同款输入框外观（与班级抽屉一致） */
 .crsdesc {
-  display: block; width: 100%; box-sizing: border-box; min-height: 120rpx;
-  font-size: 28rpx; color: var(--text-2); line-height: 1.6;
+  display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 120rpx;
+  padding: 22rpx 26rpx; font-size: 28rpx; color: var(--text-2); line-height: 1.6;
 }
 /* 抽屉里的语音钮往左收 8rpx，别贴着输入框右圆角、看着像挤出框外 */
 .sheet .vin .vmic { right: 20rpx; }
@@ -158,16 +160,15 @@
 .clsfrow > picker { flex: 1; min-width: 0; }
 .clsfrow .chip { font-size: 25rpx; }
 .clsfrow .chip.on { background: var(--brand); color: #fff; font-weight: 700; }
-/* 学期行：右侧「＋ 新建学期」与左边学期下拉同高、同底边，不出现矮一截的悬空胶囊 */
+/* 学期行：右侧「＋ 新建学期」与左边学期下拉同高、同底边（88rpx 表单基准在 app.wxss） */
 .clsfrow.termline { align-items: stretch; }
 .clsfrow.termline > picker { flex: 1; min-width: 0; }
-.clsfrow.termline .pickerbox,
+.clsfrow.termline .pickerbox { margin-bottom: 0; justify-content: space-between; }
 .clsfrow.termline .chip.termadd {
-  height: 88rpx; box-sizing: border-box; margin-bottom: 0;
+  flex: none; height: 88rpx; box-sizing: border-box; margin-bottom: 0;
   border-radius: 20rpx; display: flex; align-items: center; justify-content: center;
+  padding: 0 24rpx; font-size: 25rpx;
 }
-.clsfrow.termline .pickerbox { justify-content: space-between; padding: 0 26rpx; }
-.clsfrow.termline .chip.termadd { flex: none; padding: 0 24rpx; font-size: 25rpx; }
 .hint2 { font-size: 24rpx; color: var(--sub); line-height: 1.7; }
 
 /* ---------- 班级页签：底部固定添加栏 + 卡片展开成员名单 ---------- */
@@ -186,8 +187,9 @@
 .clscaret.up { transform: rotate(180deg); }
 .clsexp { margin-top: 20rpx; border-top: 2rpx solid var(--line); padding-top: 20rpx; }
 .clsexp-input {
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 999rpx;
-  padding: 12rpx 26rpx; font-size: 25rpx; margin-bottom: 8rpx;
+  padding: 0 64rpx 0 24rpx; font-size: 24rpx; margin-bottom: 8rpx;
 }
 .clsmem { display: flex; align-items: center; gap: 16rpx; padding: 14rpx 4rpx; border-bottom: 2rpx solid var(--line); }
 .clsmem:last-child { border-bottom: none; }
@@ -249,9 +251,11 @@
 }
 .gswitch .gopt { font-size: 24rpx; color: var(--sub); padding: 8rpx 24rpx; border-radius: 999rpx; }
 .gswitch .gopt.on { background: var(--brand); color: #fff; font-weight: 700; }
+/* 行内下拉胶囊统一 68rpx（app.wxss .rowpk 基准） */
 .pkbox {
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
   font-size: 24rpx; color: var(--sub); background: var(--bg);
-  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 10rpx 20rpx;
+  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 0 20rpx;
   white-space: nowrap; display: inline-flex; align-items: center; gap: 8rpx; flex: none;
 }
 .sfcount { margin-top: 14rpx; font-size: 22rpx; color: var(--sub); }

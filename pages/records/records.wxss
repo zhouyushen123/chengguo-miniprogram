@@ -11,9 +11,11 @@
 .clsbar { white-space: nowrap; }
 .clsrow { display: inline-flex; gap: 16rpx; padding: 0 24rpx; }
 .pickers { display: flex; gap: 12rpx; align-items: center; padding: 16rpx 24rpx 16rpx; }
+/* 行内下拉胶囊统一 68rpx（app.wxss .rowpk 基准） */
 .pkbox {
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
   font-size: 24rpx; color: var(--sub); background: var(--bg);
-  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 10rpx 24rpx;
+  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 0 24rpx;
   white-space: nowrap; display: inline-flex; align-items: center; gap: 8rpx;
 }
 .pico { width: 22rpx; height: 22rpx; }

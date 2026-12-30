@@ -44,9 +44,11 @@
 .rechead { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; flex-wrap: wrap; }
 .rechead .label { flex: none; }
 .pickers { display: flex; gap: 12rpx; flex-wrap: wrap; justify-content: flex-end; }
+/* 行内下拉胶囊统一 68rpx（app.wxss .rowpk 基准） */
 .pkbox {
-  font-size: 22rpx; color: var(--sub); background: var(--bg);
-  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 8rpx 20rpx;
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
+  font-size: 24rpx; color: var(--sub); background: var(--bg);
+  border: 2rpx solid var(--line-2); border-radius: 999rpx; padding: 0 20rpx;
   white-space: nowrap; display: inline-flex; align-items: center; gap: 8rpx;
 }
 .pico { width: 22rpx; height: 22rpx; }

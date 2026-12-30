@@ -31,8 +31,10 @@
 
 /* 表单 */
 .lbl { font-size: 25rpx; color: var(--sub); margin: 22rpx 0 10rpx; }
+/* 表单行 88rpx 基准（app.wxss .input / .pickerbox），输入框与下拉框同高 */
 .inp {
-  background: var(--chip); border-radius: 14rpx; padding: 18rpx 22rpx;
+  box-sizing: border-box; height: 88rpx; line-height: 84rpx; padding: 0 22rpx;
+  background: var(--chip); border: 2rpx solid transparent; border-radius: 20rpx;
   font-size: 28rpx; color: var(--text);
 }
 .inp.pick { color: var(--text); }

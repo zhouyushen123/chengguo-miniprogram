@@ -150,4 +150,52 @@ ok('批量录入课次行按内容分配宽度，课次选项不折行', () => {
   assert.ok(/\.bkpick\s*\{[^}]*white-space:\s*nowrap/.test(bw), '课次/日期/时刻一律单行');
 });
 
+console.log('\n【全站输入控件两档标准：表单 88rpx / 行内 68rpx】');
+ok('app.wxss 只留一处表单基准与一处行内基准', () => {
+  const form = APP.match(/\.input,\s*\.pickerbox\s*\{([^}]*)\}/);
+  assert.ok(form, 'app.wxss 要有 .input, .pickerbox 基准');
+  for (const re of [/box-sizing:\s*border-box/, /height:\s*88rpx/, /line-height:\s*84rpx/, /padding:\s*0 26rpx/]) {
+    assert.ok(re.test(form[1]), '表单基准缺 ' + re);
+  }
+  const row = APP.match(/\.rowin,\s*\.rowpk\s*\{([^}]*)\}/);
+  assert.ok(row && /height:\s*68rpx/.test(row[1]) && /line-height:\s*64rpx/.test(row[1]),
+    'app.wxss 要有 .rowin, .rowpk 的 68rpx 行内基准');
+});
+ok('全站页面不私设表单/行内控件的高度，一律走 88 / 68 两档', () => {
+  const formSel = /(?:^|,|\s)\.(?:input|pickerbox|inp|acct-in|fmode|sessedit)\b/;
+  const rowSel = /(?:^|,|\s)\.(?:pkbox|sfin|stusearch|noteinput|clsexp-input|hgc\.searchcell)\b/;
+  const exempt = /codein|sess-in|crstext|crsdesc|noteta|fbin|lsnta|notearea|vmic|smic|xico|field-err/;
+  const files = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'miniprogram_npm') walk(p); }
+      else if (e.name.endsWith('.wxss')) files.push(p);
+    }
+  })(ROOT);
+  for (const f of files) {
+    const s = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const sel = m[1].trim().replace(/\s+/g, ' ');
+      const body = m[2];
+      const h = body.match(/(?:^|;)\s*(?:min-|max-)?height:\s*(\d+)rpx/);
+      if (!h || exempt.test(sel)) continue;
+      const rel = path.relative(ROOT, f).replace(/\\/g, '/');
+      if (formSel.test(sel)) {
+        assert.strictEqual(+h[1], 88, rel + ' ' + sel + ' 表单行应为 88rpx，实际 ' + h[1] + 'rpx');
+      } else if (rowSel.test(sel)) {
+        assert.strictEqual(+h[1], 68, rel + ' ' + sel + ' 行内筛选应为 68rpx，实际 ' + h[1] + 'rpx');
+      }
+    }
+  }
+});
+ok('豁免项有据可查：邀请码大字框 110rpx、课次下划线数字框、多行 textarea', () => {
+  const join = fs.readFileSync(path.join(ROOT, 'pages/join/join.wxss'), 'utf8');
+  assert.ok(/\.codein\s*\{[^}]*height:\s*110rpx/.test(join), '邀请码大字框单独保留 110rpx');
+  assert.ok(/\.sess-in\s*\{[^}]*border-bottom/.test(fs.readFileSync(path.join(ROOT, 'pages/record/record.wxss'), 'utf8')),
+    '课次下划线数字框不纳入两档');
+});
+
 console.log('\n全部 ' + pass + ' 项布局对齐断言通过');

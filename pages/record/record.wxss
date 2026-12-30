@@ -38,18 +38,20 @@
 /* 上课时间双选框：日期 + 时刻并排 */
 .dtrow { display: flex; gap: 16rpx; }
 .dtbox { flex: 1; }
-/* 个人模式开关：与 pickerbox 同款盒子（背景/边框/圆角/内距），选中态走品牌色 */
+/* 个人模式开关：与 pickerbox 同款 88rpx 表单盒子（app.wxss 基准），选中态走品牌色 */
 .fmode {
-  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
-  padding: 22rpx 26rpx; border-radius: 20rpx; font-size: 28rpx; margin-bottom: 20rpx;
+  flex: 0 0 auto; box-sizing: border-box; height: 88rpx; line-height: 84rpx;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 26rpx; border-radius: 20rpx; font-size: 28rpx; margin-bottom: 20rpx;
   background: var(--bg); border: 2rpx solid var(--line-2); color: var(--muted);
 }
 .fmode-on { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); font-weight: 600; }
-/* 个人模式课次：行内可编辑数字框，默认自动 +1，不必二次弹窗 */
+/* 个人模式课次：行内可编辑数字框，默认自动 +1，不必二次弹窗（同 88rpx 表单基准） */
 .sessedit {
+  box-sizing: border-box; height: 88rpx; line-height: 84rpx;
   display: flex; align-items: center; gap: 8rpx;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 20rpx;
-  padding: 18rpx 24rpx; font-size: 28rpx; margin-bottom: 20rpx;
+  padding: 0 24rpx; font-size: 28rpx; margin-bottom: 20rpx;
 }
 .sess-t { color: var(--text-2); flex: none; }
 .sess-in {
@@ -168,10 +170,12 @@
 /* .sec 已是 flex（::before 竖杠是第一个子项），标题保持紧贴竖杠，搜索框靠右填充 */
 .stuhead .stusearch-wrap { margin-left: auto; display: flex; align-items: center; gap: 8rpx; flex: 1; max-width: 368rpx; }
 .stucount { font-size: 22rpx; color: var(--faint); font-weight: 400; margin-left: 8rpx; }
+/* 行内搜索框统一 68rpx（app.wxss .rowin 基准），与语音钮等高 */
 .stusearch {
   flex: 1; max-width: 320rpx; font-size: 24rpx;
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
   background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 999rpx;
-  padding: 8rpx 22rpx;
+  padding: 0 22rpx;
 }
 .expander {
   margin-top: 18rpx; text-align: center; font-size: 24rpx; color: var(--brand);

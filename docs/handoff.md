@@ -2470,3 +2470,10 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 
 ### 2026-12-30 体验版 1181 上传成功
 - 含 2 项修复：课程抽屉介绍框补 border-box 防右溢出 + 抽屉内语音钮留 20rpx 内边距；批量录入顶部课次行按内容分宽（1.5/1/0.7）且单行不折行。IDE 端口 62792 在线，一次传成；门禁全绿，上传 120.5 KB。剩后台设为体验版 + 手机人工验收。
+
+### 2026-12-31 全站输入控件两档标准（表单 88rpx / 行内 68rpx）
+- 根因：app.wxss 的 .input/.pickerbox 只靠 padding:22rpx 26rpx 撑高，没显式 height/line-height/box-sizing，原生 input 与 view 下拉盒模型不同，导致同一套样式在 input 上只有 ~68rpx、下拉上 88rpx；历次局部补丁散出 68/72/88/92/110rpx 多种高度。
+- 唯一基准（app.wxss）：表单行 .input/.pickerbox 显式 box-sizing:border-box + height:88rpx + line-height:84rpx + padding:0 26rpx（以「添加班级」抽屉学期下拉/＋新建学期为原型）；行内筛选 .rowin/.rowpk 显式 68rpx + line-height:64rpx，与 68rpx 语音热区等高。
+- 全站收敛：mgr（学期行去硬编码、clsexp-input/pkbox/sfrow2 68rpx、crsdesc 补 height:auto 与多行 padding）、record（fmode/sessedit 88rpx、stusearch 68rpx）、student 与 pkg-low/accts（acct-in 92→88、student 删 .pickerbox 覆写）、lessons/terms（.inp 88rpx）、batch（noteinput 68rpx）、records/cls（pkbox 68rpx）、index（searchcell 68rpx）；多行 textarea（crstext/crsdesc/notearea/fbin）统一圆角 20rpx + 边框 2rpx + padding 22rpx 26rpx，高度按内容自适应。
+- 豁免：.codein 邀请码大字框 110rpx、.sess-in 下划线数字框、多行 textarea。
+- verify_layout 增 3 条全站守卫（唯一基准、页面不私设高度、豁免登记），npm run check 全绿。人工验收：添加班级抽屉名称框与学期下拉/＋新建学期齐平；各页下拉与输入框同高；筛选/搜索行胶囊与语音钮等高。

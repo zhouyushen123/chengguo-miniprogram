@@ -149,9 +149,10 @@
 .hgc.a .hgc-t { font-size: 30rpx; font-weight: 800; color: var(--brand); }
 .hgc.a .hgc-s { margin-top: 6rpx; font-size: 21rpx; color: var(--muted); }
 .hgc-ico.sm { width: 46rpx; height: 46rpx; top: 24rpx; right: 24rpx; opacity: 0.5; }
-/* 右下：搜索卡（与上面卡片同圆角体系） */
+/* 行内搜索栏统一 68rpx（app.wxss .rowin 基准），与语音钮等高 */
 .hgc.searchcell {
-  flex: 1; display: flex; align-items: center; gap: 14rpx;
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
+  display: flex; align-items: center; gap: 14rpx;
   padding: 0 24rpx; background: #fff; border: 2rpx solid var(--line-2);
   box-shadow: 0 4rpx 16rpx var(--shadow);
 }

@@ -196,14 +196,26 @@ page {
   box-shadow: none;
 }
 .btn-hover { opacity: 0.85; transform: scale(0.985); }
-/* ---------- 输入 ---------- */
+/* ---------- 输入控件全站两档标准（2026-12-31）----------
+   表单行 88rpx：.input / .pickerbox —— 与「添加班级」抽屉学期下拉、＋新建学期同高。
+   必须显式 height + line-height + box-sizing：原生 <input> 与 <view> 下拉盒模型不同，
+   只靠 padding 撑高时 input 会矮一截，历次局部补丁都是这个根因。
+   行内筛选 68rpx：.rowin / .rowpk —— 筛选条、搜索条专用，与 68rpx 语音热区等高。
+   多行 textarea 只继承配色/圆角/字号/内距，高度按内容自适应，不纳入两档。 */
 .input, .pickerbox {
+  box-sizing: border-box; height: 88rpx; line-height: 84rpx;
+  padding: 0 26rpx;
   background: var(--bg);
   border: 2rpx solid var(--line-2);
   border-radius: 20rpx;
-  padding: 22rpx 26rpx;
   font-size: 28rpx;
   margin-bottom: 20rpx;
+}
+.rowin, .rowpk {
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
+  padding: 0 20rpx; background: var(--bg); border: 2rpx solid var(--line-2);
+  border-radius: 999rpx; font-size: 24rpx; color: var(--sub);
+  display: inline-flex; align-items: center; white-space: nowrap;
 }
 /* ---------- 头像 ---------- */
 .ava {

@@ -36,10 +36,12 @@
   border-radius: 6rpx; padding: 2rpx 10rpx;
 }
 .tchips { margin: 0; gap: 12rpx; }
+/* 行内评语输入统一 68rpx（app.wxss .rowin 基准），与语音钮等高 */
 .noteinput {
-  margin-top: 12rpx; font-size: 26rpx; color: var(--text);
-  background: var(--bg); border: 2rpx solid var(--line-2);
-  border-radius: 12rpx; padding: 12rpx 16rpx; width: auto;
+  box-sizing: border-box; height: 68rpx; line-height: 64rpx;
+  padding: 0 64rpx 0 16rpx; width: auto;
+  margin-top: 12rpx; font-size: 24rpx; color: var(--text);
+  background: var(--bg); border: 2rpx solid var(--line-2); border-radius: 999rpx;
 }
 
 /* 底部保存：与卡片同宽 */

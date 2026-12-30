@@ -93,29 +93,8 @@
   <view class="btn" hover-class="btn-hover" bindtap="openClsForm">＋ 添加班级</view>
 </view>
 
-<!-- ============ 课程：中间列表，添加表单收进底部按钮（与班级/学生一致） ============ -->
+<!-- ============ 课程：中间列表，添加表单收进底部下抽屉（与班级一致） ============ -->
 <view wx:if="{{tabK==='course'}}" class="wrap">
-  <view wx:if="{{courseFormOpen}}" class="card">
-    <view class="sec"><view class="label">添加课程</view></view>
-    <view class="sec"><view class="label">课程名称</view></view>
-    <view class="addrow">
-      <view class="vin" style="flex:1;min-width:0">
-        <input class="input vin-in" style="margin-bottom:0" placeholder="如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" />
-        <image class="vmic {{micKey==='newCourse'?'rec':''}}" src="{{micKey==='newCourse'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCourse" />
-      </view>
-    </view>
-    <view class="sec"><view class="label">课程介绍（选填，可语音）</view></view>
-    <view class="vin">
-      <textarea class="crstext vin-in" placeholder="这门课学什么、适合谁、怎么上…" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height />
-      <image class="vmic {{micKey==='newIntro'?'rec':''}}" src="{{micKey==='newIntro'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newIntro" />
-    </view>
-    <view class="sec"><view class="label">开设到（可多选，不选 = 先进课程库）</view></view>
-    <view class="chips">
-      <view wx:for="{{courseClsChips}}" wx:key="id" class="chip {{item.on?'on':''}}" hover-class="btn-hover" bindtap="toggleCourseCls" data-id="{{item.id}}">{{item.name}}</view>
-      <text wx:if="{{!classes.length}}" class="mi">还没有班级，可以先建课程，之后随时开到班</text>
-    </view>
-    <view class="btn" style="margin-top:28rpx" hover-class="btn-hover" bindtap="addCourse">添加课程</view>
-  </view>
   <!-- 同名课程提示：早期"一个班建一条课"，解耦后同名即同一门课，这里给一次收拢的机会 -->
   <view wx:if="{{crsDupGroups}}" class="card dupcard">
     <view class="duptxt">课程库里有 {{crsDupGroups}} 组同名课程，是早期「一个班建一条课」留下的。合并后各班照常开课，历史记录不受影响。</view>
@@ -405,6 +384,34 @@
     <view class="row2">
       <view class="btn ghost" hover-class="btn-hover" bindtap="closeClsForm">取消</view>
       <view class="btn" hover-class="btn-hover" bindtap="addClass">添加</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 添加课程弹层：与「添加班级」同一套下抽屉交互 ============ -->
+<view wx:if="{{courseFormOpen}}" class="mask" bindtap="closeCourseForm">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-t">添加课程</view>
+    <view class="sec"><view class="label">课程名称</view></view>
+    <view class="addrow">
+      <view class="vin" style="flex:1;min-width:0">
+        <input class="input vin-in" style="margin-bottom:0" placeholder="如：语文 / 软笔书法" value="{{newCourse}}" bindinput="onNewCourse" maxlength="20" />
+        <image class="vmic {{micKey==='newCourse'?'rec':''}}" src="{{micKey==='newCourse'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newCourse" />
+      </view>
+    </view>
+    <view class="sec"><view class="label">课程介绍（选填，可语音）</view></view>
+    <view class="vin">
+      <textarea class="crstext vin-in" placeholder="这门课学什么、适合谁、怎么上…" placeholder-class="ph" value="{{newIntro}}" bindinput="onNewIntro" maxlength="500" auto-height />
+      <image class="vmic {{micKey==='newIntro'?'rec':''}}" src="{{micKey==='newIntro'?icoWhite:icoMic}}" mode="aspectFit" catchtap="onMic" data-k="newIntro" />
+    </view>
+    <view class="sec"><view class="label">开设到（可多选，不选 = 先进课程库）</view></view>
+    <view class="chips">
+      <view wx:for="{{courseClsChips}}" wx:key="id" class="chip {{item.on?'on':''}}" hover-class="btn-hover" bindtap="toggleCourseCls" data-id="{{item.id}}">{{item.name}}</view>
+      <text wx:if="{{!classes.length}}" class="mi">还没有班级，可以先建课程，之后随时开到班</text>
+    </view>
+    <view class="row2">
+      <view class="btn ghost" hover-class="btn-hover" bindtap="closeCourseForm">取消</view>
+      <view class="btn" hover-class="btn-hover" bindtap="addCourse">添加课程</view>
     </view>
   </view>
 </view>

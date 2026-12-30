@@ -553,6 +553,7 @@ Page({
     });
   },
   openCourseForm() { this.setData({ courseFormOpen: true }); },
+  closeCourseForm() { this.setData({ courseFormOpen: false }); },
   // 课次管理：独立分包页（低频管理入口），传课程 id
   goLessons(e) {
     const id = +e.currentTarget.dataset.id;

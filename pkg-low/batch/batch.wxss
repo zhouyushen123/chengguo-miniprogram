@@ -125,8 +125,16 @@
 .sheetacts { display: flex; gap: 20rpx; }
 .sheetacts .btn { flex: 1; margin: 0; }
 
-/* 补录行：归入课次 + 上课日期并排，弱化成次级设置 */
-.bkrow { display: flex; gap: 20rpx; margin-top: 20rpx; }
-.bkcell { flex: 1; }
+/* 补录行：归入课次 + 上课日期 + 时刻并排，弱化成次级设置。
+   课次文案最长（如「第1次课（本次）」），按内容分配宽度：课次宽、日期中、时刻窄，一律单行不折行 */
+.bkrow { display: flex; gap: 16rpx; margin-top: 20rpx; }
+.bkcell { min-width: 0; }
+.bkcell-sess { flex: 1.5; }
+.bkcell-date { flex: 1; }
+.bkcell-time { flex: 0.7; }
 .bklab { font-size: 22rpx; color: var(--faint); margin-bottom: 8rpx; }
-.bkpick { font-size: 26rpx; color: var(--text); background: var(--bg-soft, rgba(0,0,0,0.04)); border-radius: 10rpx; padding: 12rpx 20rpx; }
+.bkpick {
+  font-size: 26rpx; color: var(--text); background: var(--bg-soft, rgba(0,0,0,0.04));
+  border-radius: 10rpx; padding: 12rpx 14rpx;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

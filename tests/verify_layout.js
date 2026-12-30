@@ -143,4 +143,11 @@ ok('麦克风保持全站 68rpx 热区，输入框长到与它等高、不再顶
     '抽屉内语音钮留出右内边距，不贴输入框圆角');
 });
 
+ok('批量录入课次行按内容分配宽度，课次选项不折行', () => {
+  const bw = fs.readFileSync(path.join(ROOT, 'pkg-low/batch/batch.wxss'), 'utf8');
+  assert.ok(/\.bkcell-sess\s*\{[^}]*flex:\s*1\.5/.test(bw), '归入课次要更宽');
+  assert.ok(/\.bkcell-time\s*\{[^}]*flex:\s*0\.7/.test(bw), '上课时刻可收窄');
+  assert.ok(/\.bkpick\s*\{[^}]*white-space:\s*nowrap/.test(bw), '课次/日期/时刻一律单行');
+});
+
 console.log('\n全部 ' + pass + ' 项布局对齐断言通过');

@@ -56,7 +56,13 @@
   font-size: 27rpx; color: var(--text-2); line-height: 1.6;
 }
 /* 添加课程抽屉：去掉分区蓝条标题，介绍框与名称框同款输入框外观（与班级抽屉一致） */
-.crsdesc { display: block; width: 100%; min-height: 120rpx; font-size: 28rpx; color: var(--text-2); line-height: 1.6; }
+.crsdesc {
+  display: block; width: 100%; box-sizing: border-box; min-height: 120rpx;
+  font-size: 28rpx; color: var(--text-2); line-height: 1.6;
+}
+/* 抽屉里的语音钮往左收 8rpx，别贴着输入框右圆角、看着像挤出框外 */
+.sheet .vin .vmic { right: 20rpx; }
+.sheet .vin .input { box-sizing: border-box; }
 .crsbindhint { margin: -4rpx 0 16rpx; }
 /* 批量开设弹层的「全选 / 清空 / 已选 N」一行 */
 .sheet-tools { display: flex; align-items: center; gap: 24rpx; margin: 26rpx 0 6rpx; font-size: 24rpx; }

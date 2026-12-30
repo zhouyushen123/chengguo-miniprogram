@@ -137,6 +137,10 @@ ok('麦克风保持全站 68rpx 热区，输入框长到与它等高、不再顶
   const home = fs.readFileSync(path.join(ROOT, 'pages/index/index.wxss'), 'utf8');
   assert.ok(/\.hgc\.searchcell \.smic:last-child\s*\{[^}]*margin-right:\s*-28rpx/.test(home),
     '首页搜索框语音钮贴右边缘，不留空白');
+  assert.ok(/\.crsdesc\s*\{[^}]*box-sizing:\s*border-box/.test(WXSS),
+    '课程介绍框要 border-box，否则 padding 会把右边缘挤出抽屉');
+  assert.ok(/\.sheet \.vin \.vmic\s*\{[^}]*right:\s*20rpx/.test(WXSS),
+    '抽屉内语音钮留出右内边距，不贴输入框圆角');
 });
 
 console.log('\n全部 ' + pass + ' 项布局对齐断言通过');

@@ -2465,3 +2465,4 @@ Major-3（callGLM/callGLMText 去重复）留待下次动 aiEval 时一起做。
 ### 2026-12-30 体验版 1180 上传成功
 - 含 4 项 UI 修复：添加班级学期行「＋ 新建学期」与下拉同高对齐；添加课程改底部下抽屉并精简到与班级抽屉同款排版；学生筛选行与首页搜索框语音钮贴右消空白。
 - 仍遵循「上传前先确认 62792 监听」：端口未起时 CLI 自动拉起 IDE 秒退（wait IDE port timeout），周老师手动打开微信开发者工具后一次传成；门禁全绿，上传 120.3 KB。剩 mp.weixin.qq.com 后台设为体验版 + 手机人工验收。
+- 2026-12-30 追加：修添加课程抽屉「课程介绍」textarea 右边缘挤出——.crsdesc 缺 box-sizing:border-box 导致 padding 外溢，补上并给抽屉内输入框统一 border-box；抽屉内语音钮由 right:12rpx 收到 20rpx，不贴输入框右圆角；verify_layout 补两条断言，门禁全绿。

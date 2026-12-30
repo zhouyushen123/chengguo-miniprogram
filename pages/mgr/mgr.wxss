@@ -234,6 +234,8 @@
   /* box-sizing:border-box，68 - 上下 2rpx 边框 = 64rpx 内容高，line-height 同值才真正居中 */
   height: 68rpx; line-height: 64rpx; padding-top: 0; padding-bottom: 0;
 }
+/* 语音圆钮贴到搜索框右边缘，去掉右侧那截空白；尺寸仍沿用全站 68rpx 热区 */
+.sfrow2 .vin .vmic { right: 0; }
 /* 性别筛选：男/女 二段开关。再点已选中的那段 = 取消筛选（回到全部，含未填性别的） */
 .gswitch {
   display: inline-flex; gap: 4rpx; padding: 4rpx; flex: none;
